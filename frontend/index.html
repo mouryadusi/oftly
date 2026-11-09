@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f8f6f1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OFTLY"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="OFTLY: your wardrobe, reimagined. Style more, buy less.">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>OFTLY — Your Wardrobe. Reimagined.</title>
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="preload" href="/fonts/Fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/v2.css">
+<link rel="stylesheet" href="/polish.css">
+<link rel="stylesheet" href="/mourya.css">
+<link rel="stylesheet" href="/cats.css">
+<link rel="stylesheet" href="/a11y.css">
+<link rel="stylesheet" href="/opening.css">
+<script src="/a11y.js"></script>
+</head>
+<body>
+<script src="/opening.js"></script>
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<header class="top">
+  <a class="logo" href="#/" aria-label="OFTLY home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11.2" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="23.6" cy="8.4" r="3" fill="#858b70"/></svg><span>OFTLY</span></a>
+  <nav id="nav" aria-label="Main">
+    <a href="#/" data-nav="today"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><span>Today</span></a>
+    <a href="#/discover" data-nav="discover"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/></svg><span>Discover</span></a>
+    <a href="#/wardrobe" data-nav="wardrobe"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4l3 2 3-2 5 3-2 4-2-1v10H8V10l-2 1-2-4z"/></svg><span>Wardrobe</span></a>
+    <a href="#/planner" data-nav="planner"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Planner</span></a>
+    <a href="#/profile" data-nav="profile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg><span>Profile</span></a>
+  </nav>
+  <div class="top-actions"><a class="btn primary add" href="#/add">Add item</a></div>
+</header>
+<div id="offline" role="status" hidden>You’re offline. OFTLY will reconnect when your connection returns.</div>
+<main id="main" tabindex="-1"></main>
+<footer class="foot"><a href="#/help">Help &amp; support</a><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a><a href="#/community">Community</a><a href="#/app">Get the app</a></footer>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/fx.js"></script>
+<script src="/ui-auth.js"></script>
+<script src="/content.js"></script>
+<script src="/pages.js"></script>
+<script src="/guides.js"></script>
+<script src="/cats.js"></script>
+<script src="/app.js"></script>
+<script src="/photos.js"></script>
+<script src="/v2.js"></script>
+<script src="/motion.js"></script>
+</body>
+</html>

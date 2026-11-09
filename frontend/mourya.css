@@ -1,0 +1,165 @@
+/* MOURYA × OFTLY design system (OFTLY 2.0).
+   "Premium through restraint, personality through typography."  Loaded after v2.css/polish.css and before a11y.css, so the accessibility
+   presets (high contrast, warm night, text size) still override everything here. Fonts: Fraunces (display) + Instrument Sans, both OFL, bundled.
+   Structure: 1 tokens · 2 palette (light, dark) · 3 typography · 4 shell · 5 Today · 6 Discover · 7 Wardrobe/item · 8 Face-Off/Planner/Profile/Insights · 9 motion. */
+
+/* ---------- 1. tokens (theme independent) ---------- */
+:root{
+  --s1:.25rem;--s2:.5rem;--s3:.75rem;--s4:1rem;--s5:1.5rem;--s6:2.25rem;--s7:3.5rem;--s8:5.5rem;
+  --r-xs:6px;--r-sm:10px;--r-md:16px;--r-lg:26px;--r-pill:999px;--r:var(--r-md);
+  --d-fast:.16s;--d-med:.45s;--d-slow:.9s;--e-out:cubic-bezier(.2,.7,.2,1);--e-io:cubic-bezier(.65,0,.35,1);--ease:var(--e-out);
+  --nav-h:68px;--head-h:64px;--tap:44px;
+  --t-hero:clamp(3.1rem,12.5vw,9.5rem);--t-1:clamp(2.2rem,6vw,4rem);--t-2:clamp(1.6rem,3.6vw,2.6rem);--t-3:1.3rem;--t-label:.7rem;
+}
+/* ---------- 2. palette ---------- */
+:root{ /* LIGHT: ivory, cream, stone, charcoal type, muted violet + blue accents, warm borders */
+  --bg:#f5f1e9;--bg2:#ece6da;--panel:#fbf8f2;--ink:#1d1c24;--mute:#5a5864;--line:#ddd3c1;--sand:#e7e0d1;--taupe:#a39a8a;
+  --accent:#4a42a0;--on-accent:#fff;--blue:#2d5287;--violet:#4a42a0;--gold:#b89a5e;--olive:var(--accent);
+  --wash:color-mix(in srgb,var(--accent) 10%,transparent);--hair:1px solid var(--line);
+  --shadow-1:0 1px 2px rgba(29,28,36,.05),0 10px 28px -14px rgba(29,28,36,.2);--shadow-2:0 2px 6px rgba(29,28,36,.06),0 26px 48px -22px rgba(29,28,36,.34);
+  --stage:radial-gradient(120% 70% at 85% -10%,color-mix(in srgb,var(--violet) 9%,transparent),transparent 60%);
+}
+:root[data-theme="dark"]{ /* DARK: midnight, navy, graphite, restrained violet, champagne, warm off-white */
+  --bg:#0e0f17;--bg2:#141624;--panel:#191b2a;--ink:#f2ede3;--mute:#aaa8b9;--line:#2d3046;--sand:#242637;--taupe:#7d7b92;
+  --accent:#b9adf4;--on-accent:#15132a;--blue:#8fa8e0;--violet:#b9adf4;--gold:#d9c28f;--olive:var(--accent);
+  --shadow-1:0 1px 2px rgba(0,0,0,.45),0 10px 28px -14px rgba(0,0,0,.7);--shadow-2:0 2px 6px rgba(0,0,0,.5),0 26px 48px -22px rgba(0,0,0,.85);
+  --stage:radial-gradient(120% 70% at 85% -10%,color-mix(in srgb,var(--violet) 14%,transparent),transparent 60%);
+}
+@media(prefers-color-scheme:dark){:root[data-theme="system"]{
+  --bg:#0e0f17;--bg2:#141624;--panel:#191b2a;--ink:#f2ede3;--mute:#aaa8b9;--line:#2d3046;--sand:#242637;--taupe:#7d7b92;--accent:#b9adf4;--on-accent:#15132a;--blue:#8fa8e0;--violet:#b9adf4;--gold:#d9c28f;--olive:var(--accent);
+  --shadow-1:0 1px 2px rgba(0,0,0,.45),0 10px 28px -14px rgba(0,0,0,.7);--shadow-2:0 2px 6px rgba(0,0,0,.5),0 26px 48px -22px rgba(0,0,0,.85);--stage:radial-gradient(120% 70% at 85% -10%,color-mix(in srgb,var(--violet) 14%,transparent),transparent 60%)}}
+body{background:var(--bg)}
+
+/* ---------- 3. typography ---------- */
+h1,.display{font-weight:280;font-variation-settings:"opsz" 144,"SOFT" 0,"WONK" 0;letter-spacing:-.04em;line-height:.96;text-wrap:balance}
+h1{font-size:var(--t-1)}h2{font-size:var(--t-2);font-weight:320;letter-spacing:-.025em;line-height:1.04}h3{font-size:var(--t-3);font-weight:420;letter-spacing:-.01em}
+.display{font-size:var(--t-hero)}
+.display em,h1 em,h2 em{font-style:italic;font-weight:260;color:var(--accent);font-variation-settings:"opsz" 144,"SOFT" 100,"WONK" 1}
+.eyebrow,.tech{font-size:var(--t-label);letter-spacing:.2em;font-weight:600}
+.eyebrow::before{content:"";display:inline-block;width:1.6rem;height:1px;background:var(--gold);vertical-align:middle;margin-right:.7rem;transform:translateY(-1px)}
+.sect-head .eyebrow::before,.mag-hero .eyebrow::before{display:inline-block}
+.lede,.mag-hero p{font-size:clamp(1.02rem,2.2vw,1.25rem);line-height:1.5;max-width:38ch;text-wrap:pretty}
+p{text-wrap:pretty}
+
+/* ---------- 4. shell ---------- */
+.top{border-bottom:1px solid color-mix(in srgb,var(--gold) 30%,var(--line))}
+.logo{font-family:var(--font-display);font-weight:400;letter-spacing:.28em}
+.logo i,.logo .dot{background:var(--gold)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn:not(.primary):not(.quiet):not(.ghost):hover{border-color:var(--accent);color:var(--accent)}
+.btn,.chip,input,select,textarea{will-change:auto}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 5px var(--wash)}
+nav{background:color-mix(in srgb,var(--panel) 90%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border-top:1px solid color-mix(in srgb,var(--gold) 26%,var(--line))}
+@media(max-width:820px){nav a.on svg{stroke:var(--accent)}nav a.on::before{background:var(--wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}}
+@media(min-width:821px){nav a.on{background:var(--ink);color:var(--bg)}}
+dialog.sheet{border-radius:var(--r-lg) var(--r-lg) 0 0;background:var(--panel)}
+@media(min-width:700px){dialog.sheet{border-radius:var(--r-lg)}}
+dialog[open].sheet{animation:sheet-in var(--d-med) var(--e-out) both}
+@keyframes sheet-in{from{transform:translateY(24px);opacity:0}}
+dialog[open].sheet::backdrop{animation:fade-in var(--d-med) var(--e-out) both}
+@keyframes fade-in{from{opacity:0}}
+.chip.on,.chip[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+/* ---------- 5. Today: cinematic ---------- */
+.mag-hero{padding:var(--s5) 0 var(--s4);position:relative}
+.mag-hero .display{margin:var(--s3) 0 var(--s4);max-width:11ch}
+.mag-hero .display em{display:inline-block}
+.mag-hero p{color:var(--mute)}
+@media(min-width:900px){.mag-hero{padding:var(--s6) 0 var(--s5)}.mag-hero .display{max-width:14ch}}
+.stage{align-items:stretch;position:relative}
+.collage{gap:clamp(.6rem,1.6vw,1.2rem)}
+.piece .ph{border-radius:var(--r-lg) var(--r-lg) var(--r-sm) var(--r-sm);aspect-ratio:3/4;box-shadow:var(--shadow-1)}
+.piece:nth-child(2) .ph{border-radius:999px 999px var(--r-sm) var(--r-sm)}  /* arch mask on the middle piece */
+.piece:nth-child(3) .ph{border-radius:var(--r-sm) var(--r-sm) var(--r-lg) var(--r-lg)}
+.piece figcaption b{font-family:var(--font-display);font-weight:400;font-size:1.05rem;letter-spacing:-.01em}
+.look-panel{padding:var(--s5);background:var(--panel);border:var(--hair);border-radius:var(--r-lg);box-shadow:var(--shadow-1);position:relative}
+.look-panel::before{content:"";position:absolute;left:var(--s5);top:0;width:2.6rem;height:2px;background:var(--gold)}
+.look-title{font-size:clamp(1.9rem,4vw,3rem);font-weight:280;letter-spacing:-.035em;line-height:1}
+.look-actions .btn.primary{flex:1 1 9rem}
+.pill{border:var(--hair);background:transparent}
+.sheet-link{color:var(--accent);text-underline-offset:.3em}
+.wx-strip,#wxcard,.wx-off{border-radius:var(--r-lg);background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 8%,var(--panel)),var(--panel))}
+.gbar i{background:var(--gold)}
+.askrow input{background:var(--panel);border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
+.altcard{background:var(--panel);border-radius:var(--r-lg);box-shadow:var(--shadow-1)}
+.altcard .minigrid .ph:nth-child(2){border-radius:999px 999px var(--r-xs) var(--r-xs)}
+
+/* ---------- 6. Discover: editorial masonry, masks, composition ---------- */
+.lookcard{border:0;background:transparent;box-shadow:none;border-radius:0}
+.lookcard .ph{position:relative;border-radius:var(--r-md);overflow:hidden;background:var(--sand);box-shadow:var(--shadow-1)}
+.lookcard .ph:has(.lookvis.v2){border-radius:999px 999px var(--r-md) var(--r-md)}      /* arch */
+.lookcard .ph:has(.lookvis.v3){border-radius:var(--r-lg) var(--r-xs) var(--r-lg) var(--r-xs)} /* leaf */
+.lookcard .meta,.lookcard figcaption{padding:var(--s3) var(--s1) 0}
+.lookcard h3,.lookcard .meta b{font-family:var(--font-display);font-weight:340;font-size:1.28rem;letter-spacing:-.02em;line-height:1.1}
+.lookvis{display:grid;grid-template-rows:repeat(var(--n,3),1fr);height:100%;width:100%}
+.lookvis.v1{grid-template-rows:none;grid-template-columns:repeat(var(--n,3),1fr)}
+.lookvis.v1 i{align-items:flex-end;writing-mode:vertical-rl;transform:rotate(180deg);justify-content:flex-start;padding:.7rem .35rem}
+.lookvis.v1 i b{transform:none}
+.lookvis.v2{width:72%;margin:0 auto;border-radius:999px 999px var(--r-sm) var(--r-sm);overflow:hidden;height:92%;align-self:end}
+.lookcard .ph:has(.lookvis.v2){display:flex;align-items:flex-end;background:color-mix(in srgb,var(--gold) 14%,var(--sand))}
+.lookvis.v3 i:nth-child(odd){margin-right:14%}.lookvis.v3 i:nth-child(even){margin-left:14%}.lookvis.v3{background:var(--sand);gap:3px}
+.lookvis i{position:relative}
+.tile-no{position:absolute;top:.7rem;left:.8rem;z-index:2;font:300 1.7rem/1 var(--font-display);letter-spacing:-.04em;color:#1d1c24;background:rgba(251,248,242,.9);border-radius:999px;padding:.35rem .8rem;font-variant-numeric:lining-nums}
+.photo-fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo-credit{position:absolute;right:.5rem;bottom:.4rem;font-size:.62rem;background:rgba(251,248,242,.9);color:#1d1c24;padding:.1rem .45rem;border-radius:99px}
+.lookvis.has-photo{position:relative;grid-template-rows:none}
+.lookvis.has-photo i{display:none}
+.swatchbar{position:absolute;left:.7rem;bottom:.7rem;display:flex;gap:3px;z-index:2}.swatchbar i{width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 2px rgba(251,248,242,.9)}
+.catnav,.chips{gap:var(--s2)}
+
+/* ---------- 7. Wardrobe and item pages ---------- */
+.mcard{border:0;background:transparent;border-radius:0;box-shadow:none}
+.mcard .ph{border-radius:var(--r-md);box-shadow:var(--shadow-1);aspect-ratio:4/5}
+.mcard .meta{padding:var(--s3) var(--s1) 0}.mcard .meta b{font-family:var(--font-display);font-weight:380;font-size:1.12rem;letter-spacing:-.015em}
+.ph .noimg{background:color-mix(in srgb,var(--tint,var(--taupe)) 30%,var(--sand))}
+.ph .noimg::after{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.item-hero .ph{border-radius:var(--r-lg);box-shadow:var(--shadow-2)}
+.item-hero h1{font-size:var(--t-1)}
+.empty{border-radius:var(--r-lg);border-color:color-mix(in srgb,var(--gold) 40%,var(--line));padding:var(--s7) var(--s5)}
+.empty h2,.empty h3{font-family:var(--font-display);font-weight:300;font-size:var(--t-2);letter-spacing:-.03em}
+
+/* ---------- 8. Face-Off, Planner, Profile, Insights ---------- */
+.faceo,.fo-side,.fo{border-radius:var(--r-lg);background:var(--panel);border:var(--hair);box-shadow:var(--shadow-1)}
+.minigrid{gap:var(--s2)}
+.minigrid .ph{border-radius:var(--r-md);aspect-ratio:3/4}.minigrid .ph:nth-child(2){border-radius:999px 999px var(--r-sm) var(--r-sm)}
+.day{background:var(--panel);border-radius:var(--r-md);border:var(--hair)}
+.day.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),var(--shadow-1)}
+.day h3,.day b:first-child{font-family:var(--font-display);font-weight:380}
+.menu{border-radius:var(--r-lg);overflow:hidden;background:var(--panel);box-shadow:var(--shadow-1)}
+.menu a{transition:background var(--d-fast),padding-left var(--d-med) var(--e-out)}
+@media(hover:hover){.menu a:hover{background:var(--wash);padding-left:calc(var(--s4) + 6px)}}
+.menu a b{font-family:var(--font-display);font-weight:380;font-size:1.15rem;letter-spacing:-.015em}
+.gauge .gbar,.gbar{background:var(--sand)}
+.ring{--track:var(--sand)}
+
+/* ---------- 9. motion ---------- */
+html.mo-ready .mo-r{opacity:1;transform:none;transition:opacity var(--d-slow) var(--e-out),transform var(--d-slow) var(--e-out)}
+html.mo-ready .mo-r:not(.mo-in){opacity:0;transform:translateY(28px)}
+html.mo-ready .mo-r.mo-top:not(.mo-in){transform:translateY(-28px)}
+html.mo-ready .mo-r.mo-now{transition-duration:0s}
+.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--e-out);will-change:transform}
+.btn[data-mg]{transition:transform .25s var(--e-out),background .2s,border-color .2s,color .2s,box-shadow .2s}
+.img-reveal,.ph img{clip-path:inset(0 0 0 0)}
+@media(prefers-reduced-motion:no-preference){.ph img{animation:img-in 1s var(--e-out) both}@keyframes img-in{from{opacity:0;transform:scale(1.06)}}}
+@media(prefers-reduced-motion:reduce){html.mo-ready .mo-r{opacity:1!important;transform:none!important;transition:none!important}.tilt{transform:none!important}dialog[open].sheet,dialog[open].sheet::backdrop{animation:none}}
+html[data-motion="reduce"] .mo-r,html[data-motion="none"] .mo-r{opacity:1!important;transform:none!important;transition:none!important}
+html[data-motion="reduce"] .tilt,html[data-motion="none"] .tilt{transform:none!important}
+
+/* ---------- fixes from screenshot review ---------- */
+.lookcard .ph .tile-no{color:#1d1c24;background:rgba(251,248,242,.92);text-shadow:none}
+.lookcard .ph::after,.mcard .ph::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 12%,transparent);pointer-events:none;z-index:1}
+.mcard .meta,.lookcard .meta,.lookcard>a,.mcard>a{background:transparent}
+main:focus,main:focus-visible{outline:none;box-shadow:none} /* main is only focused programmatically after a route change, for screen readers */
+
+/* ---------- insights: palette chart (real wardrobe data) ---------- */
+.palette-tile{display:grid;gap:var(--s4)}
+.palbar{display:flex;height:3.4rem;border-radius:var(--r-md);overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),var(--shadow-1)}
+.palbar i{display:block;min-width:6px;transition:flex var(--d-slow) var(--e-out)}.palbar i+i{box-shadow:inset 1px 0 0 color-mix(in srgb,var(--bg) 60%,transparent)}
+.pal-legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5)}
+.pal-legend li{display:flex;align-items:center;gap:var(--s2);font-size:.92rem;text-transform:capitalize}
+.pal-legend .sw{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)}
+.pal-legend b{font-family:var(--font-display);font-weight:400;font-variant-numeric:lining-nums tabular-nums;color:var(--mute)}
+a.ph,.piece .ph{display:block;text-decoration:none;overflow:hidden}
+.mod{border:0;border-radius:0;background:transparent;box-shadow:none}
+.pieces-list .ph .noimg span,.pieces-list .noimg span{font-size:0}

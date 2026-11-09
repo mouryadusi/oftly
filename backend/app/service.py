@@ -1,0 +1,99 @@
+"""Framework-free service layer for items, preferences and Style Me.
+
+Everything here works on a plain sqlite3 connection (see db.py) and never imports FastAPI, so the full recommendation
+pipeline (user's own garments -> context -> engine -> styled outfits -> diagnosis) can be tested against real per-user
+databases without the web stack. main.py's routes are thin wrappers around these functions.
+"""
+import json
+from datetime import date, datetime, timedelta, timezone
+from typing import Optional
+
+from . import engine, intelligence, weather
+from .models import ItemIn
+
+FIELDS = list(ItemIn.model_fields)
+LIST_F = ("secondary_colors", "occasions", "seasons")
+ITEM_SELECT = """SELECT i.*, c.label AS category_label, c.slot AS slot,
+ (SELECT COUNT(*) FROM calendar cal JOIN outfit_items oi ON oi.outfit_id=cal.outfit_id WHERE oi.item_id=i.id AND cal.worn=1) AS wear_count,
+ (SELECT MAX(cal.date) FROM calendar cal JOIN outfit_items oi ON oi.outfit_id=cal.outfit_id WHERE oi.item_id=i.id AND cal.worn=1) AS last_worn
+ FROM items i LEFT JOIN categories c ON c.id=i.category"""
+PREF_DEFAULTS = {"preferred_styles": [], "favorite_colors": [], "preferred_categories": [], "preferred_occasions": [],
+                 "default_occasion": "", "default_season": "", "onboarded": False, "walkthrough_done": False,
+                 "preferred_name": "", "gender": "", "city": "", "use_weather": False,
+                 "fit": "", "disliked_colors": [], "hidden_categories": []}
+
+def row_to_item(r):
+    d = dict(r)
+    for k in LIST_F:
+        d[k] = json.loads(d[k] or "[]")
+    d["favorite"], d["is_demo"] = bool(d["favorite"]), bool(d["is_demo"])
+    d["image_url"] = f"/media/{d['image']}" if d["image"] else None
+    return d
+
+def load_items(c, where="", params=()):
+    return [row_to_item(r) for r in c.execute(ITEM_SELECT + where, params)]
+
+def insert_item(c, m: ItemIn, demo_flag=0):
+    d = m.model_dump()
+    vals = [json.dumps(d[f]) if f in LIST_F else d[f] for f in FIELDS]
+    cur = c.execute(f"INSERT INTO items({','.join(FIELDS)},is_demo) VALUES({','.join('?' * (len(FIELDS) + 1))})", vals + [demo_flag])
+    return cur.lastrowid
+
+def load_prefs(c):
+    out = dict(PREF_DEFAULTS)
+    for r in c.execute("SELECT key,value FROM preferences"):
+        if r["key"] in out:
+            out[r["key"]] = json.loads(r["value"])
+    return out
+
+def build_ctx(c, occasion, season=None, destination="", day=0):
+    prefs = load_prefs(c)
+    if occasion is None:
+        occasion = prefs["default_occasion"]
+    recent, today = {}, date.today()
+    for r in c.execute("SELECT date d, outfit_id o FROM calendar WHERE worn=1 AND date>=?", ((today - timedelta(days=14)).isoformat(),)):
+        ids = [x[0] for x in c.execute("SELECT item_id FROM outfit_items WHERE outfit_id=?", (r["o"],))]
+        sig = engine.signature(ids)
+        recent[sig] = min(recent.get(sig, 99), (today - date.fromisoformat(r["d"])).days)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    rows = [(r["signature"], r["action"], (now - datetime.fromisoformat(r["created_at"])).total_seconds() / 86400)
+            for r in c.execute("SELECT signature, action, created_at FROM feedback")]
+    rejected, affinity = engine.learn(rows)
+    place = (destination or "").strip() or prefs["city"]
+    wx = weather.lookup(place, day) if prefs["use_weather"] and place else None
+    ok = wx if wx and wx.get("available") else None
+    return {"occasion": occasion or None, "season": None if ok else (season or None), "prefs": prefs, "today": today,
+            "recent_outfits": recent, "rejected": rejected, "affinity": affinity,
+            "weather": ok, "climate": ok["band"] if ok else None, "destination": place or None, "weather_raw": wx}
+
+def rerank_hook(ctx):
+    """Returns a rerank(outfits) callable for the configured intelligence provider, or None for the built-in engine only."""
+    prov = intelligence.get_provider()
+    if prov.name == "none":
+        return None
+    w, prefs = ctx.get("weather") or {}, ctx["prefs"]
+    rc = intelligence.base.RankContext(occasion=ctx.get("occasion"), climate_band=ctx.get("climate"), temp_c=w.get("temp_c"),
+                                       rain_chance=w.get("rain_chance"), favorite_colors=prefs["favorite_colors"], disliked_colors=prefs["disliked_colors"])
+    def run(outs):
+        views = [intelligence.base.OutfitView(id=o["signature"], base_score=o["score"], pieces=[
+            intelligence.base.PieceView(id=i["id"], slot=i["slot"], category=i["category"], colour=i.get("primary_color") or "",
+                                        pattern=i.get("pattern") or "", style=i.get("style") or "", formality=i.get("formality") or 3) for i in o["items"]]) for o in outs]
+        return {a.id: (a.delta, a.note) for a in prov.rank_outfits(views, rc)}
+    return run
+
+def public(o):
+    return {k: v for k, v in o.items() if k != "core_ids"}
+
+
+def style_me(c, occasion: Optional[str] = None, season: Optional[str] = None, destination: str = "", day: int = 0,
+             count: int = 3, seed: Optional[int] = None, exclude=frozenset()) -> dict:
+    """The complete Style Me response for the account behind connection `c`.
+
+    Reads only that account's own garments, builds the context (occasion, preferences, feedback history, optional weather),
+    generates deterministic styled outfits and always returns a `diagnosis` explaining from the owned garments whether an
+    outfit is possible and what is missing. Weather problems never raise: the context simply has no weather."""
+    ctx = build_ctx(c, occasion, season, destination, day)
+    items = load_items(c)
+    outs, msg = engine.generate(items, ctx, count, seed, set(exclude), rerank=rerank_hook(ctx))
+    return {"outfits": [public(o) for o in outs], "message": msg, "diagnosis": engine.diagnose(items),
+            "destination": ctx["destination"], "weather": ctx["weather_raw"]}

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs the tests that need neither FastAPI nor argon2: the rule engine, the Style Me service against real per-account
+# SQLite databases, and the branding file checks. Installs nothing and uses no network. Needs python3 with pytest,
+# pydantic and httpx importable. The full suite (HTTP, auth, isolation over HTTP) still needs ./scripts/test.sh.
+set -e
+cd "$(dirname "$0")/.."
+python3 -m pytest --noconftest -p no:cacheprovider -q \
+  tests/test_engine.py tests/test_style_me_engine.py tests/test_style_me_service.py tests/test_support_contact.py tests/test_importer_extract.py tests/test_wardrobe_insights.py tests/test_veya_provider.py tests/test_inspiration_styling.py tests/test_handlers_stub.py tests/test_security_middleware.py tests/test_backup.py tests/test_categories.py tests/test_recognise.py \
+  tests/test_branding.py::test_no_trace_of_the_old_name tests/test_branding.py::test_manifest_and_shell_use_the_new_name
