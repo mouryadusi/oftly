@@ -1,0 +1,61 @@
+/* Category picker, icons, edit sheet, gender field, tagline reveal. Uses the MOURYA tokens already defined in mourya.css. */
+.cico{width:2.6rem;height:2.6rem;flex:none;display:block}
+.cico.sm{width:1.15rem;height:1.15rem;display:inline-block;vertical-align:-.22em;margin-right:.35rem}
+.cp-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.4rem}
+.cp-title{font-weight:600}
+.cp-stage{position:relative}
+.cp-track{display:flex;gap:.7rem;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 40%;padding:.9rem 38% 1.1rem;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.cp-track::-webkit-scrollbar{display:none}
+.cp-card{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;width:7.2rem;height:8.4rem;border-radius:1.4rem;border:1px solid var(--line,rgba(127,127,127,.3));background:transparent;color:inherit;font:inherit;font-size:.85rem;text-align:center;cursor:pointer;
+  opacity:.55;transform:scale(.88);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s,border-color .3s,background .3s,box-shadow .3s}
+.cp-card span{line-height:1.2;padding:0 .35rem}
+.cp-card.on{opacity:1;transform:scale(1.04);border-color:var(--accent,currentColor);background:color-mix(in srgb,var(--accent,currentColor) 12%,transparent);box-shadow:0 .6rem 1.6rem -.8rem var(--accent,currentColor)}
+.cp-card.on .cico{animation:cpPop .45s cubic-bezier(.2,.9,.3,1.3)}
+.cp-card:focus-visible,.cp-nav:focus-visible,.cp-tile:focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:3px}
+@keyframes cpPop{from{transform:scale(.82) rotate(-4deg)}to{transform:none}}
+.cp-nav{position:absolute;top:50%;transform:translateY(-62%);z-index:2;width:2.4rem;height:2.4rem;border-radius:50%;border:1px solid var(--line,rgba(127,127,127,.35));background:var(--bg,Canvas);color:inherit;font-size:1.4rem;line-height:1;cursor:pointer}
+.cp-nav.prev{left:0}.cp-nav.next{right:0}
+.cp-hint{margin:.1rem 0 .4rem;text-align:center;font-size:.85rem}
+.cp-sub{display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center;margin:.3rem 0 .4rem}
+.cp-sub[hidden]{display:none}
+.chip.cp-chip.on{color:inherit;border-color:var(--accent,currentColor);background:color-mix(in srgb,var(--accent,currentColor) 14%,transparent)}
+.catchip{display:inline-flex;align-items:center}
+details.more{border-top:1px solid var(--line,rgba(127,127,127,.25));padding-top:.7rem}
+details.more>summary{cursor:pointer;font-weight:600;padding:.4rem 0}
+details.more>.inner{margin-top:.6rem}
+.cp-sheet{width:min(34rem,calc(100vw - 2rem));max-height:88vh;overflow:auto;border-radius:1.4rem;border:1px solid var(--line,rgba(127,127,127,.3));padding:1.3rem;background:var(--bg,Canvas);color:inherit}
+.cp-sheet::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr));gap:.6rem;margin:1rem 0}
+.cp-tile{display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.8rem .4rem;border-radius:1.1rem;border:1px solid var(--line,rgba(127,127,127,.3));background:transparent;color:inherit;font:inherit;font-size:.82rem;cursor:pointer;transition:opacity .2s,transform .2s,border-color .2s}
+.cp-tile em{font-style:normal;font-size:.72rem;opacity:.75}
+.cp-tile.on{border-color:var(--accent,currentColor)}
+.cp-tile.off{opacity:.5;border-style:dashed}
+.cp-tile:active{transform:scale(.96)}
+.gf{border:0;padding:0;margin:.2rem 0 .6rem}
+.gf legend{font-weight:600;padding:0 0 .3rem}
+.gf-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.3rem}
+.gf .chip input{position:absolute;opacity:0;pointer-events:none}
+.gf .chip:has(input:checked){color:inherit;border-color:var(--accent,currentColor);background:color-mix(in srgb,var(--accent,currentColor) 14%,transparent)}
+.gf .chip:has(input:focus-visible){outline:2px solid var(--accent,currentColor);outline-offset:2px}
+.tagline .w{display:inline-block;overflow:hidden;vertical-align:bottom}
+.tagline .w>span{display:inline-block;transform:translateY(105%);animation:tgUp .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*90ms + 250ms)}
+@keyframes tgUp{to{transform:none}}
+:root[data-motion="reduce"] .tagline .w>span,:root[data-motion="reduce"] .cp-card,:root[data-motion="reduce"] .cp-card.on .cico{animation:none;transform:none;transition:none}
+@media (prefers-reduced-motion:reduce){.tagline .w>span{animation:none;transform:none}.cp-card,.cp-card.on .cico{animation:none;transition:none}}
+@media (min-width:700px){.cp-track{padding-left:40%;padding-right:40%}.cp-nav.prev{left:12%}.cp-nav.next{right:12%}}
+
+/* ---- 3.0: incomplete outfits, suggested (not owned) pieces, sample ideas ---- */
+.piece.sug .sugph{display:grid;place-items:center;border:1.5px dashed var(--line,rgba(127,127,127,.5));background:transparent;aspect-ratio:4/5;border-radius:1.2rem;opacity:.85}
+.piece.sug .sugph .cico{width:38%;height:auto;opacity:.6}
+.piece.sug figcaption em{font-style:normal;font-weight:600}
+.incomplete{border-left:3px solid var(--accent,currentColor);padding:.15rem 0 .15rem .8rem;margin:.2rem 0;font-size:.92rem}
+.empty.slim{padding-block:1.2rem}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:1rem}
+.idea{border:1px solid var(--line,rgba(127,127,127,.3));border-radius:1.4rem;padding:1.2rem;display:grid;gap:.5rem;align-content:start}
+.idea:nth-child(3n+2){transform:translateY(1.2rem)}
+.idea h3{font-family:var(--serif,inherit);font-size:1.35rem;margin:0}
+.idea ul{margin:.2rem 0 0;padding-left:1.1rem}
+.swatches-row{display:flex;gap:.35rem;margin:.1rem 0}
+.swatches-row i{width:1.4rem;height:1.4rem;border-radius:50%;border:1px solid rgba(127,127,127,.35)}
+@media (max-width:700px){.idea:nth-child(3n+2){transform:none}}

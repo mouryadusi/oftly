@@ -1,0 +1,41 @@
+# Deploying OFTLY 2.0
+
+**Status:** the steps below are written from the code and config in this repository. The Dockerfile, docker-compose.yml and Caddyfile have **never been built or run** (the authoring sandbox had no Docker, no PyPI and no internet). Do a dry run on a staging host before real users.
+
+## 1. Requirements
+Python 3.12+, `pip install -r requirements.txt` (dependencies are `>=` ranges, not a lock file; generate and commit one with `pip freeze` after your first good install), HTTPS in front of the app.
+
+## 2. Environment (`.env`, see `.env.example`)
+| Variable | Production value |
+|---|---|
+| `OFTLY_DATA` | a persistent directory (holds `accounts.db` and `users/<id>/`) |
+| `OFTLY_COOKIE_SECURE=1` | always, once served over HTTPS |
+| `OFTLY_PUBLIC_URL` | `https://your-domain` (password-reset links) |
+| `OFTLY_ALLOWED_HOSTS` | your domain (Host header allow-list) |
+| `OFTLY_INVITE_CODES` | set while in private beta |
+| `OFTLY_MAIL=smtp` + `OFTLY_SMTP_*` | needed for password-reset email; without it reset links are not delivered |
+| `OFTLY_DEBUG`, `OFTLY_ENABLE_DEMO` | leave **unset** (they expose /docs and sample endpoints) |
+
+## 3. Run
+Direct: `cd backend && uvicorn app.main:app --host 127.0.0.1 --port 8000` behind a TLS reverse proxy.
+Compose: `docker compose up -d --build` starts the app plus Caddy (automatic HTTPS). Edit the domain in `Caddyfile` first. The image runs uvicorn with `--forwarded-allow-ips=*`; that is only safe when the app port is reachable solely from Caddy on the private compose network. Do not publish port 8000.
+
+Check: `curl https://your-domain/api/health` → 200. Shutdown: SIGTERM lets uvicorn finish in-flight requests. Logs go to stdout/stderr (`docker compose logs oftly`); unhandled errors are logged under the `oftly` logger and users only see a generic 500. Passwords are never logged.
+
+## 4. Backups and recovery (tested: `tests/test_backup.py`, 5 tests)
+```
+./scripts/backup.sh                       # or: python -m app.backup backup --data $OFTLY_DATA --to /backups
+python -m app.backup verify /backups/<stamp>
+python -m app.backup restore /backups/<stamp> --data $OFTLY_DATA --replace   # stop the app first
+```
+Backup uses SQLite's online-backup API (safe while the app runs), copies photos, and verifies with `PRAGMA integrity_check`. Restore verifies first, refuses a non-empty target without `--replace`, and moves the old data to `.before-restore-<time>` instead of deleting it. Schedule it (cron) and copy backups off the host.
+**Retention note:** a deleted account is removed from live data immediately but remains in older backups until they expire. State your backup retention in your privacy policy and rotate accordingly.
+
+## 5. Admin
+`python -m app.admin list-users | reset-link | revoke-sessions | delete-user | new-invite`.
+
+## 6. Upgrades
+Database migrations run automatically per account database on first access. Back up before upgrading. The service worker uses a versioned cache name (`oftly-shell-v3`); bump it when shipping shell changes.
+
+## 7. Native apps
+Not built. No iOS/Android project could be produced or tested in the authoring environment. See `IOS_PREPARATION.md`, `ANDROID_READINESS.md`. The PWA install path is the only supported route today.
