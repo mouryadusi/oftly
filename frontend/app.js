@@ -20,7 +20,7 @@ async function api(path, opts = {}) {
   try { r = await fetch("/api" + path, { ...opts, method, headers, signal: ctl.signal, body: opts.body && !isForm ? JSON.stringify(opts.body) : opts.body, credentials: "same-origin" }); }
   catch (e) { throw new Error(e && e.name === "AbortError" ? "That took too long. Please try again." : "Can’t reach OFTLY. Check your connection and try again."); }
   finally { clearTimeout(kill); }
-  if (r.ok && method !== "GET" && /^\/(items|categories|outfits\/\d+\/wear)/.test(path)) { GEN.list = []; GEN.seen = []; }     /* the wardrobe changed: suggestions must be rebuilt */
+  if (r.ok && method !== "GET" && /^\/(items|categories)/.test(path)) { GEN.list = []; GEN.seen = []; }     /* the wardrobe changed: suggestions must be rebuilt */
   if (!r.ok) {
     let m = r.statusText;
     try { const j = await r.json(); m = Array.isArray(j.detail) ? j.detail.map(d => `${(d.loc || []).slice(-1)[0] || ""} ${d.msg}`).join("; ") : (j.detail || m); } catch {}
@@ -50,7 +50,7 @@ async function route() {
   const [name = "today", arg] = path.split("/").filter(Boolean);
   if (!SESSION && !PUBLIC_PAGES.includes(name)) { location.hash = "#/login"; return; }
   if (SESSION && ["login", "register", "forgot"].includes(name)) { location.hash = "#/"; return; }
-  const TAB = { item: "wardrobe", add: "wardrobe", outfits: "planner", outfit: "planner", look: "discover", settings: "profile", ask: "today", faceoff: "profile", refresh: "profile", memory: "profile", collections: "profile", collection: "profile", learn: "profile", help: "profile", privacy: "profile", terms: "profile", community: "profile", app: "profile" }[name] || name;
+  const TAB = { item: "wardrobe", add: "wardrobe", outfits: "profile", outfit: "profile", planner: "profile", discover: "today", look: "today", looks: "today", settings: "profile", ask: "today", faceoff: "faceoff", refresh: "refresh", complete: "refresh", memory: "profile", collections: "profile", collection: "profile", learn: "profile", help: "profile", privacy: "profile", terms: "profile", community: "profile", app: "profile" }[name] || name;
   document.querySelectorAll("[data-nav]").forEach(a => { const on = a.dataset.nav === TAB; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   main.setAttribute("aria-busy", "true"); main.innerHTML = '<div class="skeleton" role="status" aria-label="Loading"></div>';
   try { await (pages[name] || pageToday)(arg, Object.fromEntries(new URLSearchParams(qs || ""))); }
@@ -185,7 +185,7 @@ async function pageToday() {
   const [sum, recent, saved] = await Promise.all([api("/summary"), api("/items?sort=recent&page_size=8"), api("/outfits")]);
   if (!PREFS.walkthrough_done) { location.hash = "#/start"; return; }
   const now = new Date();
-  const hero = `<section class="mag-hero"><span class="eyebrow">${now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</span><h1 class="display">${greeting(now, PREFS.preferred_name)}</h1><p class="tagline" aria-label="${esc(dayLine(now))}"><span aria-hidden="true">${words(dayLine(now))}</span></p></section>`;
+  const hero = `<section class="mag-hero"><span class="eyebrow">${now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</span><h1 class="display">${greeting(now, PREFS.preferred_name)}</h1><p class="tagline" aria-label="${esc(dayLine(now))}"><span aria-hidden="true">${words(dayLine(now))}</span></p></section>${styleMeBlock()}<h2 class="sm-sec" id="today-pick">Today’s pick</h2>`;
   if (!sum.total) {                       /* empty wardrobe: still show useful sample styling, clearly marked as not owned */
     main.innerHTML = hero + `<div class="empty slim"><h3>Your wardrobe is empty</h3><p>Add a few pieces and OFTLY starts styling what you own. Until then, here is some inspiration.</p><div class="row" style="justify-content:center"><a class="btn primary" href="#/add">Add your first item</a>${CFG.demo_enabled ? '<button class="btn" data-act="demo">Load sample items (testing only)</button>' : ""}</div></div><div id="gen" aria-live="polite"></div>`;
     GEN.list = []; await generate(); return;
@@ -241,6 +241,9 @@ const words = t => t.split(" ").map((w, i) => `<span class="w" style="--i:${i}">
 /* ---------- Welcome ---------- */
 
 /* ---------- Wardrobe ---------- */
+const gcard = i => `<a class="gcard" href="#/item/${i.id}" aria-label="${esc(i.name)}${i.favorite ? ", favourite" : ""}${i.status !== "available" ? ", " + esc(i.status) : ""}">${img(i)}${i.favorite ? '<span class="gfav" aria-hidden="true">♥</span>' : ""}${i.status !== "available" ? `<span class="gstat">${esc(i.status)}</span>` : ""}</a>`;
+const GROUPS = [["tops", "Tops", "shirts,tshirts,tops_blouses"], ["bottoms", "Bottoms", "pants,jeans_shorts,skirts"], ["dresses", "Dresses", "dresses"], ["shoes", "Shoes", "shoes"], ["bags", "Bags", "bags"], ["accessories", "Accessories", "accessories"]];
+const groupOf = cat => { if (!cat) return ""; const g = GROUPS.find(x => x[2] === cat || x[2].split(",").includes(OFTLY_CATS.topOf(cat)) || x[2].split(",").includes(cat)); return g ? g[0] : ""; };
 const mcard = (i, k) => `<a class="mcard card" href="#/item/${i.id}"><div class="ph" style="--ar:${["4/5", "1/1", "3/4", "4/5", "5/6"][k % 5]}">${img(i)}${i.favorite ? `<span class="fav" aria-label="Favourite">♥</span>` : ""}${i.is_demo ? '<span class="demo">Demo</span>' : ""}${i.status !== "available" ? `<span class="stat">${esc(i.status)}</span>` : ""}</div><div class="meta"><b>${esc(i.name)}</b><span>${esc(i.category_label)}${i.primary_color ? ` · ${esc(i.primary_color)}` : ""}</span></div></a>`;
 async function pageWardrobe(_, q) {
   document.body.dataset.page = "wardrobe";
@@ -251,14 +254,17 @@ async function pageWardrobe(_, q) {
   let draw = async () => {
     const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v !== "" && v !== false));
     const r = await api("/items?" + p);
-    $("#res").innerHTML = r.items.length ? `<div class="masonry">${r.items.map(mcard).join("")}</div><div class="pager"><button class="btn sm" id="pv" ${r.page <= 1 ? "disabled" : ""}>Previous</button><span class="muted">Page ${r.page} of ${r.pages} · ${r.total} items</span><button class="btn sm" id="nx" ${r.page >= r.pages ? "disabled" : ""}>Next</button></div>`
+    $("#res").innerHTML = r.items.length ? `<div class="gal3">${r.items.map(gcard).join("")}</div><div class="pager"><button class="btn sm" id="pv" ${r.page <= 1 ? "disabled" : ""}>Previous</button><span class="muted">Page ${r.page} of ${r.pages} · ${r.total} items</span><button class="btn sm" id="nx" ${r.page >= r.pages ? "disabled" : ""}>Next</button></div>`
       : `<div class="empty"><svg class="art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M9 4l3 2 3-2 5 3-2 4-2-1v10H8V10l-2 1-2-4z"/></svg><h3>No items match</h3><p>Try removing a filter, or add something new.</p><a class="btn" href="#/add">Add an item</a></div>`;
     if (r.items.length) { $("#pv").onclick = () => { f.page--; draw(); scrollTo(0, 0); }; $("#nx").onclick = () => { f.page++; draw(); scrollTo(0, 0); }; }
     $("#fcount").textContent = nOn() ? `Filters (${nOn()})` : "Filters";
   };
-  main.innerHTML = `<div class="row between"><h1>Wardrobe</h1><a class="btn primary sm add-inline" href="#/add">Add item</a></div>
-  <div class="stickybar"><div class="row" style="flex-wrap:nowrap"><label class="sr" style="flex:1"><span class="eyebrow">Search</span><input name="q" id="wq" value="${esc(f.q)}" placeholder="Search name or brand" aria-label="Search your wardrobe" style="width:100%"></label><button class="btn" id="fbtn" type="button"><span id="fcount">Filters</span></button></div>
-  <div class="hchips" role="group" aria-label="Categories" style="margin-top:.6rem"><a class="chip ${f.category ? "" : "on"}" href="#/wardrobe">All</a>${OFTLY_CATS.shown(f.category || "").map(c => `<a class="chip catchip ${OFTLY_CATS.topOf(f.category) === c.id ? "on" : ""}" href="#/wardrobe?category=${c.id}">${OFTLY_CATS.icon(c.id, "sm")}${esc(c.label)}</a>`).join("")}</div>${OFTLY_CATS.topOf(f.category) === "accessories" ? `<div class="hchips" role="group" aria-label="Accessory type" style="margin-top:.4rem">${["accessories", ...CATS.filter(c => c.parent).map(c => c.id)].map(id => `<a class="chip ${f.category === id ? "on" : ""}" href="#/wardrobe?category=${id}">${id === "accessories" ? "All accessories" : esc(catLabel(id))}</a>`).join("")}</div>` : ""}</div><div id="res"></div>`;
+  const grp = groupOf(f.category), gdef = GROUPS.find(x => x[0] === grp), subs = gdef ? gdef[2].split(",").length > 1 || grp === "accessories" : false;
+  main.innerHTML = `<div class="row between closet-head"><h1>My Closet</h1><div class="row" style="gap:.5rem"><button class="sm-circ" id="wsearch" type="button" aria-label="Search your closet" aria-expanded="${f.q ? "true" : "false"}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button><a class="sm-circ" href="#/add" aria-label="Add an item"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div></div>
+  <div class="stickybar"><div class="row" style="flex-wrap:nowrap" id="wsrow" ${f.q ? "" : "hidden"}><label class="sr" style="flex:1"><span class="eyebrow">Search</span><input name="q" id="wq" value="${esc(f.q)}" placeholder="Search name or brand" aria-label="Search your closet" style="width:100%"></label><button class="btn" id="fbtn" type="button"><span id="fcount">Filters</span></button></div>
+  <div class="hchips" role="group" aria-label="Categories" style="margin-top:.6rem"><a class="chip ${f.category ? "" : "on"}" href="#/wardrobe">All</a>${GROUPS.map(([k, l, ids]) => `<a class="chip ${grp === k ? "on" : ""}" href="#/wardrobe?category=${ids}">${l}</a>`).join("")}</div>
+  ${subs ? `<div class="hchips" role="group" aria-label="${esc(gdef[1])} types" style="margin-top:.4rem">${(grp === "accessories" ? ["accessories", ...CATS.filter(c => c.parent).map(c => c.id)] : gdef[2].split(",")).map(id => `<a class="chip catchip ${f.category === id ? "on" : ""}" href="#/wardrobe?category=${id}">${OFTLY_CATS.icon(id, "sm")}${id === "accessories" ? "All accessories" : esc(catLabel(id))}</a>`).join("")}</div>` : ""}</div><div id="res"></div>`;
+  $("#wsearch").onclick = () => { const r = $("#wsrow"); r.hidden = !r.hidden; $("#wsearch").setAttribute("aria-expanded", String(!r.hidden)); if (!r.hidden) $("#wq").focus(); };
   $("#fbtn").onclick = () => {
     const sel = (n, l, list, blank = "Any") => `<label>${l}<select name="${n}">${opts(list, f[n], blank)}</select></label>`;
     const d = sheet(`<h2>Filters</h2><form class="f" id="flt">
@@ -436,6 +442,10 @@ async function pageSettings() {
   <label>Preferred name<input name="preferred_name" maxlength="80" autocomplete="given-name" value="${esc(PREFS.preferred_name)}"></label>
   <label>Gender <small>(optional)</small><select name="gender">${[["", "Skip"], ...OFTLY_CATS.GENDERS].map(([v, l]) => `<option value="${v}" ${OFTLY_CATS.normGender(PREFS.gender) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
   <label>Preferred fit<select name="fit">${[["", "No preference"], ["relaxed", "Relaxed"], ["regular", "Regular"], ["fitted", "Fitted"]].map(([v, l]) => `<option value="${v}" ${PREFS.fit === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+  <label>Body type <small>(optional, only shown on your profile)</small><input name="body_type" maxlength="40" value="${esc(PREFS.body_type || "")}"></label>
+  <label>Clothing size <small>(optional, e.g. M / 6)</small><input name="clothing_size" maxlength="20" value="${esc(PREFS.clothing_size || "")}"></label>
+  <label>Shoe size <small>(optional, e.g. EU 38)</small><input name="shoe_size" maxlength="20" value="${esc(PREFS.shoe_size || "")}"></label>
+  <div class="wide"><label>Preferred silhouettes</label>${checks("silhouettes", ["Fitted", "Flowing", "Relaxed", "Structured", "Oversized"], PREFS.silhouettes || [])}</div>
   <label>City <small>(for weather)</small><input name="city" maxlength="80" autocomplete="address-level2" value="${esc(PREFS.city)}"></label>
   <label class="chip wide"><input type="checkbox" name="use_weather" ${PREFS.use_weather ? "checked" : ""}>Use weather for suggestions — sends only my city name to Open-Meteo (off by default)</label>
   <label class="wide">Colours I avoid (comma separated)<input name="disliked_colors" list="colors" value="${esc(PREFS.disliked_colors.join(", "))}"></label>
@@ -450,7 +460,7 @@ async function pageSettings() {
   const f = $("#pf"); $("#editcats").onclick = () => OFTLY_CATS.editSheet(() => pageSettings());
   f.onsubmit = guard(async e => { e.preventDefault(); const v = n => f.elements[n].value;
     PREFS = await api("/preferences", { method: "PUT", body: { preferred_styles: checked(f, "preferred_styles"), preferred_occasions: checked(f, "preferred_occasions"), favorite_colors: v("favorite_colors").split(",").map(s => s.trim().toLowerCase()).filter(Boolean), default_occasion: v("default_occasion"),
-      preferred_name: v("preferred_name").trim(), gender: v("gender"), fit: v("fit"), city: v("city").trim(), use_weather: f.elements.use_weather.checked,
+      preferred_name: v("preferred_name").trim(), gender: v("gender"), body_type: v("body_type").trim(), clothing_size: v("clothing_size").trim(), shoe_size: v("shoe_size").trim(), silhouettes: checked(f, "silhouettes"), fit: v("fit"), city: v("city").trim(), use_weather: f.elements.use_weather.checked,
       disliked_colors: v("disliked_colors").split(",").map(s => s.trim().toLowerCase()).filter(Boolean) } });
     GEN = { list: [], seen: [], occ: "", dest: "", day: 0, msg: "", weather: null }; toast("Preferences saved"); });
   $("#open-a11y2").onclick = () => OFTLYA11y.open(); wireAccount();

@@ -128,7 +128,7 @@ def ui_journey(browser):
         page.fill("#form [name=name]", n); page.click(f'#form .cp-card[data-id="{cat}"]'); page.fill("#form [name=primary_color]", col)
         page.click("#form [type=submit]"); page.wait_for_timeout(500)
     go(page, "wardrobe")
-    check(page.locator(".masonry .mcard").count() == 4, "items added through the form appear in the wardrobe", page.locator(".masonry .mcard").count())
+    check(page.locator(".gal3 .gcard").count() == 4, "items added through the form appear in the wardrobe", page.locator(".gal3 .gcard").count())
     go(page, "")
     check(page.locator(".stage").count() == 1 or "Add" in page.text_content("main"), "Today shows a look (or says what is missing)")
     go(page, "discover?q=old%20money"); check(page.locator("#feed .lookcard").count() >= 1, "Discover search finds a look")

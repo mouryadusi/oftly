@@ -69,7 +69,7 @@ def scenarios():
         dict(name="legacy_no_diagnosis", items=no_shoes, resp=legacy, want=["No outfit to suggest yet", "Add shoes"], absent=["seen every outfit", "Nearly there"]),
         dict(name="valid", items=wardrobe(), resp=payload(wardrobe()), want=["Dressed for", "Not for me", "Save", "Wear this", "More ways to wear it"], absent=["Nearly there", "No outfit to suggest"]),
         dict(name="server_error", items=wardrobe(), resp=("error", 500, {"detail": "Something went wrong on our side. Please try again."}),
-             want=["That didn’t load", "Something went wrong on our side"], absent=["Dressed for"]),
+             want=["Couldn’t build your outfits", "Something went wrong on our side"], absent=["Dressed for"]),
     ]
 
 
@@ -121,7 +121,7 @@ def run():
                 page.goto(base + "/#/")
                 try:
                     page.wait_for_function("(() => { const g = document.querySelector('#gen'); const m = document.querySelector('main');"
-                                           " return (g && !g.hasAttribute('aria-busy') && g.innerText.trim().length > 20) || (m && m.innerText.includes('That didn')); })()", timeout=8000)
+                                           " return (g && !g.hasAttribute('aria-busy') && g.innerText.trim().length > 20) || (m && m.innerText.includes('build your outfits')); })()", timeout=8000)
                 except Exception as e:  # noqa: BLE001
                     failures.append(f"{sc['name']}@{width}: screen never settled ({e.__class__.__name__})")
                 text = page.inner_text("main")

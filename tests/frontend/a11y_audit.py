@@ -99,7 +99,7 @@ def main():
                 if nofocus: problems.append(f"[{theme} {w}px] keyboard: no visible focus indicator on {nofocus[:4]}")
                 # dialog focus handling
                 page.goto(base + "/#/wardrobe"); page.reload(); settle(page)
-                page.focus("#fbtn"); page.keyboard.press("Enter"); page.wait_for_selector("dialog[open]")
+                page.click("#wsearch"); page.focus("#fbtn"); page.keyboard.press("Enter"); page.wait_for_selector("dialog[open]")
                 inside = page.evaluate("document.querySelector('dialog[open]').contains(document.activeElement)")
                 page.keyboard.press("Escape"); page.wait_for_selector("dialog[open]", state="detached")
                 back = page.evaluate("document.activeElement && document.activeElement.id")

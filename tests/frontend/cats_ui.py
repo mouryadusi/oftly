@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     p.click("#form [type=submit]"); p.wait_for_function("location.hash.startsWith('#/item/')"); ready(p)
     check(be.requests("POST", "/api/items")[-1]["body"]["category"] == "watches", "the saved item has the watches category")
     p.goto(base + "/#/wardrobe?category=accessories"); ready(p)
-    check("Silver watch" in p.inner_text("main") and p.locator(".catchip svg").count() >= 5, "Accessories filter includes watches; filter chips carry icons")
+    check(p.locator('.gcard[aria-label^="Silver watch"]').count() == 1 and p.locator(".catchip").count() >= 5, "Accessories filter includes watches (gallery tiles are image-first, named by aria-label); sub-filter chips shown")
     # ---- edit categories: hide / restore, never deleted
     p.goto(base + "/#/add"); ready(p); p.click("[data-cp-edit]"); p.wait_for_selector("dialog.cp-sheet[open]")
     p.click('.cp-tile[data-id="skirts"]'); p.click('.cp-tile[data-id="dresses"]'); p.click("[data-save]"); p.wait_for_timeout(500)

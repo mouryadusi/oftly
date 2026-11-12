@@ -95,3 +95,22 @@ def test_unknown_colour_names_do_not_break_generation(acct):
     stock()
     r = ask(count=5)
     assert all(o["score"] > 0 for o in r["outfits"])
+
+
+def test_six_distinct_looks_for_an_occasion_with_direction_and_colour_filters(acct):
+    stock()
+    for n, (name, cat, col, f) in enumerate([("Black slip dress", "dresses", "black", 4), ("Gold hoop earrings", "jewelry", "gold", 3), ("Black quilted bag", "bags", "black", 4), ("Black heels", "shoes", "black", 4)]):
+        M.create_item(ItemIn(name=name, category=cat, primary_color=col, formality=f))
+    with db.connect() as c:
+        r = service.looks(c, "date", 6)
+    assert 3 <= len(r["looks"]) <= 6 and len({o["signature"] for o in r["looks"]}) == len(r["looks"])
+    assert all(o["all_owned"] and o["suggested_additions"] == [] for o in r["looks"] if o["complete"])
+    with db.connect() as c:
+        casual = service.looks(c, "date", 6, direction=-1)["looks"]; smart = service.looks(c, "date", 6, direction=1)["looks"]
+    assert casual[0]["avg_formality"] <= smart[0]["avg_formality"]
+    with db.connect() as c:
+        away = service.looks(c, "date", 6, avoid=["black"])["looks"]
+    assert len(away[0]["palette"]) and ("black" not in away[0]["palette"] or all("black" in o["palette"] for o in away))
+    with db.connect() as c:
+        empty_cfg = service.looks(c, "brunch", 6)
+    assert empty_cfg["looks"]                                                                  # brunch is a known occasion now

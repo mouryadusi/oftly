@@ -5,4 +5,4 @@
 set -e
 cd "$(dirname "$0")/.."
 : "${PLAYWRIGHT_BROWSERS_PATH:=/opt/pw-browsers}"; export PLAYWRIGHT_BROWSERS_PATH   # veya_ui.py needs PYTHONPATH to include a veya-intelligence checkout, else it prints SKIP
-for t in style_me_ui_mock style_me_actions import_ui insights_ui veya_ui pages_check pwa_check v2_ui responsive_audit a11y_audit motion_photos_ui opening_ui cats_ui fallback_ui; do echo "== $t"; python3 tests/frontend/$t.py; done
+for t in style_me_ui_mock style_me_actions import_ui insights_ui veya_ui pages_check pwa_check v2_ui responsive_audit a11y_audit motion_photos_ui opening_ui cats_ui fallback_ui styleme_ui brief4_ui; do echo "== $t"; python3 tests/frontend/$t.py; done

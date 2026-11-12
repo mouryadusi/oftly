@@ -53,10 +53,10 @@ def run(browser, base, w):
     # five-tab navigation
     go(page, base, "")
     tabs = page.eval_on_selector_all("#nav a", "els => els.map(a => a.textContent.trim())")
-    check(tabs == ["Today", "Discover", "Wardrobe", "Planner", "Profile"], f"exactly five tabs in order{tag}", tabs)
-    for name in ("Discover", "Wardrobe", "Planner", "Profile", "Today"):
+    check(tabs == ["Style Me", "Closet", "Face-Off", "Refresh", "You"], f"exactly five tabs in order{tag}", tabs)
+    for name in ("Closet", "Face-Off", "Refresh", "You", "Style Me"):
         page.click(f"#nav a:has-text('{name}')"); settle(page)
-    check(page.get_attribute("#nav a.on", "aria-current") == "page" and page.text_content("#nav a.on").strip() == "Today", f"active tab is marked{tag}")
+    check(page.get_attribute("#nav a.on", "aria-current") == "page" and page.text_content("#nav a.on").strip() == "Style Me", f"active tab is marked{tag}")
 
     # Today: story text, no raw score words, actions present, why sheet
     stage = page.text_content(".stage")
@@ -119,7 +119,7 @@ def run(browser, base, w):
 
     # Closet Refresh and Style memory
     go(page, base, "refresh")
-    check(all(h in page.text_content("main") for h in ("Underused pieces", "Style differently", "Missing pieces")) and "does not list products or prices it cannot verify" in page.text_content("main"), f"Closet Refresh is real-data and does not invent products{tag}")
+    check(all(h in page.text_content("main") for h in ("Underused items", "Style Differently", "Missing Pieces")) and "does not list products or prices it cannot verify" in page.text_content("main"), f"Closet Refresh is real-data and does not invent products{tag}")
     go(page, base, "memory")
     check("1 like" in page.text_content("main"), f"Style memory reflects the Face-Off like{tag}", page.text_content("main")[:300])
     page.click("#forget"); settle(page)
@@ -129,11 +129,12 @@ def run(browser, base, w):
     go(page, base, "item/1")
     check(all(h in page.text_content("main") for h in ("How to style this", "Your style opportunities")) and page.locator("#edit").count() == 1, f"item page has styling sections and an edit form{tag}")
     go(page, base, "wardrobe")
-    n0 = page.locator(".masonry .mcard").count()
-    page.click("#fbtn"); page.wait_for_selector("dialog.sheet[open] #flt"); page.select_option("#flt [name=color]", "white"); page.click("#flt button[type=submit]"); settle(page)
-    check(0 < page.locator(".masonry .mcard").count() < n0 and "Filters (1)" in page.text_content("#fcount"), f"filter sheet narrows the wardrobe and shows a count{tag}")
+    n0 = page.locator(".gal3 .gcard").count()
+    page.click("#wsearch"); page.click("#fbtn"); page.wait_for_selector("dialog.sheet[open] #flt"); page.select_option("#flt [name=color]", "white"); page.click("#flt button[type=submit]"); settle(page)
+    check(0 < page.locator(".gal3 .gcard").count() < n0 and "Filters (1)" in page.text_content("#fcount"), f"filter sheet narrows the wardrobe and shows a count{tag}")
+    if page.locator("#wsrow[hidden]").count(): page.click("#wsearch")
     page.click("#fbtn"); page.click("#fclear"); settle(page)
-    check(page.locator(".masonry .mcard").count() == n0, f"clear all restores the wardrobe{tag}")
+    check(page.locator(".gal3 .gcard").count() == n0, f"clear all restores the wardrobe{tag}")
 
     check(not errs, f"no console or page errors{tag}", errs[:3])
     # (last: creating another MockBackend switches the shared data directory)

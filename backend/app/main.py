@@ -18,6 +18,7 @@ import mimetypes
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 from . import recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
 from .service import FIELDS, LIST_F, PREF_DEFAULTS, build_ctx, insert_item, load_items, load_prefs, public, style_me
+from . import service
 from .config import ROOT, media_dir
 from .models import (SAFE_IMG, CalendarIn, CategoryIn, FeedbackIn, ItemIn, OutfitCtx, OutfitIn, UrlIn, WearIn)
 
@@ -167,8 +168,10 @@ def list_items(q: str = "", category: str = "", color: str = "", brand: str = ""
         w.append("(i.name LIKE ? OR i.brand LIKE ? OR i.description LIKE ? OR i.subcategory LIKE ?)")
         p += [f"%{q}%"] * 4
     if category:
-        with db.conn() as c0:                                   # a parent category (Accessories) also covers its children (watches, belts…)
-            ids = [category] + [r["id"] for r in c0.execute("SELECT id FROM categories WHERE parent=?", (category,))]
+        with db.conn() as c0:                                   # a parent category (Accessories) also covers its children; "a,b,c" selects a group (Tops, Bottoms)
+            ids = []
+            for cat in [x.strip() for x in category.split(",") if x.strip()][:12]:
+                ids += [cat] + [r["id"] for r in c0.execute("SELECT id FROM categories WHERE parent=?", (cat,))]
         w.append(f"i.category IN ({','.join('?' * len(ids))})")
         p += ids
     for col, val in (("i.style", style.lower()), ("i.status", status)):
@@ -268,6 +271,14 @@ def import_url(body: UrlIn):
     return r
 
 # ---------- outfits ----------
+@app.get("/api/looks")
+def get_looks(occasion: Optional[str] = Query(None, max_length=40), direction: int = Query(0, ge=-1, le=1), avoid: str = Query("", max_length=120),
+              count: int = Query(6, ge=1, le=8), seed: Optional[int] = None):
+    """Style Me result screen: up to six distinct looks for an occasion from the person's own wardrobe."""
+    with db.conn() as c:
+        return service.looks(c, (occasion or "").strip().lower() or None, count, direction, [x.strip() for x in avoid.split(",") if x.strip()], seed)
+
+
 @app.get("/api/outfits/generate")
 def generate(occasion: Optional[str] = None, season: Optional[str] = None, destination: str = Query("", max_length=80),
              day: int = Query(0, ge=0, le=weather.MAX_DAY), count: int = Query(3, ge=1, le=8),
@@ -465,6 +476,8 @@ def insights():
             "most_worn": [{"id": i["id"], "name": i["name"], "wears": i["wear_count"], "image_url": i.get("image_url")}
                           for i in sorted(live, key=lambda i: -i["wear_count"])[:5] if i["wear_count"]],
             "cost_per_wear": cpw[:3], "wears_by_week": weeks,
+            "dormant_90d": sum(1 for i in live if i["status"] == "available" and (not i["last_worn"] or i["last_worn"] < (today - timedelta(days=90)).isoformat())),
+            "unlock": wardrobe_insights.unlock(items),
             "gaps": wardrobe_insights.gaps(items), "duplicates": wardrobe_insights.duplicates(items),
             "sites": [{"id": i["id"], "name": i["name"], "colour": i.get("primary_color") or "", "formality": i.get("formality") or 3,
                        "category": i["category"], "slot": i["slot"], "wears": i["wear_count"]} for i in live][:200]}

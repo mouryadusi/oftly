@@ -159,9 +159,9 @@ def run_width(browser, base, width):
                             dict(name="Loafers", category="shoes", primary_color="black")])
     ctx, page = new_page(browser, be, base, width)
     page.click(".stage [data-act=reject]")
-    page.wait_for_function("document.querySelector('#gen .empty')", timeout=8000)
+    page.wait_for_function("document.querySelector('#gen .stage') && document.querySelector('#gen').innerText.includes('seen all of these')", timeout=8000)
     t = page.inner_text("#gen")
-    check("seen every" in t and "Add an item" in t, f"rejecting the only possible outfit leaves an explained empty state, not a blank screen{tag}", t[:200])
+    check("seen all of these" in t and "Tee" in t, f"rejecting the only possible outfit still shows a look and says it is a repeat, not a blank screen{tag}", t[:200])
     check(not page.errors and not page.console_errors, f"empty state after rejection: no console errors{tag}", page.errors + page.console_errors)
     ctx.close()
 

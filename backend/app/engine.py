@@ -13,7 +13,7 @@ CORE = {"top", "bottom", "dress"}
 NEUTRAL = {"black", "white", "grey", "gray", "beige", "cream", "navy", "brown", "khaki", "denim", "tan", "silver"}
 HUE = {"red": 0, "burgundy": 350, "pink": 330, "orange": 30, "gold": 48, "yellow": 55, "olive": 75,
        "green": 120, "teal": 175, "light blue": 200, "blue": 220, "purple": 280, "maroon": 350, "mustard": 48}
-OCC_FORMALITY = {"casual": 2, "college": 2, "travel": 2, "date": 3, "party": 3, "work": 4, "office": 4,
+OCC_FORMALITY = {"casual": 2, "college": 2, "brunch": 2, "travel": 2, "date": 3, "party": 3, "work": 4, "office": 4,
                  "formal": 5, "wedding": 5}
 PLAIN = {"", "solid", "plain", "none"}
 WEIGHTS = {"color": 40, "formality": 20, "occasion": 15, "season": 10, "preference": 10, "freshness": 5}

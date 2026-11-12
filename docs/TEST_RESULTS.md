@@ -2,6 +2,11 @@
 
 **All numbers below were executed in the authoring sandbox. That sandbox has no PyPI/npm access, so FastAPI, uvicorn, argon2 and axe-core are NOT installed and the real server never ran.**
 
+## Brief 4 re-run (2026-11-12), executed in the authoring sandbox, real server NOT run
+Offline: 229 passed (includes tests/test_brief4.py). Browser suites, each run on its own: style_me_ui_mock pass, style_me_actions 69, import_ui 42, insights_ui 6, veya_ui 3, pages_check 110, pwa_check 16, v2_ui 64, cats_ui 39, fallback_ui 24, styleme_ui 36, brief4_ui 30, motion_photos_ui 14, opening_ui 34, a11y_audit 96 checks / 0 problems, responsive_audit 390 combinations / 0 problems.
+Note: when 3 to 7 browser suites run at once, style_me_actions, cats_ui and opening_ui each failed once on timing; every one passed when re-run alone. Run suites one at a time.
+The a11y/responsive audits are the repository's own checks, not an accessibility certification. Nothing was tested on a real device or a running FastAPI server.
+
 ## Executed
 | Suite | Result |
 |---|---|

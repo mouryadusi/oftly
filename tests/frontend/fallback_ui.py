@@ -14,7 +14,7 @@ base = f"http://127.0.0.1:{srv.server_address[1]}"
 def it(n, c, col, f=3): return dict(name=n, category=c, primary_color=col, formality=f)
 def run(b, items, fn, fail_generate=False, notfound=()):
     be = MockBackend(items=items, signed_in=True); c = b.new_context(viewport={"width": 390, "height": 800}); errs = []
-    c.add_init_script("try{sessionStorage.setItem('oftly.opening','1');localStorage.setItem('oftly.opening','1')}catch(e){}")
+    c.add_init_script("try{sessionStorage.setItem('oftly.opened','1')}catch(e){}")
     state = {"fail": fail_generate}
     def h(route, req):
         if state["fail"] and "/outfits/generate" in req.url: return route.fulfill(status=500, content_type="application/json", body='{"detail":"The styling service had a problem."}')

@@ -180,3 +180,22 @@ The Not Found bug was found by reading the route table and proved with Starlette
 
 ## ISS-040 · Outfit photographs on Today not verified with real photos
 Today builds outfit tiles from each item's stored photo, but the mock API tests use items without photos, so photo rendering of real uploads on Today was not re-tested in this pass.
+
+
+## ISS-041 · Outfit Extractor not built
+The brief asks for generated studio product images on magenta/orange with chroma-key. That needs an image-generation model, which this project does not ship and this sandbox does not have. Cropping the original photo would break the brief ("never return the original photographs"), so nothing was built and no feature is claimed. Segmentation without generation (cut-outs from the photo) is possible with an operator-supplied model; see docs/RECOGNITION.md for the existing optional model slot.
+
+## ISS-042 · No real shopping data
+Complete the Look shows counts from the user's own wardrobe and opens a Google Shopping search in a new tab. There are no brands, prices, ratings, stock, cart or purchase, because no product feed or licence exists. "Save for later" stores a plain note in this browser (localStorage) only. Add to Cart / Steve Madden-style product cards would need a real affiliate or retailer API.
+
+## ISS-043 · Occasion cards are illustrations, not photographs
+No licensed photographs are bundled. The six cards use a plain colour field with an icon and a dark label bar. Real photos need licensed images supplied by the operator.
+
+## ISS-044 · Palette and type only partly applied
+The new palette applies to the light theme only; dark theme is unchanged. Playfair Display / SF Pro are used only if installed on the device (system stack fallback; no fonts bundled, none downloaded). Not checked on a real iPhone.
+
+## ISS-045 · Profile fields are stored, not used for scoring
+Body type, clothing size, shoe size and silhouettes are saved and displayed. The engine does not use them yet. Style preference and favourite colours already feed the engine. The UI says so.
+
+## ISS-046 · Brief 4 not verified on a running FastAPI server
+Same limit as ISS-039: tests use real SQLite, engine and handlers behind a Playwright-routed stand-in, not uvicorn.

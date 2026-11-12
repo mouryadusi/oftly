@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     notes.append(f"returning launch: opening attached at {t_show:.2f}s, Today ready at {t_ready:.2f}s, opening gone at {t_gone:.2f}s")
     check(t_gone <= 5.0, "whole opening completes within 5 s", round(t_gone, 2))
     check(p.locator(".stage .piece").count() >= 3 and p.locator("html.op-on").count() == 0, "real Today is visible and scroll lock released")
-    p.click("#nav a[data-nav=discover]"); p.wait_for_selector("#feed .lookcard", timeout=8000); p.click("#nav a[data-nav=today]"); p.wait_for_timeout(500)
+    p.goto(base + "/#/discover"); p.wait_for_selector("#feed .lookcard", timeout=8000); p.click("#nav a[data-nav=today]"); p.wait_for_timeout(500)
     check(p.locator("#opening").count() == 0, "navigating between screens does not replay the opening")
     p.reload(); p.wait_for_timeout(800)
     check(p.locator("#opening").count() == 0, "reload / resume within the same session does not replay it")

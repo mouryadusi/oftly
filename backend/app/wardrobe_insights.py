@@ -116,3 +116,17 @@ def gaps(items):
             if not any(s in i["seasons"] for i in tagged):
                 add(f"no_{s}", "info", f"None of your tagged pieces are marked for {label}.", {"tagged": len(tagged)})
     return out
+
+
+def unlock(items):
+    """Which ONE extra garment would add the most outfit combinations, counted arithmetically from the garments owned
+    (complete outfit = (top x bottom or dress) x shoes). Returns None when nothing can be counted. It counts combinations, not whether they are good."""
+    live = _owned(items)
+    n = {s: sum(1 for i in live if i["slot"] == s and i.get("status", "available") == "available") for s in ("top", "bottom", "dress", "shoes")}
+    base = n["top"] * n["bottom"] + n["dress"]
+    now = base * n["shoes"]
+    options = [("shoes", "a pair of shoes", base), ("top", "a top", n["bottom"] * n["shoes"]), ("bottom", "a bottom", n["top"] * n["shoes"]), ("dress", "a dress", n["shoes"])]
+    slot, label, gain = max(options, key=lambda o: o[2])
+    if gain <= 0:
+        return None
+    return {"slot": slot, "label": label, "gain": gain, "now": now, "basis": f"{n['top']} tops × {n['bottom']} bottoms + {n['dress']} dresses, with {n['shoes']} pair(s) of shoes"}

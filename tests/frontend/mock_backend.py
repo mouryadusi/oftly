@@ -243,6 +243,9 @@ class MockBackend:
             return rows[0]
         if p == "/insights":
             return self.insights(c)
+        if p == "/looks":
+            return service.looks(c, (q.get("occasion") or "").strip().lower() or None, int(q.get("count", 6)), int(q.get("direction", 0)),
+                                 [x for x in (q.get("avoid") or "").split(",") if x], int(q["seed"]) if q.get("seed") else None)
         if p == "/outfits/generate":
             return service.style_me(c, q.get("occasion"), q.get("season"), q.get("destination", ""), int(q.get("day", 0)),
                                     int(q.get("count", 3)), int(q["seed"]) if q.get("seed") else None, set(filter(None, q.get("exclude", "").split(";"))))
@@ -306,6 +309,8 @@ class MockBackend:
                 "never_worn": sum(1 for i in live if not i["wear_count"]), "dormant_60d": sum(1 for i in live if not i["last_worn"]),
                 "colours": sorted(cols.items(), key=lambda kv: -kv[1])[:10],
                 "neutral_share": round(sum(1 for i in coloured if i["primary_color"] in engine.NEUTRAL) / len(coloured), 2) if coloured else None,
+                "dormant_90d": sum(1 for i in live if i["status"] == "available" and (not i["last_worn"] or i["last_worn"] < (today - timedelta(days=90)).isoformat())),
+                "unlock": wardrobe_insights.unlock(items),
                 "most_worn": [], "cost_per_wear": [], "wears_by_week": [0] * 8, "gaps": wardrobe_insights.gaps(items), "duplicates": wardrobe_insights.duplicates(items),
                 "sites": [{"id": i["id"], "name": i["name"], "colour": i.get("primary_color") or "", "formality": i.get("formality") or 3,
                            "category": i["category"], "slot": i["slot"], "wears": i["wear_count"]} for i in live][:200]}

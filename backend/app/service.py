@@ -20,7 +20,8 @@ ITEM_SELECT = """SELECT i.*, c.label AS category_label, c.slot AS slot,
 PREF_DEFAULTS = {"preferred_styles": [], "favorite_colors": [], "preferred_categories": [], "preferred_occasions": [],
                  "default_occasion": "", "default_season": "", "onboarded": False, "walkthrough_done": False,
                  "preferred_name": "", "gender": "", "city": "", "use_weather": False,
-                 "fit": "", "disliked_colors": [], "hidden_categories": []}
+                 "fit": "", "disliked_colors": [], "hidden_categories": [],
+                 "body_type": "", "clothing_size": "", "shoe_size": "", "silhouettes": []}
 
 def row_to_item(r):
     d = dict(r)
@@ -108,3 +109,25 @@ def style_me(c, occasion: Optional[str] = None, season: Optional[str] = None, de
             ideas.append({"id": look["id"], "title": look["title"], "about": look["about"], "pieces": [p["label"] for p in look["pieces"]], "palette": list(dict.fromkeys(p["colour"] for p in look["pieces"] if p["colour"])), "matched": m["item_ids"], "summary": m["summary"]})
     return {"outfits": [public(o) for o in outs], "message": msg, "diagnosis": engine.diagnose(items), "mode": mode, "inspiration": ideas,
             "destination": ctx["destination"], "weather": ctx["weather_raw"]}
+
+
+def looks(c, occasion=None, count=6, direction=0, avoid=(), seed=None) -> dict:
+    """Up to `count` distinct looks for an occasion, built from the account's own garments only (same engine/fallback as style_me).
+    direction -1 = more casual, +1 = more elegant (re-ordered by the formality of the items actually chosen); avoid = colour names to move away from.
+    Never invents wardrobe items; `all_owned` is true only when the look has no suggested additions."""
+    r = style_me(c, occasion, None, "", 0, max(count * 2, 12), seed, frozenset())
+    outs = r["outfits"]
+    def f(o): return sum((i.get("formality") or 3) for i in o["items"]) / max(1, len(o["items"]))
+    def cols(o): return {engine.norm(i.get("primary_color")) for i in o["items"] if i.get("primary_color")}
+    av = {engine.norm(x) for x in avoid if x}
+    if direction:
+        outs = sorted(outs, key=lambda o: (-direction * f(o), -o["score"]))
+    if av:
+        outs = sorted(outs, key=lambda o: (len(cols(o) & av), -o["score"]))
+    outs = outs[:count]
+    for o in outs:
+        o["all_owned"] = bool(o.get("complete", True)) and not o.get("suggested_additions")
+        o["avg_formality"] = round(f(o), 1)
+        o["palette"] = sorted(cols(o))
+    return {"occasion": occasion, "looks": outs, "total": len(outs), "requested": count, "message": r["message"], "mode": r["mode"], "diagnosis": r["diagnosis"],
+            "inspiration": r["inspiration"], "direction": direction, "avoid": sorted(av)}
