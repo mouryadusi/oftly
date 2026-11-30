@@ -37,9 +37,8 @@ def generate(items, ctx, count=3, seed=None, exclude=frozenset()):
     rng = random.Random(seed)
     avail = [i for i in items if i.get("status") == "available"]
     note = ""
-    if not avail and items:
-        avail = list(items)
-        note = "Everything you own is marked laundry or retired, so these use those pieces anyway."
+    if not avail:                                   # laundry and retired pieces are never styled; say why there is nothing
+        return [], engine.diagnose(items)["message"]
     by = {}
     for i in avail:
         by.setdefault(i["slot"], []).append(i)
@@ -52,28 +51,32 @@ def generate(items, ctx, count=3, seed=None, exclude=frozenset()):
     if not cores:                                   # lopsided: only tops, only bottoms (or only extras): anchor on what exists
         cores = [[x] for x in tops + bottoms][:200]
     if not cores:
-        return [], "Add a top, a bottom or a dress to get outfit ideas."
+        return [], engine.diagnose(items)["message"]
     outs = []
     for core in cores:
         own = list(core)
-        missing = []
         if shoes:
             own.append(max(shoes, key=lambda s: engine.score_outfit(core + [s], ctx)["score"] + rng.random()))
-        else:
-            missing.append("shoes")
-        if not (dresses and core[0]["slot"] == "dress") and not (any(i["slot"] == "top" for i in core) and any(i["slot"] == "bottom" for i in core)):
-            missing += ["bottom" if core[0]["slot"] == "top" else "top"]
-        if pool and not missing:
+        if len(own) < 2:                            # one garment on its own is not an outfit, complete or incomplete
+            continue
+        complete, missing = engine.completeness(own)    # the same definition the main engine uses
+        if pool and complete:
             own = engine._add_accessories(own, pool, ctx, rng)
         o = engine.build(own, ctx)
-        o["complete"] = not missing
-        o["missing"] = missing
         o["suggested_additions"] = [s for s in (_suggest(m, own) for m in missing) if s]
         o["core_ids"] = {i["id"] for i in core}
         o["score"] = round(o["score"] - 8 * len(missing), 1)        # complete outfits rank first
         outs.append(o)
-    skip = set(exclude) | set(ctx.get("rejected", ()))
-    fresh = [o for o in outs if o["signature"] not in skip]
+    if not outs:
+        return [], engine.diagnose(items)["message"]
+    # "Not for me" is final: a rejected combination (whatever bag was added) is never offered again here. Combinations that were only
+    # SHOWN before (`exclude`) may come back, flagged as repeats, when nothing new exists.
+    bad = engine.rejected_cores(ctx.get("rejected", ()), avail)
+    slot_of = {i["id"]: i["slot"] for i in avail}
+    outs = [o for o in outs if o["signature"] not in set(ctx.get("rejected", ())) and engine.core_signature(o["item_ids"], slot_of) not in bad]
+    if not outs:
+        return [], "You've rejected every combination available. Add more items or change the occasion for fresh ideas."
+    fresh = [o for o in outs if o["signature"] not in set(exclude)]
     repeat = not fresh
     pick_from = fresh or outs
     pick_from.sort(key=lambda o: -(o["score"] + rng.uniform(0, 2)))

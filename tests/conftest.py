@@ -21,7 +21,7 @@ def signed_in(email="tester@example.com", name="Tester"):
     """A TestClient registered and signed in as its own account (separate cookie jar), with the CSRF header set like the web UI does."""
     from app.main import app
     c = TestClient(app).__enter__()
-    r = c.post("/api/auth/register", json={"email": email, "password": PASSWORD, "display_name": name})
+    r = c.post("/api/auth/register", json={"email": email, "password": PASSWORD, "display_name": name, "age_band": "18_plus"})
     assert r.status_code == 201, r.text
     c.headers["x-csrf-token"] = c.cookies.get("oftly_csrf")
     return c

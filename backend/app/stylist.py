@@ -213,12 +213,74 @@ def why_for_you(items, ctx, result=None):
     return out or ["OFTLY doesn't know enough about your taste yet. Use Save or Not for me and it will start to learn."]
 
 
+PLAIN_PATTERNS = {"", "solid", "plain", "none", "unknown"}
+DARK = {"black", "navy", "charcoal", "brown", "maroon", "burgundy", "dark green", "dark blue", "denim"}
+LIGHT = {"white", "cream", "ivory", "off-white", "beige", "stone", "light blue", "pink", "yellow", "silver", "grey", "gray", "tan", "khaki", "camel", "taupe"}
+BROWN_SHOE_FRIENDS = {"navy", "blue", "light blue", "grey", "gray", "charcoal", "khaki", "beige", "tan", "cream", "white", "olive", "denim", "stone", "camel", "ivory"}
+
+
+def advice(items, ctx):
+    """Plain-language styling advice built only from this outfit's recorded colours, categories and formality. Conventions (contrast, tonal
+    dressing, brown with blues and greys, a tucked shirt for a sharper line) are stated as conventions; nothing about fit, fabric or body is claimed."""
+    by = {}
+    for i in items:
+        by.setdefault(i["slot"], i)
+    top, bot, dress, shoes = by.get("top"), by.get("bottom"), by.get("dress"), by.get("shoes")
+    out = []
+    outer = by.get("outer")
+    if outer and (top or dress) and _col(outer):
+        inner = top or dress
+        if _col(inner) and _col(outer) == _col(inner):
+            out.append(f"The {_col(outer)} {_label(outer)} over the {_col(inner)} {_label(inner)} layers tonally.")
+        elif _col(inner) and _col(outer) in DARK and _col(inner) in LIGHT:
+            out.append(f"The deeper {_col(outer)} {_label(outer)} frames the lighter {_col(inner)} {_label(inner)} underneath.")
+        elif _col(inner):
+            out.append(f"The {_col(outer)} {_label(outer)} is the outer layer over the {_col(inner)} {_label(inner)}.")
+        if ctx.get("climate") in ("winter", "autumn") or ctx.get("season") in ("winter", "autumn"):
+            out.append("It is included because the weather or season you chose is on the cool side.")
+        elif OCC_FORMALITY.get(norm(ctx.get("occasion")), 0) >= 4:
+            out.append("It is included because the occasion you chose is on the dressy side.")
+    if top and bot and _col(top) and _col(bot) and _col(top) != _col(bot):
+        tl, bl = _col(top) in LIGHT, _col(bot) in LIGHT
+        td, bd = _col(top) in DARK, _col(bot) in DARK
+        if (tl and bd) or (td and bl):
+            lo, hi = (top, bot) if tl else (bot, top)
+            out.append(f"The lighter {_col(lo)} {_label(lo)} against the deeper {_col(hi)} {_label(hi)} gives a clear contrast, which reads more defined.")
+        elif td and bd:
+            out.append(f"{_col(top).capitalize()} with {_col(bot)} keeps the contrast low and the look calm and deep-toned.")
+        elif tl and bl:
+            out.append(f"{_col(top).capitalize()} with {_col(bot)} is a soft, light combination.")
+    elif top and bot and _col(top) and _col(top) == _col(bot):
+        out.append(f"The {_col(top)} top and bottom run tonally, which lengthens the line of the outfit.")
+    if shoes and _col(shoes) and (top or bot or dress):
+        base = [_col(x) for x in (top, bot, dress) if x]
+        if _col(shoes) == "brown" and any(c in BROWN_SHOE_FRIENDS for c in base):
+            out.append(f"Brown {_label(shoes)} are a classic match for {_join([c for c in dict.fromkeys(base) if c in BROWN_SHOE_FRIENDS])}.")
+        elif _col(shoes) == "black" and any(c in ("black", "grey", "gray", "charcoal", "white", "navy") for c in base):
+            out.append(f"Black {_label(shoes)} keep the look sharp against {_join([c for c in dict.fromkeys(base) if c in ('black', 'grey', 'gray', 'charcoal', 'white', 'navy')])}.")
+    patterned = [i for i in items if i["slot"] in ("top", "bottom", "dress", "outer") and (i.get("pattern") or "solid").strip().lower() not in PLAIN_PATTERNS]
+    if len(patterned) == 1:
+        out.append(f"The {patterned[0]['pattern'].strip().lower()} {_label(patterned[0])} is the one pattern here, so it is the focal point and everything else stays plain.")
+    elif len(patterned) >= 2:
+        out.append(f"{_join([p['pattern'].strip().lower() + ' ' + _label(p) for p in patterned[:3]])} are all patterned, which makes this a bolder look; swap one for a plain piece if you want it calmer.")
+    forms = [i.get("formality") or 3 for i in items if i["slot"] in ("top", "bottom", "dress", "shoes")]
+    avg = sum(forms) / len(forms) if forms else 3
+    if top and "shirt" in (top.get("category") or "") and top.get("category") != "tshirts" and avg >= 3:
+        out.append(f"Tuck your {top['name']} in for a sharper silhouette.")
+    occ = norm(ctx.get("occasion"))
+    if occ:
+        out.append(f"Overall it reads {_fl(avg)}, which suits {'a ' if occ[0] not in 'aeiou' else 'an '}{occ} occasion." if occ in OCC_FORMALITY and abs(OCC_FORMALITY[occ] - avg) <= 1
+                   else f"Overall it reads {_fl(avg)}, which is a little {'dressier' if avg > OCC_FORMALITY.get(occ, avg) else 'more relaxed'} than {occ} usually calls for." if occ in OCC_FORMALITY else "")
+    return " ".join(x for x in out if x)
+
+
 def story(items, f, cs, ft, ctx):
     """One conversational paragraph, assembled from the same grounded facts as the rest of the description (no scores, nothing invented)."""
     names = [i["name"] for i in items if i["slot"] in ("top", "bottom", "dress", "shoes")]
-    lead = f"Start with your {f['name']}. " if f else (f"This look is built from your {_join(names[:3])}. " if names else "")
+    an = next((i for i in items if i["id"] == ctx.get("anchor")), None)
+    lead = f"Built around your {an['name']}. " if an else f"Start with your {f['name']}. " if f else (f"This look is built from your {_join(names[:3])}. " if names else "")
     pr = practical(items, ctx)
-    return " ".join(x for x in [lead.strip(), cs, pr[0] if pr else ""] if x)[:900]
+    return " ".join(x for x in [lead.strip(), cs, advice(items, ctx), pr[0] if pr else ""] if x)[:1200]
 
 
 def describe(items, result, ctx):
@@ -248,6 +310,7 @@ def describe(items, result, ctx):
         "adjustments": result.get("adjustments", {}), "not_assessed": NOT_ASSESSED,
         "summary": f"{cs} {ft}"[:900],
         "story": story(items, f, cs, ft, ctx),
+        "advice": advice(items, ctx),
     }
 
 

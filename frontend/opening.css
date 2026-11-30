@@ -1,7 +1,6 @@
 /* OFTLY cinematic opening. Transform/opacity only; three small panels animate, nothing loops. Removed from the DOM when finished. */
 #opening{position:fixed;inset:0;z-index:2000;overflow:hidden;color:var(--ink);font-family:var(--font-body,inherit);-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer}
-#opening .op-bg{position:absolute;inset:0;background:var(--bg);background-image:radial-gradient(90% 55% at 80% 0%,color-mix(in srgb,var(--violet,#4a42a0) 12%,transparent),transparent 70%),radial-gradient(70% 40% at 0% 100%,color-mix(in srgb,var(--gold,#b89a5e) 10%,transparent),transparent 70%)}
-#opening .op-in{position:relative;height:100%;max-width:1100px;margin:0 auto;padding:max(1.4rem,env(safe-area-inset-top)) clamp(1.2rem,5vw,3rem) max(1.4rem,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto 1fr auto;gap:1rem}
+#opening .op-bg{position:absolute;inset:0;background:var(--bg);height:100%;max-width:1100px;margin:0 auto;padding:max(1.4rem,env(safe-area-inset-top)) clamp(1.2rem,5vw,3rem) max(1.4rem,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto 1fr auto;gap:1rem}
 .op-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid color-mix(in srgb,var(--gold,#b89a5e) 45%,transparent);padding-bottom:.7rem}
 .op-mark{font:400 clamp(1.5rem,6vw,2.1rem)/1 var(--font-display,Georgia,serif);letter-spacing:.32em;margin-right:-.32em;animation:op-fade .9s var(--e-out,ease) .05s both}
 .op-date{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);animation:op-fade .9s ease .35s both}
@@ -40,3 +39,4 @@ html.op-on,html.op-on body{overflow:hidden}
 
 @media(max-height:520px){.op-p:nth-child(n){margin-bottom:0}.op-sub{display:none}.op-head{max-width:none}}
 @media(min-width:700px){.op-panels{--h:min(38dvh,calc(42vw - 1.4rem),430px)}}
+.op-mark{display:inline-flex;align-items:center}.op-mark svg{height:1.25em;width:1.25em;margin-right:.55em;letter-spacing:normal}

@@ -16,7 +16,7 @@
     return { occ: occ || t.trim().slice(0, 40), dir, known: !!occ };
   };
 
-  window.styleMeBlock = () => `<section class="sm-ask" aria-labelledby="sm-h"><h2 id="sm-h" class="sm-head">What are you dressing for?</h2><p class="sm-sub">Let’s style something amazing from your closet.</p>
+  window.styleMeBlock = () => `<section class="sm-ask" aria-labelledby="sm-h"><h2 id="sm-h" class="sm-head">What are you dressing for?</h2><p class="sm-sub">Let’s style something amazing from your closet.</p><a class="btn primary lg-cta" href="#/log">Log Today’s Outfit</a>
     <form class="sm-search" id="occf" role="search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
       <label class="sr" for="occq">Occasion</label><input id="occq" maxlength="60" placeholder="e.g. Date night, Work, Wedding" autocomplete="off"><button class="sm-go" type="submit">Style me</button></form>
     <h3 class="sm-sec">Popular occasions</h3>
@@ -36,7 +36,7 @@
     const own = [...o.items].sort((a, b) => slotRank(a) - slotRank(b)), hero = own[0], rest = own.slice(1);
     const sug = (o.suggested_additions || []).map(a => ({ sug: a }));
     const sup = [...rest, ...sug];
-    const tile = (i, hero) => i.sug ? `<div class="fl-t sug" role="img" aria-label="Suggested, not in your closet: ${E(i.sug.label)}"><span>${E(i.sug.label)}</span><small>Suggested · not owned</small></div>`
+    const tile = (i, hero) => i.sug ? `<div class="fl-t sug" role="img" aria-label="Suggested, not in your closet: ${E(i.sug.label)}"><span>${E(i.sug.label)}</span><small>Suggested, not owned</small></div>`
       : `<a class="fl-t ${hero ? "hero" : ""}" href="#/item/${i.id}" aria-label="${E(i.name)}">${i.image_url ? `<img src="${E(i.image_url)}" alt="" loading="lazy">` : `<div class="noimg" style="--tint:${E(window.FX && FX.hex ? FX.hex(i.primary_color) : "#ddd")}"><span>${E(short(i))}</span></div>`}</a>`;
     return `<div class="flatlay ${cls}" style="--n:${Math.max(1, sup.length)}">${tile(hero, true)}<div class="fl-side">${sup.map(i => tile(i, false)).join("")}</div></div>`;
   }
@@ -65,7 +65,7 @@
       <div class="lk-actions"><button class="btn sm-btn2" data-lk="change">Change</button><button class="btn primary sm-btn1" data-lk="wear">Wear This</button><button class="btn sm-btn2" data-lk="share">Share</button></div>
       <section class="lk-alt" aria-labelledby="alt-h"><h3 id="alt-h" class="sm-head2">Not feeling this?</h3><p class="muted">Here are some alternatives from your closet.</p>
         <div class="pills" role="group" aria-label="Alternative direction">${[["casual", "More Casual"], ["elegant", "More Elegant"], ["colors", "Different Colors"]].map(([k, l]) => `<button class="pill" data-lk="f-${k}" aria-pressed="${(k === "casual" && LK.dir < 0) || (k === "elegant" && LK.dir > 0) || (k === "colors" && LK.avoid.length > 0)}">${l}</button>`).join("")}</div>
-        <div class="lk-alts">${LK.list.map((x, k) => k === LK.cur ? "" : `<button class="lk-mini" data-lk="goto" data-k="${k}" aria-label="Show look ${pad(k + 1)}: ${E((x.style && x.style.title) || "")}"><span class="eyebrow">Look ${pad(k + 1)} of ${pad(n)}</span>${flatlay(x, "mini")}</button>`).join("")}</div></section>`;
+        <div class="lk-alts">${LK.list.map((x, k) => k === LK.cur ? "" : `<button class="lk-mini" data-lk="goto" data-k="${k}" aria-label="Show look ${pad(k + 1)}: ${E((x.style && x.style.title) || "")}"><span class="cap">Look ${pad(k + 1)} of ${pad(n)}</span>${flatlay(x, "mini")}</button>`).join("")}</div></section>`;
     const tr = document.getElementById("lk-track");
     const go = (k, smooth) => { const s = tr.children[k]; if (s) tr.scrollTo({ left: s.offsetLeft - tr.offsetLeft, behavior: smooth && !(window.FX && FX.motionOff && FX.motionOff()) ? "smooth" : "auto" }); };
     paint.go = go; let t = 0;
@@ -101,7 +101,7 @@
       LK.list.splice(LK.cur, 1); if (LK.cur >= LK.list.length) LK.cur = Math.max(0, LK.list.length - 1);
       if (!LK.list.length) { await load(); } toast("Okay, here’s another"); paint();
     },
-    async wear() { const o = cur(); const s = await api("/outfits", { method: "POST", body: ownedPayload(o) }); await api(`/outfits/${s.id}/wear`, { method: "POST", body: {} }); toast("Logged as worn today"); },
+    async wear() { const o = cur(); const s = await api("/outfits", { method: "POST", body: ownedPayload(o) }); await api(`/outfits/${s.id}/wear`, { method: "POST", body: { date: (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)(new Date()) } }); toast("Logged as worn today"); },
     async share() {
       const o = cur(), blob = await shareImage(o), file = new File([blob], "oftly-look.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: (o.style || {}).title || "My look" }); return; } catch (e) { if (e && e.name === "AbortError") return; } }

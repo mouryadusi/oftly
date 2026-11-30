@@ -9,7 +9,7 @@ from app import admin, auth, config
 from app.main import app
 
 def reg(c, email="new@example.com", pw=PASSWORD, **kw):
-    return c.post("/api/auth/register", json={"email": email, "password": pw, **kw})
+    return c.post("/api/auth/register", json={"email": email, "password": pw, "age_band": "18_plus", **kw})
 
 def accounts():
     c = sqlite3.connect(config.accounts_db_path()); c.row_factory = sqlite3.Row; return c
@@ -84,7 +84,7 @@ def test_registration_rate_limit_per_ip(anon):
 
 # ------------------------------------------------------------------ every route is protected
 def test_every_api_route_rejects_anonymous_requests(anon):
-    public = {"/api/health", "/api/auth/register", "/api/auth/login", "/api/auth/forgot", "/api/auth/reset", "/api/auth/config", "/api/engine"}
+    public = {"/api/health", "/api/ready", "/api/auth/register", "/api/auth/login", "/api/auth/forgot", "/api/auth/reset", "/api/auth/config", "/api/engine"}
     checked = 0
     for r in app.routes:
         path = getattr(r, "path", "")
@@ -228,7 +228,7 @@ def test_photo_quota_per_user(client, monkeypatch):
 
 # ------------------------------------------------------------------ transport + hygiene
 def test_https_requests_get_secure_cookies_and_hsts(anon):
-    r = anon.post("/api/auth/register", json={"email": "s@example.com", "password": PASSWORD}, headers={"x-forwarded-proto": "https"})
+    r = anon.post("/api/auth/register", json={"email": "s@example.com", "password": PASSWORD, "age_band": "18_plus"}, headers={"x-forwarded-proto": "https"})
     assert r.headers["strict-transport-security"].startswith("max-age=")
     plain = TestClient(app).get("/api/health"); assert "strict-transport-security" not in plain.headers
 

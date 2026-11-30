@@ -8,6 +8,7 @@ decompression), HTML only. Websites that require sign-in or use bot protection a
 import ipaddress
 import socket
 import threading
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urljoin, urlparse, urlunparse
@@ -228,6 +229,27 @@ def _pick_image(urls, client, deadline, warnings):
     return chosen
 
 
+GENERIC_NAME = re.compile(r"^\s*(home(page)?|welcome|404|page not found|not found|error|access denied|sign in|log in|login|(shopping )?cart|just a moment|attention required|our story|about us|new arrivals?)\b", re.I)
+STRUCTURED = {"jsonld", "microdata", "embedded-json", "name"}
+
+
+def assess(fields, report, has_image):
+    """Decide the import outcome from what was really read. Returns (status, ok, missing).
+    failed   : no evidence this is a product page (a heading or title alone, a logo, a 404 or home page). ok=False, ask for manual entry.
+    partial  : a real product name plus evidence, but something is missing (category, colour or photo). ok=True, `missing` says what to enter.
+    complete : name, category, colour and a photo all found."""
+    name = (fields.get("name") or "").strip()
+    if GENERIC_NAME.match(name):
+        name = ""
+    src = next((r.get("source") for r in report if r.get("field") == "name" and r.get("status") == "filled"), None)
+    other = any(fields.get(k) not in (None, "") for k in ("price", "brand", "category", "primary_color", "material"))
+    evidence = bool(name) and (src in STRUCTURED or other)
+    if not evidence:
+        return "failed", False, []
+    missing = [lbl for k, lbl in (("category", "category"), ("primary_color", "colour")) if not fields.get(k)] + ([] if has_image else ["photo"])
+    return ("partial" if missing else "complete"), True, missing
+
+
 def _import(url):
     t0 = time.monotonic()
     result = {"ok": False, "status": "failed", "fields": {"product_url": url}, "image": None, "image_url": None, "suggested_color": None,
@@ -275,11 +297,17 @@ def _import(url):
             result["warnings"].append("No usable product image was found. Please upload a photo.")
         if result["suggested_color"] and not result["fields"].get("primary_color"):
             result["report"].append({"field": "primary_color", "value": result["suggested_color"], "source": "image", "source_label": "the photo's dominant colour", "confidence": 0.5, "status": "suggested"})
-        filled = [f for f in result["fields"] if f != "product_url"]
-        result["ok"] = bool(result["fields"].get("name") or result["image"])
-        result["status"] = "failed" if not result["ok"] else ("complete" if {"name", "category", "primary_color"} <= set(filled) and result["image"] else "partial")
-        if not result["ok"]:
+        status, ok, missing = assess(result["fields"], result["report"], bool(result["image"]))
+        result["ok"], result["status"], result["missing"] = ok, status, missing
+        if not ok:
+            if result["image"]:                              # an image on its own (a logo, a banner) is not a product: do not keep it
+                images.remove_image(result["image"])
+                result["image"] = result["image_url"] = result["suggested_color"] = None
+            result["fields"] = {"product_url": url}
+            result["report"] = [r for r in result["report"] if r.get("status") != "filled"]
             result["error"] = "No product information could be read from that page. Enter the details manually."
+        elif status == "partial":
+            result["warnings"].append("Only some details could be read. Please check what was filled in and enter the missing ones manually: " + ", ".join(missing) + ".")
         t3 = time.monotonic()
         result["timing_ms"] = {"page": round((t1 - t0) * 1000), "read": round((t2 - t1) * 1000), "image": round((t3 - t2) * 1000), "total": round((t3 - t0) * 1000)}
         return result

@@ -17,21 +17,17 @@
   --accent:#4a42a0;--on-accent:#fff;--blue:#2d5287;--violet:#4a42a0;--gold:#b89a5e;--olive:var(--accent);
   --wash:color-mix(in srgb,var(--accent) 10%,transparent);--hair:1px solid var(--line);
   --shadow-1:0 1px 2px rgba(29,28,36,.05),0 10px 28px -14px rgba(29,28,36,.2);--shadow-2:0 2px 6px rgba(29,28,36,.06),0 26px 48px -22px rgba(29,28,36,.34);
-  --stage:radial-gradient(120% 70% at 85% -10%,color-mix(in srgb,var(--violet) 9%,transparent),transparent 60%);
+  --stage:none;
 }
 :root[data-theme="dark"]{ /* DARK: midnight, navy, graphite, restrained violet, champagne, warm off-white */
   --bg:#0e0f17;--bg2:#141624;--panel:#191b2a;--ink:#f2ede3;--mute:#aaa8b9;--line:#2d3046;--sand:#242637;--taupe:#7d7b92;
   --accent:#b9adf4;--on-accent:#15132a;--blue:#8fa8e0;--violet:#b9adf4;--gold:#d9c28f;--olive:var(--accent);
   --shadow-1:0 1px 2px rgba(0,0,0,.45),0 10px 28px -14px rgba(0,0,0,.7);--shadow-2:0 2px 6px rgba(0,0,0,.5),0 26px 48px -22px rgba(0,0,0,.85);
-  --stage:radial-gradient(120% 70% at 85% -10%,color-mix(in srgb,var(--violet) 14%,transparent),transparent 60%);
+  --stage:none;
 }
 @media(prefers-color-scheme:dark){:root[data-theme="system"]{
   --bg:#0e0f17;--bg2:#141624;--panel:#191b2a;--ink:#f2ede3;--mute:#aaa8b9;--line:#2d3046;--sand:#242637;--taupe:#7d7b92;--accent:#b9adf4;--on-accent:#15132a;--blue:#8fa8e0;--violet:#b9adf4;--gold:#d9c28f;--olive:var(--accent);
-  --shadow-1:0 1px 2px rgba(0,0,0,.45),0 10px 28px -14px rgba(0,0,0,.7);--shadow-2:0 2px 6px rgba(0,0,0,.5),0 26px 48px -22px rgba(0,0,0,.85);--stage:radial-gradient(120% 70% at 85% -10%,color-mix(in srgb,var(--violet) 14%,transparent),transparent 60%)}}
-body{background:var(--bg)}
-
-/* ---------- 3. typography ---------- */
-h1,.display{font-weight:280;font-variation-settings:"opsz" 144,"SOFT" 0,"WONK" 0;letter-spacing:-.04em;line-height:.96;text-wrap:balance}
+  --shadow-1:0 1px 2px rgba(0,0,0,.45),0 10px 28px -14px rgba(0,0,0,.7);--shadow-2:0 2px 6px rgba(0,0,0,.5),0 26px 48px -22px rgba(0,0,0,.85);--stage:none;font-variation-settings:"opsz" 144,"SOFT" 0,"WONK" 0;letter-spacing:-.04em;line-height:.96;text-wrap:balance}
 h1{font-size:var(--t-1)}h2{font-size:var(--t-2);font-weight:320;letter-spacing:-.025em;line-height:1.04}h3{font-size:var(--t-3);font-weight:420;letter-spacing:-.01em}
 .display{font-size:var(--t-hero)}
 .display em,h1 em,h2 em{font-style:italic;font-weight:260;color:var(--accent);font-variation-settings:"opsz" 144,"SOFT" 100,"WONK" 1}

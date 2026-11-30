@@ -21,6 +21,17 @@ TIPS = {
     "sunglasses": ["Choose the frame shape to contrast your face shape; wear them as part of the outfit, not an afterthought."],
     "jewelry": ["Stick to one metal and add a single focal piece; fine layers suit plain necklines."],
     "belts": ["Match the belt to the shoes, or the metal of the buckle to your watch."],
+    "jackets": ["Keep the jacket's shoulder seam on your shoulder bone and the sleeve just at the wrist.", "Let the jacket or the top carry the pattern, not both."],
+    "coats": ["A coat should close over your bulkiest layer; check the hem against the hem of what you wear underneath.", "Pick a coat colour you also own shoes and a bag for, so it pairs without effort."],
+    "traditional": ["Check the fabric label before cleaning: embroidered and silk pieces often need dry cleaning or hand washing.", "Store heavy or embellished pieces folded with tissue, not on a thin hanger."],
+    "other_clothing": ["Add notes about how you like to wear it so you remember later."],
+    "sneakers": ["Clean white or neutral sneakers go with most casual outfits; keep the laces fresh."],
+    "formal_shoes": ["Match the leather colour to your belt, and keep them polished and in shape with shoe trees."],
+    "boots": ["Let trousers sit over or tuck cleanly into boots; avoid bunching at the ankle."],
+    "sandals": ["Sandals suit lighter fabrics; keep toenails and the outfit's formality in the same register."],
+    "heels": ["Pick a heel height you can walk in all evening; a block heel is steadier than a stiletto."],
+    "flats": ["Flats with a visible instep elongate the leg; match the metal of any buckle to your other accessories."],
+    "other_shoes": ["Add a note about when you wear them so you can find them quickly."],
     "accessories": ["Pick one accessory to carry the colour you want noticed and keep the rest quiet."],
 }
 FABRIC = {

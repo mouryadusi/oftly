@@ -2,8 +2,7 @@
 
 **Nothing is bundled or downloaded.** OFTLY's colour suggestion uses Pillow only, and outfit ranking is rule-based.
 
-I did **not** verify licences of any external model or dataset while building this (no research was performed), so the
-list below are *candidates to evaluate*, not endorsements. Before using any of them, read the current licence on the official
+Licences were first listed without research. A desk review from model cards followed on 2026-11-29: see `docs/RECOGNITION_MODEL_EVALUATION.md` (it excludes non-commercial and unclear-licence weights). The list below are *candidates to evaluate*, not endorsements. Before using any of them, read the current licence on the official
 repository/model card and check commercial-use, redistribution and attribution terms yourself.
 
 | Candidate | Use | What to check |

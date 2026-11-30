@@ -99,10 +99,9 @@ def test_one_garment():
         a.add("White tee", "tshirts", primary_color="white")
         r = a.style()
     d = r["diagnosis"]
-    # 3.0: a single garment still gets an outfit, built only from what is owned, with the gaps labelled as suggestions
-    assert d["code"] == "missing_pieces" and "shoes" in d["missing"] and d["counts"]["top"] == 1
-    assert r["mode"] == "fallback" and len(r["outfits"]) == 1 and r["outfits"][0]["complete"] is False and len(r["outfits"][0]["item_ids"]) == 1
-    assert all(x["owned"] is False for x in r["outfits"][0]["suggested_additions"])
+    # one garment is not an outfit: no outfit is generated, and the diagnosis says exactly what is missing
+    assert d["code"] == "missing_pieces" and d["missing"] == ["shoes", "a bottom (or a dress)"] and d["counts"]["top"] == 1
+    assert r["outfits"] == [] and r["mode"] == "inspiration" and "shoes" in r["message"]
 
 
 def test_missing_shoes():
@@ -122,7 +121,8 @@ def test_garments_in_laundry_are_not_used_and_are_explained():
         r = a.style()
     d = r["diagnosis"]
     assert d["code"] == "none_available" and d["unavailable"] == 3 and "laundry" in r["message"]
-    assert r["outfits"]                                                # 3.0: never blank; it says it is using resting pieces
+    assert r["outfits"] == [] and r["mode"] == "inspiration"           # laundry/retired pieces are never styled; the message says nothing is available
+    assert "nothing available to style" in r["message"]
 
 
 def test_some_in_laundry_leaves_the_rest_usable():
@@ -256,8 +256,8 @@ def test_rejected_combination_is_not_suggested_again():
         a.c.execute("INSERT INTO feedback(signature,action) VALUES(?, 'reject')", (sig,))
         a.c.commit()
         again = a.style()
-    # 3.0: a rejected look is not shown as a fresh suggestion; with nothing else to offer it is shown again, flagged as a repeat
-    assert len(first["outfits"]) == 1 and again["outfits"] and again["outfits"][0]["repeat"] is True and "seen" in again["message"].lower()
+    # "Not for me" is final: the rejected look never comes back, and the response says every combination was seen or rejected
+    assert len(first["outfits"]) == 1 and again["outfits"] == [] and again["diagnosis"]["code"] == "all_seen" and "rejected" in again["message"].lower()
 
 
 def test_exclude_list_is_honoured():

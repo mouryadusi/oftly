@@ -105,6 +105,7 @@ def run():
                     if path == "/api/summary": return j({"total": len(sc["items"]), "available": len(sc["items"]), "laundry": 0, "favorites": 0, "demo": 0, "saved_outfits": 0, "by_category": {}})
                     if path == "/api/items": return j({"items": [], "total": 0, "page": 1, "pages": 1})
                     if path == "/api/outfits": return j([])
+                    if path == "/api/diary": return j({"month": "", "today": "2026-01-01", "days": [], "weekday_of_first": 0})
                     if path == "/api/editorial": return j({"versatile": [], "colours_to_try": [], "one_piece_ways": None, "week_edit": []})
                     if path == "/api/insights":
                         return j({"total": len(sc["items"]), "worn_30d": 0, "never_worn": len(sc["items"]), "dormant_60d": len(sc["items"]), "colours": [["white", 1]],

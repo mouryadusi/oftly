@@ -100,7 +100,7 @@ def run_width(browser, base, width):
     page.wait_for_function("(() => { const g = document.querySelector('#gen'); return g && !g.hasAttribute('aria-busy') && g.innerText.trim().length > 20; })()", timeout=10000)
     ref2, ids2 = stage_ref(page), None
     page.click(".stage [data-act=reject]")
-    page.wait_for_function(f"!document.querySelector('.stage') || !document.querySelector('.stage .look-panel .eyebrow').textContent.includes('{ref2}')", timeout=5000)
+    page.wait_for_function(f"!document.querySelector('.stage') || document.querySelector('.stage .look-panel').dataset.ref !== '{ref2}'", timeout=5000)
     rej = [r for r in be.requests("POST", "/api/feedback") if r["body"]["action"] == "reject"]
     check(len(rej) == 1 and sorted(rej[0]["body"]["item_ids"]) == sorted(int(x) for x in ref2.split("-")), f"Not for me sends a reject for exactly the shown pieces{tag}", rej)
     check(ref2 not in page.inner_text("#gen"), f"rejected outfit disappears from the screen{tag}")
@@ -159,9 +159,9 @@ def run_width(browser, base, width):
                             dict(name="Loafers", category="shoes", primary_color="black")])
     ctx, page = new_page(browser, be, base, width)
     page.click(".stage [data-act=reject]")
-    page.wait_for_function("document.querySelector('#gen .stage') && document.querySelector('#gen').innerText.includes('seen all of these')", timeout=8000)
+    page.wait_for_function("!document.querySelector('#gen .stage') && document.querySelector('#gen').innerText.toLowerCase().includes('rejected every combination')", timeout=8000)
     t = page.inner_text("#gen")
-    check("seen all of these" in t and "Tee" in t, f"rejecting the only possible outfit still shows a look and says it is a repeat, not a blank screen{tag}", t[:200])
+    check("rejected every combination" in t.lower() and not page.locator("#gen .stage").count(), f"rejecting the only possible outfit never brings it back and says every combination was rejected{tag}", t[:200])
     check(not page.errors and not page.console_errors, f"empty state after rejection: no console errors{tag}", page.errors + page.console_errors)
     ctx.close()
 

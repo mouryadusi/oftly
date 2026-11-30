@@ -8,9 +8,10 @@ import itertools
 import random
 from datetime import date
 
-SLOT_ORDER = ["top", "dress", "bottom", "shoes", "bag", "accessory"]
+SLOT_ORDER = ["top", "outer", "dress", "bottom", "shoes", "bag", "accessory"]
 CORE = {"top", "bottom", "dress"}
-NEUTRAL = {"black", "white", "grey", "gray", "beige", "cream", "navy", "brown", "khaki", "denim", "tan", "silver"}
+NEUTRAL = {"black", "white", "grey", "gray", "beige", "cream", "navy", "brown", "khaki", "denim", "tan", "silver",
+           "charcoal", "ivory", "taupe", "camel", "stone", "off-white"}
 HUE = {"red": 0, "burgundy": 350, "pink": 330, "orange": 30, "gold": 48, "yellow": 55, "olive": 75,
        "green": 120, "teal": 175, "light blue": 200, "blue": 220, "purple": 280, "maroon": 350, "mustard": 48}
 OCC_FORMALITY = {"casual": 2, "college": 2, "brunch": 2, "travel": 2, "date": 3, "party": 3, "work": 4, "office": 4,
@@ -23,6 +24,27 @@ def norm(c):
 
 def signature(ids):
     return "-".join(str(i) for i in sorted(ids))
+
+def completeness(items):
+    """The single definition of a complete outfit: shoes, plus either a dress or a top and a bottom.
+    Returns (complete, missing) where `missing` lists slot names ("shoes", "top", "bottom"). Used by the engine, the fallback,
+    saved outfits and evaluation so they can never disagree."""
+    have = {i.get("slot") for i in items}
+    missing = []
+    if "shoes" not in have:
+        missing.append("shoes")
+    if "dress" not in have:
+        missing += [s for s in ("top", "bottom") if s not in have]
+    return not missing, missing
+
+def core_signature(ids, slot_of):
+    """Signature of only the garments that define an outfit (top, bottom, dress, shoes), ignoring bags and accessories, so that a
+    rejected combination is recognised even when a different bag or accessory is added to it. '' when nothing is known."""
+    return signature([i for i in ids if slot_of.get(i) in CORE or slot_of.get(i) == "shoes"])
+
+def rejected_cores(rejected, items):
+    slot_of = {i["id"]: i.get("slot") for i in items}
+    return {c for c in (core_signature([int(x) for x in sig.split("-") if x.isdigit()], slot_of) for sig in rejected) if c}
 
 def sort_items(items):
     return sorted(items, key=lambda i: (SLOT_ORDER.index(i["slot"]) if i.get("slot") in SLOT_ORDER else 9, i["id"]))
@@ -58,7 +80,7 @@ def color_score(items):
         wsum += w
     s = tot / wsum if wsum else 0.6
     if sum(1 for i in items if norm(i.get("pattern")) not in PLAIN) >= 2:
-        s -= 0.15      # two patterned pieces compete
+        s -= 0.35      # two patterned pieces compete (a stylist mixes patterns only deliberately, so plain alternatives win)
     if len({c for _, c in cols if c and c not in NEUTRAL}) > 2:
         s -= 0.2       # too many accent colours
     return max(0.0, min(1.0, s))
@@ -68,6 +90,7 @@ def formality_score(items, target=None):
     s = 1 - (max(f) - min(f)) / 4
     if target:
         s = 0.5 * s + 0.5 * (1 - abs(sum(f) / len(f) - target) / 4)
+        s -= 0.2 * sum(1 for x in f if abs(x - target) >= 2)        # one badly mismatched piece (a tee at work, oxfords at the beach) must not hide in the average
     return max(0.0, min(1.0, s))
 
 def _match(items, key, want):
@@ -138,6 +161,13 @@ def score_outfit(items, ctx):
     learned = 6.0 * sum(aff.get(i["id"], 0.0) for i in items) / len(items)
     if abs(learned) >= 0.5:
         adjustments["learned"] = round(max(-6.0, min(6.0, learned)), 1)
+    pp = ctx.get("pair_pref") or {}
+    if pp:
+        leans = [pp[k] for k in outfit_pairs(items) if k in pp]
+        if leans:
+            v = PAIR_MAX_ADJ * sum(leans) / len(leans)
+            if abs(v) >= 0.5:
+                adjustments["colour_pairs"] = round(v, 1)
     total += sum(adjustments.values())
     reasons = []
     names = list(dict.fromkeys(norm(i.get("primary_color")) for i in items if i.get("primary_color")))
@@ -161,8 +191,9 @@ def build(items, ctx, describe=False):
     items = sort_items(items)
     s = score_outfit(items, ctx)
     ids = [i["id"] for i in items]
+    complete, missing = completeness(items)
     o = {"item_ids": ids, "items": items, "signature": signature(ids), **s,
-         "reason": "; ".join(s["reasons"]) or "A balanced combination"}
+         "reason": "; ".join(s["reasons"]) or "A balanced combination", "complete": complete, "missing": missing}
     if describe:
         from . import stylist          # lazy: stylist imports engine's constants
         stylist.describe_all([o], ctx)
@@ -185,6 +216,42 @@ def learn(rows, today=None):
                 aff[int(part)] = aff.get(int(part), 0.0) + w * 0.5 ** (max(age, 0) / 30)
     return rejected, {k: max(-1.0, min(1.0, v / 3)) for k, v in aff.items()}
 
+PAIR_MIN_OBS = 3          # a pairing needs this many separate observations before it can move a score
+PAIR_MAX_ADJ = 5.0        # points, at most; stated preferences and basic fit still matter more
+
+def pair_key(a, b):
+    a, b = norm(a), norm(b)
+    return "+".join(sorted((a, b)))
+
+def outfit_pairs(items):
+    """Colour pairs of the garments that make up an outfit (not bags/accessories). Garments without a recorded colour contribute nothing."""
+    cs = [norm(i.get("primary_color")) for i in items if i.get("slot") in CORE or i.get("slot") == "shoes"]
+    cs = [c for c in cs if c]
+    return {pair_key(a, b) for a, b in itertools.combinations(cs, 2)}
+
+def learn_pairs(obs, colours, slots=None):
+    """Personal colour pairings from the person's OWN behaviour. obs: (item_ids, action, age_days); colours / slots: id -> colour name / slot.
+    Wearing counts most, liking next, rejecting counts against. Signals fade (30-day half-life). Returns {pair: {pos, neg, n, lean}} where lean
+    is in -1..1 and shrunk towards 0 for thin evidence. Nothing is assumed from fashion rules here: only what this person did."""
+    weight = {"reject": -1.0, "like": 1.0, "wear": 1.5}
+    out = {}
+    for ids, action, age in obs:
+        w = weight.get(action)
+        if w is None:
+            continue
+        items = [{"primary_color": colours.get(i), "slot": (slots or {}).get(i, "top")} for i in ids if i in colours]
+        for pk in outfit_pairs(items):
+            d = out.setdefault(pk, {"pos": 0.0, "neg": 0.0, "n": 0})
+            d["n"] += 1
+            fade = 0.5 ** (max(age, 0) / 30)
+            if w > 0:
+                d["pos"] += w * fade
+            else:
+                d["neg"] += -w * fade
+    for d in out.values():
+        d["lean"] = round((d["pos"] - d["neg"]) / (d["pos"] + d["neg"] + 2.0), 3)
+    return out
+
 def _add_accessories(core, pool, ctx, rng):
     outfit = list(core)
     base = score_outfit(outfit, ctx)["score"]
@@ -202,6 +269,36 @@ def _add_accessories(core, pool, ctx, rng):
             break
         outfit.append(best)
     return outfit
+
+COLD_BANDS = {"winter", "autumn"}
+
+
+def layer_wanted(ctx, outfit):
+    """A jacket or coat is added only when something recorded asks for one: a cool destination or season, or a dressy occasion
+    (and never when the destination is in the summer band). Otherwise outfits stay unlayered rather than guessing."""
+    climate = (ctx.get("climate") or "").lower()
+    season = (ctx.get("season") or "").lower()
+    if climate == "summer" or (not climate and season == "summer"):
+        return False
+    if climate in COLD_BANDS or (not climate and season in COLD_BANDS):
+        return True
+    return OCC_FORMALITY.get((ctx.get("occasion") or "").lower(), 0) >= 4
+
+
+def _add_layer(outfit, outers, ctx, forced=None):
+    """Adds one jacket/coat: the forced one (an anchor), or the best-scoring owned one if a layer is wanted and it does not hurt the outfit."""
+    if forced is not None:
+        return outfit + [forced]
+    if not outers or not layer_wanted(ctx, outfit):
+        return outfit
+    base = score_outfit(outfit, ctx)["score"]
+    best, best_s = None, -1.0
+    for a in outers:
+        s = score_outfit(outfit + [a], ctx)["score"]
+        if s > best_s:
+            best, best_s = a, s
+    return outfit + [best] if best is not None and best_s >= base - 4 else outfit
+
 
 def diagnose(items):
     """Explain, from the garments actually owned, whether a complete outfit can be built and what is missing.
@@ -237,19 +334,32 @@ def diagnose(items):
         missing.append("shoes")
         steps.append("Add a pair of shoes (category Shoes & Footwear).")
     if not has_core:
-        missing.append("a top and a bottom, or a dress")
         if counts["top"] and not counts["bottom"]:
+            missing.append("a bottom (or a dress)")
             steps.append("You have a top but no bottom: add trousers, jeans, shorts or a skirt.")
         elif counts["bottom"] and not counts["top"]:
+            missing.append("a top (or a dress)")
             steps.append("You have a bottom but no top: add a shirt, T-shirt or blouse.")
         else:
+            missing.append("a top and a bottom, or a dress")
             steps.append("Add a top and a bottom, or a dress.")
     note = f" ({unavailable} other piece{'s are' if unavailable != 1 else ' is'} in the laundry or retired.)" if unavailable else ""
     return {**base, "code": "missing_pieces", "missing": missing, "next_steps": steps,
             "message": "Add " + " and ".join(missing) + " to your wardrobe to generate outfits." + note}
 
-def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None):
-    """Return (outfits, message). Only uses items with status 'available'."""
+def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None, anchor=None):
+    """Return (outfits, message). Only uses items with status 'available'.
+    anchor = id of one owned garment every outfit must contain ("reverse styling"). Jackets, coats and other layers are not combined
+    by this engine yet, so an anchor in those slots returns no outfits and says so instead of pretending."""
+    anchor_item = None
+    if anchor is not None:
+        anchor_item = next((i for i in items if i["id"] == anchor), None)
+        if anchor_item is None:
+            return [], "That garment is not in your wardrobe."
+        if anchor_item["status"] != "available":
+            return [], f"{anchor_item['name']} is marked {anchor_item['status']}, so it cannot be styled right now."
+        if anchor_item["slot"] not in ("top", "outer", "bottom", "dress", "shoes", "bag", "accessory"):
+            return [], f"OFTLY does not combine {anchor_item.get('category_label') or anchor_item['category']} into outfits yet, so it cannot style around {anchor_item['name']}."
     rng = random.Random(seed)
     avail = [i for i in items if i["status"] == "available"]
     by = {}
@@ -263,6 +373,11 @@ def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None):
         combos.append((dresses, shoes))
     if not combos:
         return [], diagnose(items)["message"]
+    if anchor_item and anchor_item["slot"] in ("top", "bottom", "dress", "shoes"):
+        combos = [g for g in combos if any(anchor_item in grp for grp in g)]
+        combos = [[[anchor_item] if anchor_item in grp else grp for grp in g] for g in combos]      # pin the anchor in its group
+        if not combos:
+            return [], f"To style around {anchor_item['name']} you also need the pieces it is worn with (for example a top, trousers and shoes)."
     cores = []
     for groups in combos:
         size = 1
@@ -274,13 +389,26 @@ def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None):
             cores += [[rng.choice(g) for g in groups] for _ in range(3000)]
     scored = sorted(cores, key=lambda c: -(score_outfit(c, ctx)["score"] + rng.uniform(0, 3)))
     pool = by.get("bag", []) + by.get("accessory", [])
-    outs = []
-    for core in scored[:max(count * 6, 12)]:
-        o = build(_add_accessories(core, pool, ctx, rng) if pool else core, ctx)
+    outers = by.get("outer", [])
+    skip = set(exclude) | set(ctx.get("rejected", ()))
+    slot_of = {i["id"]: i["slot"] for i in avail}
+    bad_cores = rejected_cores(ctx.get("rejected", ()), avail)      # a rejected top+bottom+shoes stays rejected whatever bag is added
+    outs, want = [], max(count * 6, 12)
+    for core in scored:                  # rejected/seen combinations are skipped BEFORE the candidate list is cut, so they cannot crowd out fresh ones
+        if len(outs) >= want:
+            break
+        if core_signature([i["id"] for i in core], slot_of) in bad_cores:
+            continue
+        if anchor_item and anchor_item["slot"] in ("bag", "accessory"):
+            full = core + [anchor_item]     # the anchor is always part of the outfit
+        else:
+            full = _add_accessories(core, pool, ctx, rng) if pool else core
+        full = _add_layer(full, outers, ctx, anchor_item if anchor_item and anchor_item["slot"] == "outer" else None)
+        o = build(full, ctx)
+        if o["signature"] in skip:
+            continue
         o["core_ids"] = {i["id"] for i in core}
         outs.append(o)
-    skip = set(exclude) | set(ctx.get("rejected", ()))
-    outs = [o for o in outs if o["signature"] not in skip]
     if rerank and outs:                  # optional intelligence service: bounded nudges, reported separately
         for sig, (delta, note) in (rerank(outs) or {}).items():
             for o in outs:
@@ -291,18 +419,19 @@ def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None):
                         o["intelligence_note"] = note
     outs.sort(key=lambda o: -(o["score"] + rng.uniform(0, 2)))
     chosen = []
-    for relaxed in (False, True):       # prefer outfits that differ in at least two pieces
+    floor = (outs[0]["score"] - 10) if outs else 0          # variety must not drag in an outfit far worse than the best one (a tee and sneakers at work)
+    for relaxed, minimum in ((False, floor), (True, floor), (True, -1)):       # differ in two pieces first, then relax, and only then accept weaker looks to fill the count
         for o in outs:
             if len(chosen) >= count:
                 break
-            if o in chosen:
+            if o in chosen or o["score"] < minimum:
                 continue
             if relaxed or all(len(o["core_ids"] & c["core_ids"]) <= 1 for c in chosen):
                 chosen.append(o)
     for o in chosen:
         o.pop("core_ids")
     from . import stylist
-    stylist.describe_all(chosen, ctx)
+    stylist.describe_all(chosen, {**ctx, "anchor": anchor} if anchor is not None else ctx)
     msg = ""
     if not chosen:
         msg = "You've seen every combination available. Add more items or change the occasion for fresh ideas."

@@ -49,7 +49,7 @@ def start_server(data):
 def api_client(acct, register=True):
     c = httpx.Client(base_url=BASE, timeout=10)
     if register:
-        r = c.post("/api/auth/register", json={"email": acct["email"], "password": acct["password"], "display_name": acct["name"]})
+        r = c.post("/api/auth/register", json={"email": acct["email"], "password": acct["password"], "display_name": acct["name"], "age_band": "18_plus"})
         assert r.status_code == 201, r.text
     else:
         assert c.post("/api/auth/login", json={"email": acct["email"], "password": acct["password"]}).status_code == 200

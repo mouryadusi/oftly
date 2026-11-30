@@ -1,0 +1,49 @@
+# XcodeGen spec. Generate the Xcode project on a Mac with:  brew install xcodegen && cd ios && xcodegen generate
+# No .xcodeproj is committed: it could not be produced or opened in the authoring environment (no macOS, no Xcode).
+name: OFTLY
+options:
+  bundleIdPrefix: com.example            # REPLACE: the owner's reverse-DNS prefix, then set PRODUCT_BUNDLE_IDENTIFIER below
+  deploymentTarget: { iOS: "17.0" }
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1"          # iPhone only
+    MARKETING_VERSION: "4.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: "22S2U95C2M"                 # REPLACE: owner's Apple Team ID (not a secret, but not ours to invent)
+    CODE_SIGN_STYLE: Automatic
+targets:
+  OFTLY:
+    type: application
+    platform: iOS
+    sources: [OFTLY]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mouryadusi.oftly     # REPLACE
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: OFTLY/Info.plist
+    info:
+      path: OFTLY/Info.plist
+      properties:
+        CFBundleDisplayName: OFTLY
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchLogo
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: "OFTLY uses the camera only when you choose Take a photo, to add a picture of a garment to your wardrobe."
+        ITSAppUsesNonExemptEncryption: false   # only standard HTTPS; the owner must confirm this answer in App Store Connect
+        OFTLYAPIBase: $(OFTLY_API_BASE)
+        OFTLYPrivacyURL: $(OFTLY_PRIVACY_URL)
+        OFTLYTermsURL: $(OFTLY_TERMS_URL)
+        OFTLYSupportURL: $(OFTLY_SUPPORT_URL)
+        OFTLYResetURL: $(OFTLY_RESET_URL)
+        NSAppTransportSecurity: {}             # defaults: HTTPS only, no exceptions in Release
+  OFTLYTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [OFTLYTests]
+    dependencies: [{ target: OFTLY }]

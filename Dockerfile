@@ -10,4 +10,5 @@ RUN useradd -m oftly && mkdir /data && chown oftly /data
 USER oftly
 WORKDIR /app/backend
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]
+# The app decides which proxies to trust (OFTLY_TRUSTED_PROXIES); uvicorn must not rewrite client addresses itself.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]

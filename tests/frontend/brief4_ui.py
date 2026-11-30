@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     # ---- Closet
     go("wardrobe"); t = p.inner_text("main")
     check(p.inner_text("main h1").strip() == "My Closet", "closet title")
-    check([x.strip() for x in p.locator(".hchips[aria-label=Categories] .chip").all_inner_texts()][:6] == ["All", "Tops", "Bottoms", "Dresses", "Shoes", "Bags"], "closet filters All/Tops/Bottoms/Dresses/Shoes/Bags")
+    check([x.strip() for x in p.locator(".hchips[aria-label=Categories] .chip").all_inner_texts()][:9] == ["All", "Tops", "Bottoms", "Dresses", "Jackets & coats", "Traditional & other", "Shoes", "Bags", "Accessories"], "closet filters (5.0 added Jackets & coats, Traditional & other)")
     check(p.locator(".gal3 .gcard").count() == len(WARD), "closet gallery shows every item", p.locator(".gal3 .gcard").count())
     cols = p.evaluate("new Set([...document.querySelectorAll('.gal3 .gcard')].map(e => Math.round(e.getBoundingClientRect().left))).size")
     check(cols == 3, "three-column gallery", cols)

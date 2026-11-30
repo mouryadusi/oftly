@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     p = c.new_page(); p.on("pageerror", lambda e: errs.append(str(e))); p.goto(base + "/#/"); ready(p)
     # ---- navigation
     labels = p.locator("#nav a span").all_inner_texts(); check(labels == ["Style Me", "Closet", "Face-Off", "Refresh", "You"], "five tabs with the requested names", labels)
-    for href, h1 in (("#/wardrobe", None), ("#/faceoff", "prefer"), ("#/refresh", None), ("#/profile", None), ("#/", None)):
+    for href, h1 in (("#/stand", None), ("#/faceoff", "prefer"), ("#/refresh", None), ("#/profile", None), ("#/", None)):
         p.click(f'#nav a[href="{href}"]'); ready(p); on = p.locator("#nav a.on").get_attribute("href")
         check(on == href and ("prefer" in p.inner_text("main") if h1 else True), f"tab {href} opens its screen and is marked active", on)
     check(p.locator("footer a[href='#/discover']").count() == 1 and p.locator("footer a[href='#/planner']").count() == 1, "Discover and Planner remain reachable")
@@ -34,6 +34,7 @@ with sync_playwright() as pw:
     check(p.locator(".sm-card").evaluate_all("e => e.map(x => x.textContent.trim())") == ["Date Night", "Work", "Brunch", "Wedding", "Travel", "Party"], "six occasion cards in order")
     check(p.evaluate("(() => { const r = [...document.querySelectorAll('.sm-card')].map(e => e.getBoundingClientRect()); return new Set(r.map(x => Math.round(x.left))).size === 2 && new Set(r.map(x => Math.round(x.top))).size === 3; })()"), "cards form two columns by three rows")
     check(p.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(248, 245, 240)", "light theme uses Warm Ivory")
+    p.wait_for_load_state("networkidle"); p.wait_for_timeout(600)      # home content (wardrobe shelf) arrives after the first paint; measure the settled page
     check(p.evaluate("document.documentElement.scrollWidth <= innerWidth"), "no horizontal overflow on home")
     # ---- occasion card -> six looks
     p.click(".sm-card.c-date"); p.wait_for_selector(".lk", timeout=10000); ready(p)

@@ -14,7 +14,7 @@ const FX = (() => {
     if (motionOff() || sessionStorage.getItem("oftly.pre")) return;
     try { sessionStorage.setItem("oftly.pre", "1"); } catch { /* ignore */ }
     const el = document.createElement("div"); el.id = "pre"; el.setAttribute("aria-hidden", "true");
-    el.innerHTML = `<span class="eyebrow">OFTLY · Your wardrobe, reimagined</span><span class="num">0</span>`;
+    el.innerHTML = `<span class="cap">OFTLY</span><span class="num">0</span>`;
     document.body.append(el); const n = el.querySelector(".num"), t0 = performance.now(), D = 900;
     const tick = t => { const p = Math.min(1, (t - t0) / D); n.textContent = Math.round(p * 100); p < 1 ? requestAnimationFrame(tick) : (el.classList.add("done"), setTimeout(() => el.remove(), 1000)); };
     requestAnimationFrame(tick);
@@ -90,7 +90,7 @@ const FX = (() => {
         if (edge) { r = g = b = 245; } img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255; }
       ctx.putImageData(img, 0, 0); pts.forEach(p => { ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, 7); ctx.fill(); }); };
     draw(-1); const at = e => { const r = cv.getBoundingClientRect(); return own[Math.min(H - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * H))) * W + Math.min(W - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * W)))]; };
-    cv.addEventListener("pointermove", e => { const k = at(e); draw(k); tip.textContent = `${pts[k].name} · ${pts[k].colour || "colour not set"}`; });
+    cv.addEventListener("pointermove", e => { const k = at(e); draw(k); tip.textContent = `${pts[k].name}, ${pts[k].colour || "colour not set"}`; });
     cv.addEventListener("pointerleave", () => { draw(-1); tip.textContent = "Hover or tap a cell"; });
     cv.addEventListener("click", e => onPick(pts[at(e)]));
     cv.tabIndex = 0; cv.addEventListener("keydown", e => { if (e.key === "Enter") onPick(pts[0]); });

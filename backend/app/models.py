@@ -4,7 +4,7 @@ from datetime import date as Date
 from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
-SAFE_IMG = re.compile(r"^[A-Za-z0-9_-]{1,64}\.jpg$")
+SAFE_IMG = re.compile(r"^[A-Za-z0-9_-]{1,64}\.(jpg|png)$")
 Status = Literal["available", "laundry", "retired"]
 
 class ItemIn(BaseModel):
@@ -89,7 +89,7 @@ class FeedbackIn(BaseModel):
 class CategoryIn(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9_]{2,30}$")
     label: str = Field(min_length=1, max_length=50)
-    slot: Literal["top", "bottom", "dress", "shoes", "bag", "accessory"]
+    slot: Literal["top", "bottom", "dress", "outer", "other", "shoes", "bag", "accessory"]
 
 class UrlIn(BaseModel):
     url: str = Field(max_length=1000)

@@ -18,7 +18,7 @@ const block = b => typeof b === "string" ? `<p>${inline(b)}</p>`
   : b.list ? `<ul>${b.list.map(x => `<li>${inline(x)}</li>`).join("")}</ul>`
   : b.note ? `<p class="callout">${inline(b.note)}</p>` : "";
 const chipRow = items => `<div class="chips" role="group" aria-label="On this page">${items.map(s => `<button type="button" class="chip" data-goto="${esc(s.id)}">${esc(s.title)}</button>`).join("")}</div>`;
-const infoHead = (c, extra = "") => `<header><span class="eyebrow">OFTLY · ${esc(c.title)}</span><h1>${esc(c.title)}</h1><p class="hero-sub">${esc(c.lead)}</p>${extra}</header>`;
+const infoHead = (c, extra = "") => `<header><h1>${esc(c.title)}</h1><p class="hero-sub">${esc(c.lead)}</p>${extra}</header>`;
 const legalBanner = () => `<p class="legal" role="note"><b>Draft.</b> ${esc(OFTLY_CONTENT.legalStatus.replace(/^Draft\.\s*/, ""))} Version ${esc(OFTLY_CONTENT.version)}, updated ${esc(OFTLY_CONTENT.updated)}.</p>`;
 function wireGoto() {
   main.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { const t = document.getElementById(b.dataset.goto); if (!t) return;
@@ -47,7 +47,7 @@ function pageDoc(key) {
   const D = OFTLY_CONTENT[key];
   main.innerHTML = `<article class="info" data-info="${key}">${infoHead(D, legalBanner())}${chipRow(D.sections)}
     ${D.sections.map((s, n) => `<section id="${esc(s.id)}"><h2>${n + 1}. ${esc(s.title)}</h2>${s.body.map(block).join("")}</section>`).join("")}
-    <p class="muted"><small>See also: ${key === "privacy" ? '<a href="#/terms">Terms of use</a>' : '<a href="#/privacy">Privacy policy</a>'} · <a href="#/help">Help &amp; support</a></small></p></article>`;
+    <p class="muted"><small>See also: ${key === "privacy" ? '<a href="#/terms">Terms of use</a>' : '<a href="#/privacy">Privacy policy</a>'}, <a href="#/help">Help &amp; support</a></small></p></article>`;
   wireGoto();
 }
 
@@ -95,7 +95,7 @@ function pageApp() {
     <div class="row" style="margin:1rem 0 2rem"><button type="button" class="btn primary" id="pwa-install" ${INSTALL_EVENT ? "" : "hidden"}>Install OFTLY on this device</button>${stores}<a class="btn" href="#/">Open OFTLY</a></div>
     <section><h2>What is available</h2><div class="cards">${A.availability.map(a => `<div class="avail"><h3>${esc(a.name)}</h3><span class="badge ${a.state === "Available now" ? "ok" : "plan"}">${esc(a.state)}</span><p>${esc(a.detail)}</p></div>`).join("")}</div></section>
     <section><h2>Add OFTLY to your device</h2><p class="muted">Steps for your device are open first.</p>
-      ${A.guides.map(g => `<details class="faq" ${g.id === plat ? "open" : ""}><summary>${esc(g.title)}${g.id === plat ? " · this device" : ""}</summary><div><ol>${g.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div></details>`).join("")}</section>
+      ${A.guides.map(g => `<details class="faq" ${g.id === plat ? "open" : ""}><summary>${esc(g.title)}${g.id === plat ? ", this device" : ""}</summary><div><ol>${g.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div></details>`).join("")}</section>
     <section><h2>Good to know</h2><ul>${A.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></section></article>`;
   const b = $("#pwa-install");
   if (b) b.onclick = async () => { if (!INSTALL_EVENT) return; INSTALL_EVENT.prompt(); try { await INSTALL_EVENT.userChoice; } catch { /* dismissed */ } INSTALL_EVENT = null; b.hidden = true; };

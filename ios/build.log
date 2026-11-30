@@ -1,0 +1,790 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project OFTLY.xcodeproj -scheme OFTLY -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" build
+
+Build settings from command line:
+    SDKROOT = iphonesimulator27.2
+
+2026-11-30 10:20:20.242 xcodebuild[7869:9446871] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-11-30 10:20:20.357 xcodebuild[7869:9446871] [MT] IDESchemeActionsInvocationRecord: Device <DVTiOSDeviceSimulatorPlaceholder: 0x7740279e00 (Any iOS Simulator Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'OFTLY' in project 'OFTLY' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+
+CompileAssetCatalogVariant thinned /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Resources/Assets.xcassets (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /Applications/Xcode.app/Contents/Developer/usr/bin/actool /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Resources/Assets.xcassets --compile /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 17.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_generated_info.plist_thinned
+/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver OFTLY normal arm64 com.apple.xcode.tools.swift.compiler (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name OFTLY -Onone @/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY_const_extract_protocols.json -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-generated-files.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-own-target-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-all-target-headers.hmap -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-project-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources-normal/arm64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/arm64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-Swift.h -working-directory /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver OFTLY normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name OFTLY -Onone @/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY_const_extract_protocols.json -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-generated-files.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-own-target-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-all-target-headers.hmap -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-project-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources-normal/x86_64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/x86_64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-Swift.h -working-directory /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stdbool-5G14WET2OUX9IUQXZZLSDMD3J.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ptrcheck-5A9BLW2059JD6XDS17ZO63M4M.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_AvailabilityInternal-2U6QWJM7YCDST73R6UGFP2CNF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_AvailabilityInternal-65OHIPIYEQ0XTR7UIF37EEXBJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stddef-77SJKTXRKQYTRJ9COIR5JVVNT.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stddef-97JP2Y2E1ZMTEXN684LHGO0FB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_float-8302R6B1R7GPPW67HK6G644RJ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ptrauth-353WIYSPR9J6I8KISHTRWZ8GB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stdarg-CULZ7XHQ7ZR9CINWIHS7DANOS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_float-5N1PN4GJ5FQSLZ6IYK5NRGTYQ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stdbool-3BH7KM4MXE8748PA58VPWTZFH.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ptrcheck-BU1S3VNBZDP9UB8180H3HYHB9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-BETTZCEE8G1SBQ47JJKQCA5ED.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ptrauth-9PV06XNE7UNJIODHE0357RKO5.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stdarg-5R66K7QZ8D8QIBQQ3198RNQ7F.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/DeveloperToolsSupport-BU92MS7WAPNWJG4GEXO8VKHTG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/DeveloperToolsSupport-4ZR3R3U407SZLNX67CPCQC9D9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_DarwinFoundation1-5X7VAT29KBPG1NT7YWPERMOCC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/SwiftShims-4QYU2WV6UXLFGB08YJ0FL333P.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-APIZPBH5PAXAD5OCSQIAZA3QB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/SwiftShims-8D5UEJ1D1EH0KJE1ZJU697GIA.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_DarwinFoundation1-15YJN5UQH0KUUTPYL7NT1KEL7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ExtensionFoundation-4FSYZ43OC4Y3H87X0RCN1XAS0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_limits-8JUV4Z8CPI5TLQTTZPUR75PWL.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_DarwinFoundation2-23661L8JRGDALUA2R3G5UX3PO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_DarwinFoundation2-3F512SL7B7XPS60JWKICZ5RGT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_limits-A85SFB36TFKGZPRZZI2IHC5SE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ExtensionFoundation-7I4HRSPBADD7S0TILR6J42MRL.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_tgmath-1UNIZVEWCGL61R2TM9IMASOU4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/sys_types-6IJPGW5YE4CPCIFCA6OLLHBM1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stdint-3L6MC3HS0R3O1RA4C9217MZXB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/string_h-NLU38LJ9DGOK8I60BMM668T4.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/string_h-2D7CAU9ZH51WWZZG36A2CSRYF.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/sys_types-8GS8VP251MR7DZ3FO6DT3I1KS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_tgmath-23FCAUQBFL46GPMNS614UTSZN.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stdint-8HWTN8JGJAMTDOIRYO2JK15PH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stdatomic-9YN4D6WCYM09TMXPT1XOB0YHH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_intrinsics-3MGN1FS1OWSF7865VUFOXNA5G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_DarwinFoundation3-11XJLUBPF6Q4Q4YIIBQ3974U6.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_DarwinFoundation3-8FGH9454EUL0H94GJDYH6ZESW.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_stdatomic-61BCNATCFKP6QCO7VM53RT8ZT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_inttypes-7G4V2UNA49Q09FUYU5SOJIZAP.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_intrinsics-CPXC37GFCX6HZ781N7URYNX9W.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_Builtin_inttypes-AOWITD1B4O8BHEQB8LMI87N3E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Darwin-20CX0RQAK84ZB2AYZE7BIQFEA.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Darwin-E7FU82BGELY794IZDSWHYK30H.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/simd-6ZCRBMJQOD3KDJUHLOI4ZG6WS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/simd-B3GR2BAJMQG8BFI4IXSOOXUTR.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ObjectiveC-9TWF5BZZGW0YGZ1SCWDVYZHNU.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/MachO-2Z39C2XRCO9FUZ9APBNNJ3OJ7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/MachO-5CE3HHS9MBB5Y6SJU8LR3FE61.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ObjectiveC-8U7AWV8T1HFAOIZX8WIHIS53A.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/os_object-1UWECL1OD99KBOWE5M8AYLADQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Spatial-BSWL40ZB7XPNN9LLAQN2CZGYU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/os_object-BGBI74J84CDPSW93GYEZDJDUE.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/os_workgroup-2KO48RIQYSCBHPHS0AGVOHH7S.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/os_workgroup-EGGKJZVV7NZTF21E9MJVH6JCC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Dispatch-87FNTBJVTBEX9MTQXAMSG768E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Dispatch-BD1WWAPTEO371MU8Q21UWS65Q.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/dnssd-7G74PFWQWIB5BQHC2IX383RNN.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/XPC-8YEMJ7CQ0ON03WXA306ZEN2Q2.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreFoundation-BSCBP1YUSPA19B9CD1D00WA9E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreFoundation-6QGQ66B73UUYEWBIVWF155WJN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/XPC-AXV44UELT59U67SWAOU17CCN9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/dnssd-C1ZAHI5Z0QJHEP6N69NWZ6W9J.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Spatial-4LH0BE0AI29T03EBJB0G46B88.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/os-4RZ77T3IFS1471SZFDBM2JQTG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/os-39D09BJPXNPDE7Z01V159NWRG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CFNetwork-8B4BPK2T2DA4Z9BCWFQ1WSAFZ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Security-6LQCO55JHFI1GZD6HGH8H79AM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreGraphics-52WBIVUH5MBM0B9Z4FGHJWQVZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreAudioTypes-DSH7P7BCL4IEW13UUFYRFFSO7.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreAudioTypes-890DNT75KQF9OZJ07E2GL96E3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CFNetwork-DCZ7NCB3Y0UVWZ97K1XSHFNL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Security-365JAMQ33QTYY1RII014G02XG.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreGraphics-4HPAGPZFNRB9Z2LC51ECV5BJE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreAudio-56ANPPQKWMYJ7J2NDZN74C3TS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreAudio-CMW8YVPGOCDVV3U1REVX1NUA4.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Foundation-1TCVYZ4Z7IP3LO5HEST56WX1E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreText-2KZ8SGI2DK4K7TMMH1V02CII9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ImageIO-A2A9BUYSLZTRU4IDK2RYKZ358.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Foundation-D103EEG4OVWNARCH933PUU2BB.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreText-E7Y7UQRRNM36ZXK4PYP1TF9VM.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/ImageIO-506WX5S4OMDIQOJK8G3UCMF5L.pcm
+
+LinkAssetCatalog /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Resources/Assets.xcassets (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-linkAssetCatalog --thinned /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_output/thinned --thinned-dependencies /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_generated_info.plist_unthinned --output /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app --plist-output /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/AppIcon60x60@2x.png (in target 'OFTLY' from project 'OFTLY')
+note: Emplaced /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/Assets.car (in target 'OFTLY' from project 'OFTLY')
+note: Emplaced /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/AppIcon76x76@2x~ipad.png (in target 'OFTLY' from project 'OFTLY')
+
+ProcessInfoPlistFile /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/Info.plist /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Info.plist (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-infoPlistUtility /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/assetcatalog_generated_info.plist -o /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/Info.plist
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Symbols-EKGXOCTKU4U22KQ9MPOOG0GHC.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreMIDI-CUSY7HPA0L4LKB71D2ANVUKWW.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Accessibility-A1499IO6O8VDSNOEZSPRPCYK3.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/DataDetection-6SVP4BYZMFWV37CDFOK1S5E0A.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreTransferable-4KID7BJILHKMR8X8EY45BVFK8.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/OpenGLES-BKFDGM4KXWTOMVYLU41PROSVY.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-8TSC8E9K47FLORMB1Y993ONX9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/IOSurface-3A9ISGQIAAR37D8EVCDT65560.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/FileProvider-D2FW44EZP845MUE5IOQ3AUD0Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreMIDI-ABC8TL8EN1G7FAGYEPRZLXE1B.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Accessibility-AZYGCIVI6XAJVALE7JNUF31LG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/IOSurface-8YYKT88QQ3MPVP9I8LB66OH47.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/UserNotifications-C2JRPQFHRLBLKQZP0NTWCJSZR.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Metal-34R3MOEELU90FQALVOEPNI9E3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/OSLog-8YMLUP2JXQOTWLWPDDHM09YQ0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreTransferable-2PSTOHJ6QQRCMI5PFIVS86N9N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreData-31RNP7OQMUPDL0RGSQGKE1M3J.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/UIUtilities-9CQXC6AL90TOXZCWNQDVYSNE9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/AudioToolbox-C9G7VLZ1J5TH3LSXB99J9CDW8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Metal-24RPZY7EWN7QHI1S4WQ36JQ2I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/AudioToolbox-76FMME4KL9F51F4VYDY98VQDC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Symbols-1O9SFS63YW54Z38MZMH2G687U.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Network-A9D79ON2CDAJ3KDBADFGRUW5A.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/OpenGLES-VS1EZ7UG9IK2FWHVHKOLJ6T0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_LocationEssentials-5RUUL04YCT79NY6I1H3AX0Y83.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/UserNotifications-C9C5LAB90A5XDI0OXPBVDI1AH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/DataDetection-6U7E9N37LKQA75V33PNXZVMOA.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/OSLog-BEFWD5BO5RS14JW9CY020RCU9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/AVRouting-1YXDJGAT7VSW2ERB7I9M6ZCB0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/_LocationEssentials-78YXHC4UITDZYZGKP1NH8BPJY.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreLocation-2OD5MUUJGVX8T6QVGWJWR67D0.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/FileProvider-D6B51PASXPJO5FPZZ8IVXHZ4P.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreVideo-DZHO72APNAMIEMHUBQAJJP468.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreData-EPEV5DQQCC45ODB9PAEK9T7AS.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/UIUtilities-9CRDFDIFKSB8F6H90Z4LMCTLG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/UniformTypeIdentifiers-KSX28I1PRLUIAIA04LE0QD7U.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Network-4BYPZ6C496HKD01ZT85AAV8LW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreVideo-AURNEB8OKISBLT2Z8TCFGIHUV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreLocation-BXIG01H53LNTALMVR9NTEWQWO.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreMotion-DOMQ2Q5C7LPDDMACRDL6HZT5A.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CloudKit-A0YWOS8QTYESMJPQQF72FG440.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/QuartzCore-D15XH09A5ARCV3QJKCR8TXCGU.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreImage-46A65VZBNDZRV3FE2XRGUW8NT.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreMedia-CRQH9ZP6CVIUT1AOIC8ABI12C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/QuartzCore-8MVUZBRQVR2X1AK3JN5AYDCZ6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreMedia-2KQ47NTYJCFXLT7MZMD3BJO0M.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/AVRouting-EX90T55T7S8W3B3DU04LW8DD2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreMotion-CB3RC7OY6IJH89VFFKYE3P6HX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CloudKit-ALO0CV4E0NN1FD5AWZY2S01P.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/SwiftUICore-1GYMVRHTO8NYKWKB4A70622K9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/CoreImage-6CWH7J62EC4CUCFCJUXYSNVQD.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/UIKit-CVOEM5THG94C6ELS5VK2E5W0N.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/VideoToolbox-3GCWX5TTF4A1VVRBZUCON52E4.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/MediaToolbox-5SP8KYE46FGMY8VJMPJ2XHVAT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/SwiftUICore-A37EWDLMX2NYBC5PKRGXGGSIL.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/AVFAudio-1D6VSRI2PAFC2ZS0C4FGWQB2P.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/VideoToolbox-6EKVAI6RNW5OWRUSWZWT6JYMU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/MediaToolbox-ATGX75H2DLTD512CKUR0BFBV6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/AVFAudio-A9XKU4F11UYI9MXK60YMCUTD0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/UIKit-6BXABNK7MMLRXS1XT4TPUDV17.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/AVFoundation-3D2LK7Q0ADV8EUPJQ21E30I8I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/AVFoundation-55UWSC058X3W8DL4101Q7FARJ.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Photos-PTRIUE19DMULK1ZWQXDBEPQ4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/Photos-5IDZZ86U5OLPFUVF83YZ22IN9.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/SwiftUI-866Z6OQ7EH2PPNOXRJ7OP5N1J.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/SwiftUI-5JS3UHMDPPH1A9V1JCZW8A49S.pcm
+
+SwiftExplicitDependencyGeneratePcm x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/PhotosUI-4EXD95VGOS09A4XZH2W0QBAWW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules/PhotosUI-57LU8GDNPW92W9AL7RM4WNZX.pcm
+
+SwiftEmitModule normal x86_64 Emitting\ module\ for\ OFTLY (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    
+
+SwiftCompile normal x86_64 Compiling\ APIClient.swift,\ AuthView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/AuthView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile APIClient.swift
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/AuthView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile AuthView.swift
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:54:13: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 52 | 
+ 53 |     func get<T: Decodable>(_ path: String, query: [String: String] = [:]) async throws -> T {
+ 54 |         try await decodeBody(try await send("GET", path, query: query, retry: true))
+    |             `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 55 |     }
+ 56 | 
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:59:20: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 57 |     func post<T: Decodable, B: Encodable>(_ path: String, body: B, idempotent: Bool = false) async throws -> T {
+ 58 |         let key = idempotent ? UUID().uuidString : nil
+ 59 |         return try await decodeBody(try await send("POST", path, body: try encoder.encode(body), idempotencyKey: key, retry: idempotent))
+    |                    `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 60 |     }
+ 61 | 
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:71:13: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 69 | 
+ 70 |     func put<T: Decodable, B: Encodable>(_ path: String, body: B) async throws -> T {
+ 71 |         try await decodeBody(try await send("PUT", path, body: try encoder.encode(body), retry: false))
+    |             `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 72 |     }
+ 73 | 
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:75:13: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 73 | 
+ 74 |     func patch<T: Decodable, B: Encodable>(_ path: String, body: B) async throws -> T {
+ 75 |         try await decodeBody(try await send("PATCH", path, body: try encoder.encode(body), retry: false))
+    |             `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 76 |     }
+ 77 | 
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:93:20: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 91 |         body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
+ 92 |         body.append(jpeg); body.append("\r\n--\(boundary)--\r\n")
+ 93 |         return try await decodeBody(try await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)", retry: false))
+    |                    `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 94 |     }
+ 95 | 
+
+[#UnnecessaryEffectMarker]: <https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-effect-marker>
+SwiftCompile normal x86_64 Compiling\ DiaryView.swift,\ HomeView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/DiaryView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/HomeView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/DiaryView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile DiaryView.swift
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/HomeView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile HomeView.swift
+
+SwiftCompile normal x86_64 Compiling\ GeneratedAssetSymbols.swift /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile GeneratedAssetSymbols.swift
+
+SwiftCompile normal x86_64 Compiling\ MemoryView.swift,\ Models.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/MemoryView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Models.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/MemoryView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile MemoryView.swift
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Models.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile Models.swift
+
+SwiftCompile normal x86_64 Compiling\ OFTLYApp.swift,\ SavedOutfitsView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/OFTLYApp.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/SavedOutfitsView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/OFTLYApp.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile OFTLYApp.swift
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/SavedOutfitsView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile SavedOutfitsView.swift
+
+SwiftCompile normal x86_64 Compiling\ Session.swift,\ SettingsView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Session.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/SettingsView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Session.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile Session.swift
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/SettingsView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile SettingsView.swift
+
+SwiftCompile normal x86_64 Compiling\ Theme.swift,\ WardrobeView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Theme.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/WardrobeView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Theme.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile Theme.swift
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/WardrobeView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile WardrobeView.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ OFTLY (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    
+
+SwiftDriverJobDiscovery normal x86_64 Emitting module for OFTLY (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriver\ Compilation\ Requirements OFTLY normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name OFTLY -Onone @/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY_const_extract_protocols.json -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-generated-files.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-own-target-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-all-target-headers.hmap -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-project-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources-normal/x86_64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/x86_64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-Swift.h -working-directory /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal x86_64 Compiling GeneratedAssetSymbols.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 Compiling\ GeneratedAssetSymbols.swift /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile GeneratedAssetSymbols.swift
+
+Copy /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/x86_64-apple-ios-simulator.swiftmodule /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftmodule (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftmodule /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/x86_64-apple-ios-simulator.swiftmodule
+
+SwiftDriverJobDiscovery normal x86_64 Compiling OFTLYApp.swift, SavedOutfitsView.swift (in target 'OFTLY' from project 'OFTLY')
+
+Copy /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/x86_64-apple-ios-simulator.swiftdoc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftdoc (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftdoc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/x86_64-apple-ios-simulator.swiftdoc
+
+Copy /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/x86_64-apple-ios-simulator.abi.json /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.abi.json (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.abi.json /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/x86_64-apple-ios-simulator.abi.json
+
+Copy /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftsourceinfo (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftsourceinfo /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Session.swift, SettingsView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriverJobDiscovery normal x86_64 Compiling DiaryView.swift, HomeView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 Compiling\ APIClient.swift,\ AuthView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/AuthView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile APIClient.swift
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/AuthView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile AuthView.swift
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:54:13: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 52 | 
+ 53 |     func get<T: Decodable>(_ path: String, query: [String: String] = [:]) async throws -> T {
+ 54 |         try await decodeBody(try await send("GET", path, query: query, retry: true))
+    |             `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 55 |     }
+ 56 | 
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:59:20: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 57 |     func post<T: Decodable, B: Encodable>(_ path: String, body: B, idempotent: Bool = false) async throws -> T {
+ 58 |         let key = idempotent ? UUID().uuidString : nil
+ 59 |         return try await decodeBody(try await send("POST", path, body: try encoder.encode(body), idempotencyKey: key, retry: idempotent))
+    |                    `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 60 |     }
+ 61 | 
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:71:13: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 69 | 
+ 70 |     func put<T: Decodable, B: Encodable>(_ path: String, body: B) async throws -> T {
+ 71 |         try await decodeBody(try await send("PUT", path, body: try encoder.encode(body), retry: false))
+    |             `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 72 |     }
+ 73 | 
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:75:13: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 73 | 
+ 74 |     func patch<T: Decodable, B: Encodable>(_ path: String, body: B) async throws -> T {
+ 75 |         try await decodeBody(try await send("PATCH", path, body: try encoder.encode(body), retry: false))
+    |             `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 76 |     }
+ 77 | 
+
+/Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/APIClient.swift:93:20: warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 91 |         body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
+ 92 |         body.append(jpeg); body.append("\r\n--\(boundary)--\r\n")
+ 93 |         return try await decodeBody(try await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)", retry: false))
+    |                    `- warning: no 'async' operations occur within 'await' expression [#UnnecessaryEffectMarker]
+ 94 |     }
+ 95 | 
+
+[#UnnecessaryEffectMarker]: <https://docs.swift.org/compiler/documentation/diagnostics/unnecessary-effect-marker>
+SwiftDriverJobDiscovery normal x86_64 Compiling MemoryView.swift, Models.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 Compiling\ OFTLYApp.swift,\ SavedOutfitsView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/OFTLYApp.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/SavedOutfitsView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/OFTLYApp.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile OFTLYApp.swift
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/SavedOutfitsView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile SavedOutfitsView.swift
+
+SwiftCompile normal arm64 Compiling\ Theme.swift,\ WardrobeView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Theme.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/WardrobeView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Theme.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile Theme.swift
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/WardrobeView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile WardrobeView.swift
+
+SwiftCompile normal arm64 Compiling\ ImageCache.swift,\ LooksView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/ImageCache.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/LooksView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/ImageCache.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile ImageCache.swift
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/LooksView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile LooksView.swift
+
+SwiftCompile normal arm64 Compiling\ Session.swift,\ SettingsView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Session.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/SettingsView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Session.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile Session.swift
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/SettingsView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile SettingsView.swift
+
+SwiftDriverJobDiscovery normal x86_64 Compiling APIClient.swift, AuthView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 Compiling\ MemoryView.swift,\ Models.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/MemoryView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Models.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/MemoryView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile MemoryView.swift
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/Models.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile Models.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling GeneratedAssetSymbols.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 Compiling\ ImageCache.swift,\ LooksView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/ImageCache.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/LooksView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Core/ImageCache.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile ImageCache.swift
+
+SwiftCompile normal x86_64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/LooksView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile LooksView.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for OFTLY (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriver\ Compilation\ Requirements OFTLY normal arm64 com.apple.xcode.tools.swift.compiler (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name OFTLY -Onone @/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY_const_extract_protocols.json -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-generated-files.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-own-target-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-all-target-headers.hmap -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-project-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources-normal/arm64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/arm64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-Swift.h -working-directory /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal x86_64 Compiling Theme.swift, WardrobeView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 Compiling\ DiaryView.swift,\ HomeView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/DiaryView.swift /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/HomeView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/DiaryView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile DiaryView.swift
+
+SwiftCompile normal arm64 /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios/OFTLY/Views/HomeView.swift (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-SwiftPerFileCompile HomeView.swift
+
+SwiftMergeGeneratedHeaders /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/OFTLY-Swift.h /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-Swift.h /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-Swift.h (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-swiftHeaderTool -arch arm64 /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-Swift.h -arch x86_64 /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-Swift.h -o /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/OFTLY-Swift.h
+
+SwiftDriverJobDiscovery normal x86_64 Compiling ImageCache.swift, LooksView.swift (in target 'OFTLY' from project 'OFTLY')
+
+Copy /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftmodule (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftmodule /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftdoc (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftdoc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.abi.json (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.abi.json /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftsourceinfo (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftsourceinfo /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriver\ Compilation OFTLY normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name OFTLY -Onone @/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target x86_64-apple-ios17.0-simulator -g -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY_const_extract_protocols.json -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-generated-files.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-own-target-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-all-target-headers.hmap -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-project-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources-normal/x86_64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/x86_64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY-Swift.h -working-directory /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/Binary/OFTLY.debug.dylib normal x86_64 (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -filelist /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.LinkFileList -install_name @rpath/OFTLY.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/Binary/OFTLY.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-ExecutorLinkFileList-normal-x86_64.txt (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    construct-stub-executor-link-file-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/Binary/OFTLY.debug.dylib /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-ExecutorLinkFileList-normal-x86_64.txt
+note: Using stub executor library with Swift entry point. (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriverJobDiscovery normal arm64 Compiling MemoryView.swift, Models.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriverJobDiscovery normal arm64 Compiling Session.swift, SettingsView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriverJobDiscovery normal arm64 Compiling ImageCache.swift, LooksView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriverJobDiscovery normal arm64 Compiling OFTLYApp.swift, SavedOutfitsView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriverJobDiscovery normal arm64 Compiling APIClient.swift, AuthView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriverJobDiscovery normal arm64 Compiling DiaryView.swift, HomeView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriverJobDiscovery normal arm64 Compiling Theme.swift, WardrobeView.swift (in target 'OFTLY' from project 'OFTLY')
+
+SwiftDriver\ Compilation OFTLY normal arm64 com.apple.xcode.tools.swift.compiler (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name OFTLY -Onone @/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -output-file-map /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/Mourya/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY_const_extract_protocols.json -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-generated-files.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-own-target-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-all-target-headers.hmap -Xcc -iquote -Xcc /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-project-headers.hmap -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources-normal/arm64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources/arm64 -Xcc -I/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY-Swift.h -working-directory /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/Binary/OFTLY.debug.dylib normal arm64 (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -filelist /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.LinkFileList -install_name @rpath/OFTLY.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/Binary/OFTLY.debug.dylib
+
+CreateUniversalBinary /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/OFTLY.debug.dylib normal arm64\ x86_64 (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/Binary/OFTLY.debug.dylib /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/Binary/OFTLY.debug.dylib -output /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/OFTLY.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-ExecutorLinkFileList-normal-arm64.txt (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    construct-stub-executor-link-file-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/Binary/OFTLY.debug.dylib /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'OFTLY' from project 'OFTLY')
+
+Ld /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/Binary/OFTLY normal arm64 (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-ExecutorLinkFileList-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY.app-Simulated.xcent.der /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/Binary/OFTLY.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/Binary/OFTLY
+
+Ld /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/Binary/OFTLY normal x86_64 (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios17.0-simulator -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -O0 -Xlinker -no_warn_duplicate_libraries -L/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -F/Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -debug_variant -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-DebugDylibPath-normal-x86_64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-DebugDylibInstallName-normal-x86_64.txt -Xlinker -filelist -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY-ExecutorLinkFileList-normal-x86_64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY.app-Simulated.xcent.der /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/Binary/OFTLY.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/Binary/OFTLY
+
+CreateUniversalBinary /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/OFTLY normal arm64\ x86_64 (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/Binary/OFTLY /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/Binary/OFTLY -output /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/OFTLY
+
+CopySwiftLibs /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/OFTLY.debug.dylib --scan-folder /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/Frameworks --scan-folder /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/PlugIns --scan-folder /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/SystemExtensions --scan-folder /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+
+ExtractAppIntentsMetadata (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name OFTLY --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 17.0 --bundle-identifier com.example.oftly --output /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app --target-triple arm64-apple-ios17.0-simulator --target-triple x86_64-apple-ios17.0-simulator --binary-file /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/OFTLY --dependency-file /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY_dependency_info.dat --dependency-file /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY_dependency_info.dat --stringsdata-file /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --stringsdata-file /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.SwiftFileList --source-file-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.SwiftFileList --metadata-file-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY.DependencyMetadataFileList --static-metadata-file-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY.DependencyStaticMetadataFileList --swift-const-vals-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/arm64/OFTLY.SwiftConstValuesFileList --swift-const-vals-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/Objects-normal/x86_64/OFTLY.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-11-30 10:20:49.857 appintentsmetadataprocessor[8089:9448071] Starting App Intents metadata extraction
+2026-11-30 10:20:49.887 appintentsmetadataprocessor[8089:9448071] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+AppIntentsSSUTraining (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/Info.plist --temp-dir-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/ssu --bundle-id com.example.oftly --product-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app --extracted-metadata-path /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/Metadata.appintents --metadata-file-list /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/OFTLY.build/Debug-iphonesimulator/OFTLY.build/OFTLY.DependencyMetadataFileList --source-file /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/Info.plist --archive-ssu-assets
+2026-11-30 10:20:50.019 appintentsnltrainingprocessor[8091:9448084] Parsing options for appintentsnltrainingprocessor
+2026-11-30 10:20:50.020 appintentsnltrainingprocessor[8091:9448084] Starting AppIntents SSU YAML Generation
+2026-11-30 10:20:50.028 appintentsnltrainingprocessor[8091:9448084] No AppShortcuts found - Skipping.
+
+CodeSign /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/OFTLY.debug.dylib (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/OFTLY.debug.dylib
+
+CodeSign /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/__preview.dylib (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app/__preview.dylib
+
+CodeSign /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der --strip-disallowed-xattrs /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app
+
+RegisterExecutionPolicyException /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-RegisterExecutionPolicyException /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app
+
+Validate /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    builtin-validationUtility /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app (in target 'OFTLY' from project 'OFTLY')
+    cd /Users/Mourya/Desktop/OFTLY_RELEASE/oftly-app/ios
+    /usr/bin/touch -c /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Products/Debug-iphonesimulator/OFTLY.app
+
+PruneExplicitPrecompiledModules /Users/Mourya/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/Mourya/Library/Developer/Xcode/DerivedData/OFTLY-hicukpvbscaxsycupwuvousgyvhy/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+** BUILD SUCCEEDED **
+

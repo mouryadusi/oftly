@@ -2,7 +2,9 @@
 
 OFTLY is a private digital wardrobe and outfit planner: add the clothes you own, get outfit suggestions explained piece by piece, and plan what to wear (optionally around destination weather). Style more, buy less.
 
-**Status: private-beta release candidate (v2.0.0, "OFTLY 2.0": see `docs/OFTLY_2_0.md`).** v0.5.0 also rebuilds the product-link importer (`docs/IMPORTER.md`) and adds an optional VEYA Intelligence integration (`docs/VEYA_INTEGRATION.md`), wardrobe gap analysis and duplicate detection. Ready for personal iPhone testing and an invite-only friends-and-family beta. **Not ready for public launch**; see `docs/LAUNCH_CHECKLIST.md` and `docs/SECURITY_REPORT.md`.
+**Status: OFTLY 4.0 release candidate source. NOT submitted and NOT verified for the App Store.** `ios/` holds a SwiftUI app written against the existing API, but it has never been compiled or run (no Xcode in the authoring environment) and no signed build exists. See `docs/RELEASE_GATE.md` for every item's status and `docs/UNRESOLVED_ISSUES.md` for what is open. No penetration test has been done.
+
+> **5.0:** digital wardrobe (Clothes stand, Shoe rack, Accessories, Hanger view). See docs/WARDROBE_5_0.md and docs/RELEASE_GATE_5_0.md. Not store-ready: the iOS app has never been compiled.
 
 ## Quick start on a Mac (local, beginner steps)
 ```bash
@@ -50,9 +52,11 @@ Wardrobe with photos, filters and one-click quick filters · outfit generator wi
 All text lives in `frontend/content.js` (edit there; rendered by `frontend/pages.js`). Privacy and Terms are drafts that need legal review (`docs/LEGAL_REVIEW.md`). Community is not built (`docs/COMMUNITY_IMPLEMENTATION.md`). Store apps do not exist; add real URLs to `stores` in `content.js` later (`docs/GET_THE_APP.md`). No native iOS/Android project is included (`docs/IOS_PREPARATION.md`, `docs/ANDROID_READINESS.md`).
 
 ## Known limitations
-The HTTP/auth test suites and the real server could not be run in the build environment (no PyPI/npm access), so v0.5.0 has **not** been started end to end by its author: run `./scripts/test.sh` and try the app first. Responsive checks are Chromium emulation, not physical devices. Audit log rows outlive account deletion. See `docs/ISSUES.md`.
+The HTTP/auth test suites and the real server could not be run in the build environment (no PyPI/npm access), so v0.5.0 has **not** been started end to end by its author: run `./scripts/test.sh` and try the app first. Responsive checks are Chromium emulation, not physical devices. The audit log keeps only keyed IP tags and is pruned after 90 days. See `docs/ISSUES.md`.
 
 ## Documentation
+Release: `docs/RELEASE_GATE.md`, `docs/UNRESOLVED_ISSUES.md`, `docs/SECURITY_AUDIT_4_0.md`, `docs/PRIVACY_COMPLIANCE.md`, `docs/RECOGNITION_REPORT.md`, `docs/DEVICE_TESTING_REPORT.md`, `docs/PRODUCTION_DEPLOYMENT.md`, `docs/TESTFLIGHT.md`, `docs/APP_STORE_LISTING.md`, `docs/APP_REVIEW_NOTES.md`, `deploy/production.env.template`.
+Start with `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/PRIVACY.md`, `docs/API_DOCUMENTATION.md`, `docs/DATABASE_SCHEMA.md`, `docs/DEPLOYMENT.md`, `docs/ENVIRONMENT_VARIABLES.md`, `docs/BACKUP_AND_RECOVERY.md`, `docs/INCIDENT_RESPONSE.md`, `docs/TESTING.md`, `docs/IOS_BUILD_GUIDE.md`, `docs/APP_STORE_SUBMISSION_CHECKLIST.md`, `CHANGELOG.md`. API, database and environment docs are generated from the code (`python3 scripts/gen_docs.py`). Older notes follow:
 `docs/PROJECT_STATUS.md` · `docs/ISSUES.md` · `docs/QA_REPORT.md` · `docs/RELEASE_CHECKLIST.md` ·
 `docs/SECURITY_REPORT.md` · `docs/ARCHITECTURE.md` · `docs/ONBOARDING_AND_ACCESSIBILITY.md` · `docs/IPHONE_TESTING.md` · `docs/BETA_TESTING.md` · `docs/LAUNCH_CHECKLIST.md` · `docs/TEST_RESULTS.md` · `docs/CHANGELOG.md` · `docs/HANDOVER_LOG.md` · `docs/INTELLIGENCE_CONTRACT.md` · `docs/DATASET_PLAN.md` (datasets/models: nothing downloaded or trained).
 

@@ -9,14 +9,15 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Body, FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import Body, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 import mimetypes
 mimetypes.add_type("application/manifest+json", ".webmanifest")
-from . import recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
+from starlette.concurrency import run_in_threadpool
+from . import idempotency, outfit_extract, outfit_log, seclog, recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
 from .service import FIELDS, LIST_F, PREF_DEFAULTS, build_ctx, insert_item, load_items, load_prefs, public, style_me
 from . import service
 from .config import ROOT, media_dir
@@ -37,6 +38,7 @@ app.include_router(auth.router)
 app.add_middleware(auth.AuthGuard)
 app.add_middleware(security.BodyLimit)
 app.add_middleware(security.LocalGuard)
+seclog.setup()
 
 
 @app.exception_handler(Exception)
@@ -87,8 +89,9 @@ def load_outfit(c, oid):
     ids = [x[0] for x in c.execute("SELECT item_id FROM outfit_items WHERE outfit_id=?", (oid,))]
     items = engine.sort_items(load_items(c, f" WHERE i.id IN ({','.join('?' * len(ids))})", ids)) if ids else []
     d = dict(r)
+    complete, missing = engine.completeness(items)
     d.update(favorite=bool(d["favorite"]), items=items, item_ids=[i["id"] for i in items],
-             signature=engine.signature(ids), all_available=all(i["status"] == "available" for i in items),
+             signature=engine.signature(ids), all_available=all(i["status"] == "available" for i in items), complete=complete, missing=missing,
              wear_count=c.execute("SELECT COUNT(*) FROM calendar WHERE outfit_id=? AND worn=1", (oid,)).fetchone()[0])
     return d
 
@@ -120,6 +123,18 @@ async def read_upload(file: UploadFile):
 @app.get("/api/health")
 def health():
     return {"status": "ok", "app": "OFTLY", "version": app.version}
+
+@app.get("/api/ready")
+def ready():
+    """Readiness for load balancers: the accounts database and the data folder are usable. Public, and reveals nothing about any account."""
+    try:
+        with auth.acct() as c:
+            c.execute("SELECT 1").fetchone()
+        probe = config.data_dir() / ".ready"
+        probe.write_text("ok")
+    except Exception:
+        raise HTTPException(503, "Not ready")
+    return {"status": "ready"}
 
 @app.get("/api/categories")
 def categories():
@@ -157,16 +172,26 @@ def facets():
         return {"colors": col("primary_color"), "brands": col("brand"), "styles": col("style")}
 
 # ---------- items ----------
+SORTS = {"recent": "i.id DESC", "name": "i.name COLLATE NOCASE", "most_worn": "wear_count DESC, i.id DESC", "least_worn": "wear_count ASC, i.id DESC"}
+
+def like_escape(v: str) -> str:
+    """Treat %, _ and \\ in a search box as plain characters, not SQL wildcards."""
+    return v.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
 @app.get("/api/items")
 def list_items(q: str = "", category: str = "", color: str = "", brand: str = "", style: str = "", occasion: str = "",
                season: str = "", favorite: Optional[bool] = None, status: str = "", sort: str = "recent",
                unworn_days: int = Query(0, ge=0, le=3650), palette: str = Query("", pattern="^(neutral|colour)?$"),
-               min_formality: int = Query(0, ge=0, le=5),
-               page: int = Query(1, ge=1), page_size: int = Query(24, ge=1, le=100)):
+               min_formality: int = Query(0, ge=0, le=5), section: str = Query("", pattern="^(clothes|shoes|accessories)?$"),
+               page: int = Query(1, ge=1, le=100_000), page_size: int = Query(24, ge=1, le=100)):
+    if status and status not in ("available", "laundry", "retired"):
+        raise HTTPException(422, "status must be available, laundry or retired")
+    if sort not in SORTS:
+        raise HTTPException(422, "sort must be one of: " + ", ".join(SORTS))
     w, p = [], []
     if q:
-        w.append("(i.name LIKE ? OR i.brand LIKE ? OR i.description LIKE ? OR i.subcategory LIKE ?)")
-        p += [f"%{q}%"] * 4
+        w.append("(i.name LIKE ? ESCAPE '\\' OR i.brand LIKE ? ESCAPE '\\' OR i.description LIKE ? ESCAPE '\\' OR i.subcategory LIKE ? ESCAPE '\\')")
+        p += [f"%{like_escape(q)}%"] * 4
     if category:
         with db.conn() as c0:                                   # a parent category (Accessories) also covers its children; "a,b,c" selects a group (Tops, Bottoms)
             ids = []
@@ -174,20 +199,24 @@ def list_items(q: str = "", category: str = "", color: str = "", brand: str = ""
                 ids += [cat] + [r["id"] for r in c0.execute("SELECT id FROM categories WHERE parent=?", (cat,))]
         w.append(f"i.category IN ({','.join('?' * len(ids))})")
         p += ids
+    if section:                                                 # clothes | shoes | accessories, decided by each category's slot
+        slots = service.SLOTS_OF_SECTION[section]
+        w.append(f"i.category IN (SELECT id FROM categories WHERE slot IN ({','.join('?' * len(slots))}))")
+        p += slots
     for col, val in (("i.style", style.lower()), ("i.status", status)):
         if val:
             w.append(f"{col}=?")
             p.append(val)
     if color:
-        w.append("(i.primary_color=? OR i.secondary_colors LIKE ?)")
-        p += [color.lower(), f'%"{color.lower()}"%']
+        w.append("(i.primary_color=? OR i.secondary_colors LIKE ? ESCAPE '\\')")
+        p += [color.lower(), f'%"{like_escape(color.lower())}"%']
     if brand:
-        w.append("i.brand LIKE ?")
-        p.append(f"%{brand}%")
+        w.append("i.brand LIKE ? ESCAPE '\\'")
+        p.append(f"%{like_escape(brand)}%")
     for col, val in (("i.occasions", occasion), ("i.seasons", season)):
         if val:
-            w.append(f"{col} LIKE ?")
-            p.append(f'%"{val.lower()}"%')
+            w.append(f"{col} LIKE ? ESCAPE '\\'")
+            p.append(f'%"{like_escape(val.lower())}"%')
     if favorite is not None:
         w.append("i.favorite=?")
         p.append(int(favorite))
@@ -202,23 +231,33 @@ def list_items(q: str = "", category: str = "", color: str = "", brand: str = ""
         w.append("i.formality>=?")
         p.append(min_formality)
     where = " WHERE " + " AND ".join(w) if w else ""
-    order = {"recent": "i.id DESC", "name": "i.name COLLATE NOCASE", "most_worn": "wear_count DESC, i.id DESC",
-             "least_worn": "wear_count ASC, i.id DESC"}.get(sort, "i.id DESC")
+    order = SORTS[sort]
     with db.conn() as c:
         total = c.execute(f"SELECT COUNT(*) FROM items i{where}", p).fetchone()[0]
         items = load_items(c, f"{where} ORDER BY {order} LIMIT ? OFFSET ?", p + [page_size, (page - 1) * page_size])
     return {"items": items, "total": total, "page": page, "pages": max(1, -(-total // page_size))}
 
 @app.post("/api/items", status_code=201)
-def create_item(m: ItemIn):
-    with db.conn() as c:
-        check_item(c, m)
-        return get_item(c, insert_item(c, m))
+def create_item(m: ItemIn, idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key")):
+    def go():
+        with db.conn() as c:
+            check_item(c, m)
+            return get_item(c, insert_item(c, m))
+    return idempotency.once(idempotency_key, "POST /api/items", m.model_dump(mode="json"), go)
 
 @app.get("/api/items/{iid}")
 def read_item(iid: int):
     with db.conn() as c:
         return get_item(c, iid)
+
+@app.get("/api/items/{iid}/usage")
+def item_usage(iid: int):
+    """Where a garment is used: the saved outfits that contain it and the days it was worn (newest first, at most 60)."""
+    with db.conn() as c:
+        get_item(c, iid)
+        outfits = [dict(r) for r in c.execute("SELECT o.id, o.name, o.favorite, (SELECT COUNT(*) FROM outfit_items x WHERE x.outfit_id=o.id) AS pieces FROM outfits o JOIN outfit_items oi ON oi.outfit_id=o.id WHERE oi.item_id=? ORDER BY o.id DESC LIMIT 60", (iid,))]
+        wears = [dict(r) for r in c.execute("SELECT cal.date, cal.outfit_id, cal.id AS calendar_id FROM calendar cal JOIN outfit_items oi ON oi.outfit_id=cal.outfit_id WHERE oi.item_id=? AND cal.worn=1 ORDER BY cal.date DESC, cal.id DESC LIMIT 60", (iid,))]
+    return {"outfits": [{"id": o["id"], "name": o["name"] or f"Outfit {o['id']}", "favorite": bool(o["favorite"]), "pieces": o["pieces"]} for o in outfits], "wears": wears}
 
 @app.patch("/api/items/{iid}")
 def update_item(iid: int, patch: dict = Body(...)):
@@ -246,6 +285,7 @@ def delete_item(iid: int):
         c.execute("DELETE FROM items WHERE id=?", (iid,))
         cleanup_outfits(c)
         drop_image_if_unused(c, cur["image"])
+        outfit_extract.drop_source_if_unused(c, cur.get("source_image"))
 
 @app.post("/api/uploads", status_code=201)
 async def upload(file: UploadFile = File(...)):
@@ -255,6 +295,30 @@ async def upload(file: UploadFile = File(...)):
     name, color = await read_upload(file)
     rec = recognise.classify((media_dir() / name).read_bytes())          # {"available": false, ...} when no model is configured; a suggestion only, never applied silently
     return {"image": name, "image_url": f"/media/{name}", "suggested_color": color, "recognition": rec}
+
+@app.get("/api/extract/status")
+def extract_status():
+    return outfit_extract.status()
+
+@app.post("/api/extract")
+async def extract_outfits(files: list[UploadFile] = File(...)):
+    """One or more outfit photos -> each analysed on its own -> every identified item saved to the closet (see outfit_extract.py)."""
+    auth.throttle(f"extract:{config.current_uid()}", 12, 60)
+    if not files or len(files) > 6:
+        raise HTTPException(422, "Send between 1 and 6 photos at a time.")
+    st = outfit_extract.status()
+    if not st["available"]:
+        raise HTTPException(503, st["reason"])
+    photos = []
+    for f in files:
+        data = await f.read(outfit_extract.MAX_PHOTO_BYTES + 1)
+        if len(data) > outfit_extract.MAX_PHOTO_BYTES:
+            photos.append({"filename": f.filename or "", "status": "failed", "message": "Photo is larger than 8 MB.", "stages": [], "items": []})
+        else:
+            photos.append(await run_in_threadpool(outfit_extract.extract_photo, data, f.filename or ""))
+    items = [i for p in photos for i in p["items"]]
+    return {"photos": photos, "saved": sum(i["status"] == "saved" for i in items), "duplicates": sum(i["status"] == "duplicate" for i in items),
+            "failed": sum(i["status"] == "failed" for i in items) + sum(1 for p in photos if p["status"] in ("failed", "nothing") and not p["items"])}
 
 @app.get("/api/recognition/status")
 def recognition_status():
@@ -282,9 +346,12 @@ def get_looks(occasion: Optional[str] = Query(None, max_length=40), direction: i
 @app.get("/api/outfits/generate")
 def generate(occasion: Optional[str] = None, season: Optional[str] = None, destination: str = Query("", max_length=80),
              day: int = Query(0, ge=0, le=weather.MAX_DAY), count: int = Query(3, ge=1, le=8),
-             seed: Optional[int] = None, exclude: str = ""):
+             seed: Optional[int] = None, exclude: str = "", anchor: Optional[int] = Query(None, ge=1)):
+    """anchor = one owned garment every outfit must contain (reverse styling)."""
     with db.conn() as c:
-        return style_me(c, occasion, season, destination, day, count, seed, set(filter(None, exclude.split(";"))))
+        if anchor is not None and not c.execute("SELECT 1 FROM items WHERE id=?", (anchor,)).fetchone():
+            raise HTTPException(404, "Garment not found")
+        return style_me(c, occasion, season, destination, day, count, seed, set(filter(None, exclude.split(";"))), anchor)
 
 @app.post("/api/outfits/alternatives")
 def outfit_alternatives(m: OutfitCtx):
@@ -305,9 +372,11 @@ def evaluate(m: OutfitCtx):
         return public(engine.build(items, build_ctx(c, m.occasion, m.season, m.destination, m.day), describe=True))
 
 @app.post("/api/outfits", status_code=201)
-def create_outfit(m: OutfitIn):
-    with db.conn() as c:
-        return load_outfit(c, save_outfit(c, m))
+def create_outfit(m: OutfitIn, idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key")):
+    def go():
+        with db.conn() as c:
+            return load_outfit(c, save_outfit(c, m))
+    return idempotency.once(idempotency_key, "POST /api/outfits", m.model_dump(mode="json"), go)
 
 @app.get("/api/outfits")
 def list_outfits():
@@ -347,15 +416,28 @@ def delete_outfit(oid: int):
 @app.post("/api/outfits/{oid}/wear", status_code=201)
 def wear(oid: int, body: WearIn = WearIn()):
     with db.conn() as c:
-        load_outfit(c, oid)
-        cur = c.execute("INSERT INTO calendar(date,outfit_id,worn) VALUES(?,?,1)", ((body.date or date.today()).isoformat(), oid))
+        o = load_outfit(c, oid)
+        if not o["all_available"]:
+            raise HTTPException(422, "This outfit includes pieces marked laundry or retired, so it cannot be recorded as worn.")
+        when = body.date or date.today()
+        if when > date.today() + timedelta(days=1):
+            raise HTTPException(422, "An outfit cannot be recorded as worn in the future.")
+        dup = c.execute("SELECT * FROM calendar WHERE date=? AND outfit_id=? AND worn=1", (when.isoformat(), oid)).fetchone()
+        if dup:                                                    # recording the same outfit for the same day twice is one record
+            return cal_entry(c, dup)
+        cur = c.execute("INSERT INTO calendar(date,outfit_id,worn,worn_at) VALUES(?,?,1,?)", (when.isoformat(), oid, outfit_log.now_iso()))
         ids = [x[0] for x in c.execute("SELECT item_id FROM outfit_items WHERE outfit_id=?", (oid,))]
         c.execute("INSERT INTO feedback(signature,action) VALUES(?,?)", (engine.signature(ids), "wear"))
         return cal_entry(c, c.execute("SELECT * FROM calendar WHERE id=?", (cur.lastrowid,)).fetchone())
 
 @app.post("/api/feedback", status_code=201)
 def feedback(m: FeedbackIn):
+    if len(set(m.item_ids)) != len(m.item_ids):
+        raise HTTPException(422, "An outfit cannot contain the same item twice")
     with db.conn() as c:
+        have = {r[0] for r in c.execute(f"SELECT id FROM items WHERE id IN ({','.join('?' * len(m.item_ids))})", m.item_ids)}
+        if have != set(m.item_ids):                       # feedback about garments that do not exist would silently skew what is learned
+            raise HTTPException(422, "One or more items do not exist")
         c.execute("INSERT INTO feedback(signature,action) VALUES(?,?)", (engine.signature(m.item_ids), m.action))
     return {"ok": True}
 
@@ -368,7 +450,9 @@ def calendar(start: date, end: date):
 @app.post("/api/calendar", status_code=201)
 def plan(m: CalendarIn):
     with db.conn() as c:
-        load_outfit(c, m.outfit_id)
+        o = load_outfit(c, m.outfit_id)
+        if m.worn and not o["all_available"]:
+            raise HTTPException(422, "This outfit includes pieces marked laundry or retired, so it cannot be recorded as worn.")
         cur = c.execute("INSERT INTO calendar(date,outfit_id,worn,notes) VALUES(?,?,?,?)", (m.date.isoformat(), m.outfit_id, int(m.worn), m.notes))
         return cal_entry(c, c.execute("SELECT * FROM calendar WHERE id=?", (cur.lastrowid,)).fetchone())
 
@@ -377,8 +461,19 @@ def update_calendar(cid: int, patch: dict = Body(...)):
     with db.conn() as c:
         if not c.execute("SELECT 1 FROM calendar WHERE id=?", (cid,)).fetchone():
             raise HTTPException(404, "Calendar entry not found")
+        unknown = set(patch) - {"worn", "notes", "date"}
+        if unknown:
+            raise HTTPException(422, f"Unknown fields: {sorted(unknown)}")
         if "worn" in patch:
-            c.execute("UPDATE calendar SET worn=? WHERE id=?", (int(bool(patch["worn"])), cid))
+            if not isinstance(patch["worn"], bool):          # bool("false") is True: refuse anything that is not a real boolean
+                raise HTTPException(422, "worn must be true or false")
+            was = c.execute("SELECT worn, outfit_id FROM calendar WHERE id=?", (cid,)).fetchone()
+            if patch["worn"] and not was["worn"]:
+                if not load_outfit(c, was["outfit_id"])["all_available"]:
+                    raise HTTPException(422, "This outfit includes pieces marked laundry or retired, so it cannot be recorded as worn.")
+                ids = [x[0] for x in c.execute("SELECT item_id FROM outfit_items WHERE outfit_id=?", (was["outfit_id"],))]
+                c.execute("INSERT INTO feedback(signature,action) VALUES(?,?)", (engine.signature(ids), "wear"))     # same learning signal as POST /wear
+            c.execute("UPDATE calendar SET worn=? WHERE id=?", (int(patch["worn"]), cid))
         if "notes" in patch:
             c.execute("UPDATE calendar SET notes=? WHERE id=?", (str(patch["notes"])[:1000], cid))
         if "date" in patch:
@@ -532,10 +627,13 @@ def remove_demo():
     return {"removed": n}
 
 @app.get("/api/export")
-def export_json():
+def export_json(request: Request):
+    """Everything OFTLY holds about the signed-in person, as JSON: account details (never the password hash), wardrobe, outfits, diary, photo logs, preferences."""
+    u = auth.need_user(request)
     with db.conn() as c:
         data = {t: [dict(r) for r in c.execute(f"SELECT * FROM {t}")] for t in
-                ("categories", "items", "outfits", "outfit_items", "calendar", "feedback", "preferences", "collections", "collection_looks", "faceoffs")}
+                ("categories", "items", "outfits", "outfit_items", "calendar", "feedback", "preferences", "collections", "collection_looks", "faceoffs", "outfit_logs")}
+    data["account"] = {"email": u["email"], "display_name": u["display_name"] or "", "age_band": u["age_band"] if "age_band" in u else None}
     return Response(json.dumps(data, indent=1), media_type="application/json",
                     headers={"Content-Disposition": 'attachment; filename="oftly-export.json"'})
 
@@ -548,8 +646,10 @@ def backup_zip():
         src.backup(dst)
         src.close(); dst.close()
         z.write(Path(td) / "oftly.db", "oftly.db")
-        for f in media_dir().glob("*.jpg"):
+        for f in [*media_dir().glob("*.jpg"), *media_dir().glob("*.png")]:
             z.write(f, f"media/{f.name}")
+        for f in [*config.private_dir().glob("*.jpg"), *config.private_dir().glob("*.png")]:         # your original outfit photos
+            z.write(f, f"private/{f.name}")
     return Response(buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": 'attachment; filename="oftly-backup.zip"'})
 
 @app.delete("/api/data")
@@ -557,9 +657,9 @@ def delete_all(confirm: bool = False):
     if not confirm:
         raise HTTPException(400, "Pass confirm=true to delete all wardrobe data")
     with db.conn() as c:
-        for t in ("calendar", "outfit_items", "outfits", "feedback", "items", "preferences", "collection_looks", "collections", "faceoffs"):
+        for t in ("calendar", "outfit_logs", "idempotency", "outfit_items", "outfits", "feedback", "items", "preferences", "collection_looks", "collections", "faceoffs"):
             c.execute(f"DELETE FROM {t}")
-    for f in media_dir().glob("*.jpg"):
+    for f in [*media_dir().glob("*.jpg"), *media_dir().glob("*.png"), *config.private_dir().glob("*.jpg"), *config.private_dir().glob("*.png")]:
         f.unlink()
     return {"deleted": True}
 
@@ -571,7 +671,7 @@ def media(name: str):
     f = media_dir() / name
     if not SAFE_IMG.match(name) or not f.is_file():
         raise HTTPException(404, "Image not found")
-    return FileResponse(f, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+    return FileResponse(f, media_type="image/png" if name.endswith(".png") else "image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 # NOTE: the static mount at "/" is registered at the very END of this file. Starlette matches in order and a root mount matches every path, so any
 # @app route declared after it is unreachable (404 "Not Found"). tests/test_route_order.py guards this.
@@ -670,7 +770,17 @@ def style_memory():
         counts = {r["action"]: r["n"] for r in c.execute("SELECT action, COUNT(*) n FROM feedback GROUP BY action")}
     aff = ctx["affinity"]
     pick = lambda sign: [{"id": k, "name": items[k]["name"]} for k, v in sorted(aff.items(), key=lambda kv: -sign * kv[1]) if k in items and sign * v > 0.05][:6]
-    return {"preferences": ctx["prefs"], "liked": pick(1), "avoided": pick(-1), "signals": counts}
+    with db.conn() as c:
+        allp, active = service.colour_pairs(c, ctx["prefs"])
+    ign = set(ctx["prefs"].get("ignored_colour_pairs") or [])
+    pairs = []
+    for k, v in sorted(allp.items(), key=lambda kv: (-kv[1]["n"], kv[0])):
+        a, b = k.split("+")
+        lean = "often chosen" if v["lean"] >= 0.15 else "often rejected" if v["lean"] <= -0.15 else "mixed"
+        pairs.append({"pair": k, "a": a, "b": b, "observations": v["n"], "chosen": round(v["pos"], 1), "rejected": round(v["neg"], 1), "lean": lean,
+                      "enough_evidence": v["n"] >= engine.PAIR_MIN_OBS, "forgotten": k in ign, "influencing": k in active})
+    return {"preferences": ctx["prefs"], "liked": pick(1), "avoided": pick(-1), "signals": counts, "colour_pairs": pairs[:40],
+            "colour_learning": bool(ctx["prefs"].get("learn_colour_pairs", True)), "colour_min_observations": engine.PAIR_MIN_OBS}
 
 @app.delete("/api/style-memory", status_code=204)
 def style_memory_reset():
@@ -787,6 +897,97 @@ def collections_save(cid: int, look_id: str):
 def collections_unsave(cid: int, look_id: str):
     with db.conn() as c:
         c.execute("DELETE FROM collection_looks WHERE collection_id=? AND look_id=?", (cid, look_id))
+
+
+# ---------- smart outfit logger (photo -> garments -> closet -> worn) ----------
+outfit_log.configure(save_outfit, load_outfit)
+
+def _log_call(fn, *a, **k):
+    try:
+        return fn(*a, **k)
+    except outfit_log.LogError as e:
+        raise HTTPException(e.status, e.msg)
+
+class LogDecision(BaseModel):
+    action: str = Field("", max_length=8)
+    item_id: Optional[int] = None
+    category: Optional[str] = Field(None, max_length=40)
+
+class LogConfirmIn(BaseModel):
+    decisions: dict[str, LogDecision] = Field(default_factory=dict)
+    add_item_ids: list[int] = Field(default_factory=list, max_length=12)
+    allow_partial: bool = False
+
+class LogCorrectIn(BaseModel):
+    item_ids: list[int] = Field(min_length=2, max_length=12)
+
+@app.post("/api/log-outfit")
+async def log_outfit(file: UploadFile = File(...), worn_date: str = Form("", max_length=10)):
+    """Log today's outfit from one photo. Confident results are recorded at once; otherwise the log waits for one confirmation."""
+    auth.throttle(f"log:{config.current_uid()}", 12, 60)
+    d = _log_call(outfit_log.parse_date, worn_date.strip())
+    data = await file.read(outfit_extract.MAX_PHOTO_BYTES + 1)
+    lid, dup = await run_in_threadpool(_log_call, outfit_log.create_log, data, d, file.filename or "")
+    v = outfit_log.view(lid)
+    if v["status"] == "pending":
+        with db.conn() as c:
+            plan = json.loads(c.execute("SELECT plan FROM outfit_logs WHERE id=?", (lid,)).fetchone()[0])
+        if outfit_log.auto_ready(plan):
+            try:
+                outfit_log.commit(lid)
+                v = outfit_log.view(lid)
+            except outfit_log.LogError as e:        # e.g. only a shirt was visible: ask instead of guessing
+                v["message"] = e.msg
+    v["duplicate"] = dup
+    return v
+
+@app.get("/api/log-outfit/{lid}")
+def get_log(lid: int):
+    return _log_call(outfit_log.view, lid)
+
+@app.post("/api/log-outfit/{lid}/confirm")
+def confirm_log(lid: int, body: LogConfirmIn):
+    _log_call(outfit_log.commit, lid, {k: v.model_dump() for k, v in body.decisions.items()}, body.add_item_ids, body.allow_partial)
+    return _log_call(outfit_log.view, lid)
+
+@app.patch("/api/log-outfit/{lid}")
+def correct_log(lid: int, body: LogCorrectIn):
+    r = _log_call(outfit_log.correct, lid, body.item_ids)
+    return {**_log_call(outfit_log.view, lid), **r}
+
+@app.delete("/api/log-outfit/{lid}")
+def delete_log(lid: int):
+    return _log_call(outfit_log.cancel, lid)
+
+@app.get("/api/log-outfit/{lid}/photo")
+def log_photo(lid: int):
+    p = outfit_log.photo_path(lid)
+    if not p:
+        raise HTTPException(404, "Photo not found")
+    return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+
+@app.get("/api/log-outfit/{lid}/cut/{n}")
+def log_cut(lid: int, n: int):
+    p = outfit_log.cut_path(lid, n)
+    if not p:
+        raise HTTPException(404, "Not found")
+    return FileResponse(p, media_type="image/png", headers={"Cache-Control": "private, no-store"})
+
+@app.get("/api/diary")
+def diary(month: str = Query("", max_length=7)):
+    """One month of the outfit diary (YYYY-MM; this month when omitted)."""
+    try:
+        d = date.fromisoformat(month + "-01") if month else date.today().replace(day=1)
+    except ValueError:
+        raise HTTPException(422, "month must be YYYY-MM")
+    if not (date(2000, 1, 1) <= d <= date.today().replace(day=1) + timedelta(days=400)):
+        raise HTTPException(422, "month is out of range")
+    return outfit_log.diary(d)
+
+@app.get("/api/history/week")
+def history_week(start: Optional[date] = None):
+    s = start or date.today()
+    return outfit_log.week(s - timedelta(days=s.weekday()))
 
 
 app.mount("/", StaticFiles(directory=str(ROOT / "frontend"), html=True), name="frontend")

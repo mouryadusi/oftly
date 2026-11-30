@@ -8,7 +8,7 @@ from app.main import app
 
 EMAIL, PASSWORD = "seeded@example.com", "correct-horse-battery-7"
 with TestClient(app) as c:
-    assert c.post("/api/auth/register", json={"email": EMAIL, "password": PASSWORD, "display_name": "Mourya"}).status_code == 201
+    assert c.post("/api/auth/register", json={"email": EMAIL, "password": PASSWORD, "display_name": "Mourya", "age_band": "18_plus"}).status_code == 201
     c.headers["x-csrf-token"] = c.cookies["oftly_csrf"]
     assert c.post("/api/demo").status_code == 201
     assert c.put("/api/preferences", json={"onboarded": True, "walkthrough_done": True, "preferred_name": "Mourya", "city": "Vijayawada",

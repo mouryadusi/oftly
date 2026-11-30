@@ -383,3 +383,40 @@ def test_images_are_fetched_in_parallel(net, account):
     t = time.monotonic()
     importer.import_product("https://shop.example/p/oxford")
     assert time.monotonic() - t < 0.4 * 2 - 0.05          # sequential would take >= 0.8s
+
+
+# ---- outcome honesty: a page with no product information must not be reported as a successful import
+def _serve(net, html, with_image=True):
+    net.routes["shop.example"] = lambda req: httpx.Response(200, headers={"content-type": "text/html"}, text=html)
+    net.routes[("shop.example", "/logo.png")] = lambda req: httpx.Response(200, headers={"content-type": "image/png"}, content=png())
+
+
+@pytest.mark.parametrize("html", [
+    "<html><body>Hello</body></html>",
+    "<html><head><title>Our story | Acme</title></head><body><h1>Our story</h1><p>We love people.</p></body></html>",
+    '<html><head><title>Acme</title><meta property="og:image" content="https://shop.example/logo.png"></head><body><h1>Welcome</h1></body></html>',
+    "<html><head><title>404 Page not found</title></head><body><h1>Page not found</h1></body></html>",
+    '<html><head><title>Acme - Fashion Store</title><meta property="og:title" content="Acme - Fashion Store"><meta property="og:image" content="https://shop.example/logo.png"></head><body><h1>New season</h1></body></html>',
+])
+def test_pages_without_product_information_fail_and_ask_for_manual_entry(net, account, html):
+    _serve(net, html)
+    r = importer.import_product("https://shop.example/p")
+    assert r["ok"] is False and r["status"] == "failed" and "Enter the details manually" in r["error"]
+    assert r["image"] is None and r["fields"] == {"product_url": "https://shop.example/p"}
+    assert not list(config.media_dir().glob("*.jpg"))                      # a logo or banner must not be left behind as a stored photo
+
+
+def test_partial_import_lists_what_is_missing(net, account):
+    _serve(net, page(ld({"@type": "Product", "name": "Leather Belt"})))
+    r = importer.import_product("https://shop.example/p")
+    assert r["ok"] and r["status"] == "partial" and "photo" in r["missing"] and any("enter the missing ones manually" in w for w in r["warnings"])
+
+
+def test_assess_rules():
+    A = importer.assess
+    assert A({}, [], False) == ("failed", False, [])
+    assert A({"name": "Welcome"}, [{"field": "name", "status": "filled", "source": "h1"}], True)[0] == "failed"
+    assert A({"name": "Blue shirt"}, [{"field": "name", "status": "filled", "source": "h1"}], True)[0] == "failed"                 # heading alone is not evidence
+    assert A({"name": "Blue shirt", "category": "shirts"}, [{"field": "name", "status": "filled", "source": "h1"}], True) == ("partial", True, ["colour"])
+    assert A({"name": "Shirt", "category": "shirts", "primary_color": "blue"}, [{"field": "name", "status": "filled", "source": "jsonld"}], True) == ("complete", True, [])
+    assert A({"name": "404 Not found", "price": 5}, [], True)[0] == "failed"

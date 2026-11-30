@@ -1,5 +1,7 @@
 # QA report: OFTLY 2.0 addendum (2026-11-07)
 
+> **3.0 update (2026-11-25):** see `TEST_RESULTS.md` (3.0 pass), `SECURITY.md`, `ISSUES.md` ISS-059 to ISS-065. Still not App Store ready, not security-audited, and not run against a real server.
+
 Executed results are listed at the top of `PROJECT_STATUS.md`. Bugs found by the new browser tests during 2.0: overlapping Replace button on mobile (ISS-029), signed-out "Add item" button shown and under 44 px, partner links under 44 px, and two test-harness faults (shared data directory when a second mock backend is created; smooth scrolling hiding the end-of-page check). All fixed and re-run. Test expectations changed deliberately: "Wear today" -> "Wear this", scores removed from the look panel, cache name `oftly-shell-v2`, importer feedback for the Fabric field.
 Accessibility: automated axe was not run (needs npm). Contrast of the new palette was chosen, not machine-checked here.
 
@@ -65,3 +67,21 @@ cd oftly-app
 ./scripts/test.sh                    # full suite; needs PyPI access (fastapi, argon2-cffi)
 PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 tests/frontend/style_me_ui_mock.py --shots /tmp/shots
 ```
+
+
+# QA: OFTLY 5.2 Smart Outfit Logger (2026-11-19)
+Executed in the authoring sandbox (no FastAPI/argon2/PyPI; synthetic segmenter; real server and real model NOT run).
+- Offline suite: **312 passed** (279 before + 33 new in tests/test_outfit_log.py).
+- New tests cover: no provider (503, nothing written), invalid uploads (empty, junk, truncated PNG, GIF, HEIC, tiny, oversized, future/old/malformed date), new garments -> individual items -> outfit -> worn with date and time, multiple garments incl. accessories, matching existing garments without duplicates, repeated and re-encoded photos, DB-level unique index, same outfit same day, colour-only similarity needing confirmation, uncertain/partly visible garments, single garment, nothing recognised, laundry item worn, correction, undo, cancel, 404s, weekly history/frequency/repeats/missing days, per-account isolation, Style Me and manual wear regressions.
+- Sanity check: setting the match threshold to -1 made 5 of those tests fail, so they do detect broken matching.
+- Browser: tests/frontend/outfit_log_ui.py 25 passed; all other suites run one at a time: style_me_ui_mock, style_me_actions 69, import_ui 42, insights_ui 6, veya_ui 3, pages_check 110, pwa_check 16 (expectation updated for cache v7), v2_ui 64, responsive_audit 416 combos / 0 problems, a11y_audit 104 checks / 0 problems (after fixing a dark-mode contrast failure of the new button, found by this audit), motion_photos_ui 14, opening_ui 34, cats_ui 39, fallback_ui 24, styleme_ui 36, brief4_ui 30, outfit_extract_ui 25: all passed. pages_check prints a harmless BrokenPipe from its local test server.
+- Not tested: real HTTP/auth/CSRF, real phone camera, any real recognition model, real photos.
+
+
+# QA: Final-mission pass, colour pairings + Diary (2026-11-24)
+Authoring sandbox; FastAPI stand-in, mock API running the real route functions, synthetic segmenter. Real server/phone/model NOT run.
+- Offline suite: **323 passed** (312 + 10 colour-pair tests + diary/wear tests; one earlier test deliberately updated because manual wear is now idempotent per day).
+- Colour-pair tests prove: nothing learned without behaviour; thin evidence shown but inert; repeated wears raise a pairing; two accounts with opposite behaviour get opposite results; bounded influence; switch-off; forget one/all; reset; accessories/uncoloured items create no pairs; bad preference values rejected.
+- Browser suites, each run alone, all passed: style_me_ui_mock, style_me_actions 69, import_ui 42, insights_ui 6, veya_ui 3, pages_check 110, pwa_check 16, v2_ui 64, responsive_audit 455 combinations/0 problems (now includes diary, log, memory), a11y_audit 116 checks/0 problems, motion_photos_ui 14, opening_ui 34, cats_ui, fallback_ui, styleme_ui, brief4_ui 30, outfit_extract_ui 25, outfit_log_ui 25, colour_pairs_ui 7, diary_ui 13.
+- One flaky check in outfit_log_ui (a race in the test between navigation and image count) was fixed in the test; it passed 3/3 afterwards. No app bug was involved.
+- Automated checks are not an accessibility certification.

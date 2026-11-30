@@ -1,0 +1,101 @@
+/* OFTLY 5.0 wardrobe: clothes stand (rail and hangers), shoe rack (shelves), accessories (trays), hanger view, home shelf.
+   Flat, quiet, editorial: existing colour tokens only, no gradients, no glow, no decorative dots, motion only where it helps and never under reduced motion. */
+.whead{margin-bottom:.6rem}
+.wtabs{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;border-bottom:1px solid var(--line);margin:0 0 1rem;padding:0}
+.wtabs a{padding:.7rem 0;min-height:var(--tap);display:inline-flex;align-items:center;text-decoration:none;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+.wtabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.wtabs a:last-child{margin-left:auto}
+.added{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;margin:0 0 1rem}
+.wfilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;align-items:end;margin-bottom:1rem}
+.wfilters input[type=search]{grid-column:1/-1;min-height:var(--tap)}
+.wfilters #wclear{grid-column:1/-1;justify-self:start}
+@media(min-width:720px){.wfilters{grid-template-columns:minmax(14rem,2fr) repeat(3,minmax(0,1fr)) auto}.wfilters input[type=search]{grid-column:auto}.wfilters #wclear{grid-column:auto}}
+.wfilters label{display:grid;gap:.2rem;font-size:.85rem;color:var(--mute)}
+.wfilters select{min-height:var(--tap);width:100%}
+.jump{display:flex;gap:.5rem;overflow-x:auto;padding:.2rem 0 .8rem;margin-bottom:.4rem}
+.jump .chip{white-space:nowrap}
+.wsec{margin:0 0 2.2rem}
+.wsec h2{font-size:1.5rem;margin-bottom:.8rem}.wsec h2 small{font:500 .9rem var(--font-body);margin-left:.4rem}
+.wsec .items{list-style:none;margin:0;padding:0;display:flex;gap:clamp(.8rem,2vw,1.6rem);align-items:flex-start}
+.wsec .items li{flex:0 0 auto}
+.wsec a{text-decoration:none;color:inherit;display:block}
+.garment{position:relative;display:block;border-radius:6px;overflow:hidden;background:var(--sand)}
+.garment img,.garment .noimg{display:block;width:100%;height:100%;object-fit:cover}
+.garment .noimg{display:grid;place-items:center;color:var(--mute)}
+.garment .noimg svg{width:42%;height:auto}
+.garment .fav{position:absolute;top:.4rem;right:.5rem;color:var(--accent);font-size:1rem}
+.hn{display:block;font-weight:600;margin-top:.5rem;font-size:.95rem;line-height:1.25}
+.hm{display:block;color:var(--mute);font-size:.82rem;line-height:1.3}
+/* clothes stand: one rod per group, garments hang from it */
+.hrail{overflow-x:auto;padding:0 0 1rem;scroll-snap-type:x proximity}
+.hrail .items{position:relative;width:max-content;min-width:100%;padding:1.1rem .4rem 0}
+.hrail .items::before{content:"";position:absolute;left:0;right:0;top:.35rem;height:5px;border-radius:3px;background:var(--ink);opacity:.82}
+.hanger{width:clamp(138px,34vw,190px);scroll-snap-align:start;transition:transform .25s var(--ease)}
+.hanger .hk{display:block;width:62%;margin:-.35rem auto 0;color:var(--ink);position:relative}
+.hanger .garment{aspect-ratio:3/4;margin-top:-.45rem}
+.hanger:hover,.hanger:focus-visible{transform:translateY(2px)}
+/* shoe rack: shoes stand on a shelf board */
+.hshelf{overflow-x:auto;padding-bottom:1rem}
+.hshelf .items{width:max-content;min-width:100%;border-bottom:10px solid var(--ink);padding:0 .6rem .7rem;box-shadow:0 1px 0 var(--line);align-items:flex-end}
+.shoe{width:clamp(128px,30vw,176px)}
+.shoe .garment{aspect-ratio:4/3;background:transparent}
+.shoe .garment img{object-fit:contain}
+/* accessories: shallow trays */
+.htray .items{flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1rem}
+.htray .shoe{width:clamp(120px,28vw,160px)}
+.htray .garment{aspect-ratio:1/1;border-radius:10px}
+.htray .garment img{object-fit:contain}
+.hrail:focus-visible,.hshelf:focus-visible,.htray:focus-visible{outline-offset:2px}
+/* hanger view */
+.back{text-decoration:none;color:var(--mute)}
+.hv{display:grid;gap:clamp(1.2rem,4vw,3rem);grid-template-columns:1fr;margin:.5rem 0 2rem}
+@media(min-width:820px){.hv{grid-template-columns:minmax(280px,.9fr) 1.1fr;align-items:start}}
+.hv-photo{text-align:center}
+.hv-photo .hk{width:34%;display:block;margin:0 auto -.3rem;color:var(--ink);position:relative}
+.garment.big{max-width:min(340px,78vw);margin:0 auto;aspect-ratio:3/4;border-radius:10px}
+.hv-color{display:flex;align-items:center;gap:.6rem;margin:.4rem 0 1rem;text-transform:capitalize}
+.swatch{display:inline-block;width:1.1rem;height:1.1rem;border-radius:50%;border:1px solid var(--line)}
+.hv .facts{display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1.2rem;margin:0 0 1rem}.hv .facts dt{color:var(--mute)}.hv .facts dd{margin:0}
+.hv-actions{flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+.btn.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+.hv-sec{border-top:1px solid var(--line);padding:1.2rem 0;margin:0}
+.hv-sec h2{font-size:1.4rem;margin-bottom:.5rem}
+.plain{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+/* home shelf */
+.home-shelf{margin:1.6rem 0 2.4rem}
+.shelf-tiles{display:grid;gap:.6rem;grid-template-columns:repeat(3,minmax(0,1fr));margin:.8rem 0 1.4rem}
+.shelf-tile{display:grid;gap:.15rem;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:14px;padding:.6rem;background:var(--panel);min-height:var(--tap)}
+.shelf-tile .thumbs{display:flex;gap:.4rem;margin-bottom:.5rem}.shelf-tile .th{flex:1;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--sand);display:block}
+.shelf-tile .th img,.shelf-tile .th .noimg{width:100%;height:100%;object-fit:cover;display:grid}
+.st-t{font-weight:600;font-size:.92rem;line-height:1.2}.st-n{color:var(--mute);font-size:.82rem}
+@media(max-width:520px){.shelf-tile .th:nth-child(n+2){display:none}.shelf-tile .th{aspect-ratio:3/4}}
+.hs-cols{display:grid;gap:1.4rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:1.2rem}
+.hs-col h3{font-size:1.1rem;margin-bottom:.5rem}
+.hs-links{flex-wrap:wrap;gap:.6rem}
+@media(prefers-reduced-motion:reduce){.hanger{transition:none}.hanger:hover,.hanger:focus-visible{transform:none}}
+.anchor-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 0;margin:0 0 .5rem;border-bottom:1px solid var(--line,#d9cfba)}
+.anchor-bar b{font-weight:600}
+.hv-note{align-self:center;font-size:.85rem}
+
+/* 3D clothes rail: flat tones only; depth comes from perspective and soft drop shadows */
+.r3d{position:relative;height:min(56vh,460px);min-height:320px;perspective:1100px;perspective-origin:50% 28%;overflow:hidden;touch-action:pan-y;cursor:grab;outline-offset:3px;border-bottom:1px solid var(--line,#d9cfba);-webkit-user-select:none;user-select:none}
+.r3d.grab{cursor:grabbing}
+.r3d-cam{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-3deg) rotateY(var(--yaw,0deg));transition:transform .5s ease}
+.r3d-rod{position:absolute;left:-10%;right:-10%;top:56px;height:7px;border-radius:4px;background:#2b2620;box-shadow:0 7px 10px rgba(0,0,0,.22);transform:translateZ(-20px)}
+.r3d-track{position:absolute;left:50%;top:30px;width:0;height:0;transform-style:preserve-3d}
+.r3d-item{position:absolute;left:-65px;top:0;width:130px;display:block;color:#2b2620;text-decoration:none;transform-style:preserve-3d;transform-origin:50% 0;will-change:transform}
+.r3d-item:focus-visible{outline:2px solid var(--ink,#17140f);outline-offset:6px}
+.r3d-hook{display:block;width:76px;margin:0 auto -2px;height:auto;color:#2b2620}
+.r3d-card{display:block;width:130px;aspect-ratio:3/4;overflow:hidden;border-radius:3px;background:#efe8d8;filter:drop-shadow(0 14px 10px rgba(0,0,0,.22));transition:transform .35s ease}
+.r3d-card img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.r3d-noimg{display:flex;width:100%;height:100%;align-items:center;justify-content:center;font:600 2.4rem/1 var(--serif,Georgia,serif);color:#6a6050}
+.r3d-item.front .r3d-card{transform:scale(1.18) translateY(6px)}
+.r3d-shadow{position:absolute;left:12%;right:12%;top:calc(100% + 64px);height:12px;border-radius:50%;background:rgba(0,0,0,.14);filter:blur(5px);transform:translateZ(-2px)}
+.r3d-item.sway{animation:r3dsway 1s ease-out 1}
+.r3d-item.drop{animation:r3ddrop .7s cubic-bezier(.2,.8,.3,1) 1}
+@keyframes r3dsway{0%{rotate:0deg}20%{rotate:3.2deg}45%{rotate:-2.2deg}70%{rotate:1deg}100%{rotate:0deg}}
+@keyframes r3ddrop{from{opacity:0;translate:0 -40px}to{opacity:1;translate:0 0}}
+.r3d-info{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:center;padding:.9rem 0 .4rem;min-height:3.4rem}
+.r3d-info b{font-family:var(--serif,Georgia,serif);font-size:1.15rem;font-weight:600}
+@media (prefers-reduced-motion:reduce){.r3d-cam,.r3d-card{transition:none}.r3d-item.sway,.r3d-item.drop{animation:none}}
+.wview{margin-left:auto}

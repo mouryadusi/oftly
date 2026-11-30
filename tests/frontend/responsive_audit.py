@@ -29,7 +29,7 @@ SIZES = [(280, 653, "fold cover"), (320, 568, "small phone"), (360, 780, "Androi
 if arg("--widths"):
     want = {int(w) for w in arg("--widths").split(",")}
     SIZES = [s for s in SIZES if s[0] in want]
-SIGNED_IN = ["", "discover", "discover?q=old%20money", "look/white-denim", "wardrobe", "wardrobe?category=shoes", "item/1", "add", "outfits", "outfit/1", "planner", "profile", "collections", "faceoff", "refresh", "memory", "learn", "learn/fabrics", "ask?q=style%20my%20white%20shirt%20for%20work", "settings", "help", "privacy", "terms", "community", "app"]
+SIGNED_IN = ["", "discover", "discover?q=old%20money", "look/white-denim", "wardrobe", "wardrobe?category=shoes", "stand", "rack", "accessories", "hanger/1", "item/1", "add", "outfits", "outfit/1", "planner", "diary", "log", "memory", "profile", "collections", "extract", "complete", "faceoff", "refresh", "memory", "learn", "learn/fabrics", "ask?q=style%20my%20white%20shirt%20for%20work", "settings", "help", "privacy", "terms", "community", "app"]
 SIGNED_OUT = ["login", "register", "forgot", "help", "privacy"]
 
 MEASURE = r"""() => {
@@ -83,7 +83,7 @@ def main():
         browser = p.chromium.launch()
         for w, h, label in SIZES:
             for signed_in, routes in ((True, SIGNED_IN), (False, SIGNED_OUT)):
-                be = MockBackend(items=valid_wardrobe(), signed_in=signed_in, support_contact="")
+                be = MockBackend(items=valid_wardrobe(), signed_in=signed_in, support_contact=""); be.real_diary = True; be.real_wardrobe = True   # 5.0: real item/section/usage handlers behind the new screens
                 ctx = browser.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce", has_touch=w < 1000, is_mobile=w < 700, device_scale_factor=1)
                 ctx.route("**/api/**", be.handle)
                 page = ctx.new_page(); errs = []

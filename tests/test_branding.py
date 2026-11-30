@@ -11,7 +11,7 @@ ALLOWED = {"docs/CHANGELOG.md", "CHANGELOG.md", "tests/test_branding.py", "tests
 # implement, test, configure or document that integration; everywhere else the old product name is still forbidden.
 VEYA_ENGINE_FILES = {"backend/app/intelligence/veya_provider.py", "backend/app/intelligence/__init__.py", "backend/app/importer.py", "tests/test_veya_provider.py",
                      "tests/frontend/veya_ui.py", "scripts/test_offline.sh", "scripts/test_browser_offline.sh", "docs/VEYA_INTEGRATION.md", "docs/IMPORTER.md",
-                     "docs/PROJECT_STATUS.md", "docs/TEST_RESULTS.md", "docs/ISSUES.md", "docs/QA_REPORT.md", "docs/ARCHITECTURE.md", "docs/RELEASE_CHECKLIST.md", "docs/HANDOVER_LOG.md", "docs/LEGAL_REVIEW.md", "README.md", ".env.example", "frontend/content.js"}
+                     "docs/PROJECT_STATUS.md", "docs/TEST_RESULTS.md", "docs/ISSUES.md", "docs/QA_REPORT.md", "docs/ARCHITECTURE.md", "docs/RELEASE_CHECKLIST.md", "docs/HANDOVER_LOG.md", "docs/LEGAL_REVIEW.md", "README.md", ".env.example", "frontend/content.js", "scripts/gen_docs.py", "docs/ENVIRONMENT_VARIABLES.md", "docs/SECURITY.md", "docs/PRIVACY.md", "docs/TESTING.md", "docs/CHANGELOG.md", "docs/DEPLOYMENT.md", "docs/BACKUP_AND_RECOVERY.md", "docs/INCIDENT_RESPONSE.md", "docs/API_DOCUMENTATION.md", "docs/DATABASE_SCHEMA.md", "docs/APP_STORE_SUBMISSION_CHECKLIST.md", "docs/IOS_BUILD_GUIDE.md", "CHANGELOG.md"}
 OLD = re.compile(r"veya", re.I)
 REPO_URL = "github.com/mouryadusi/veya-app"
 

@@ -32,3 +32,17 @@ def build(size=8, weights=None):
     node2 = _s(1, "m") + _s(1, "W") + _s(2, "logits") + _s(3, "mm") + _s(4, "MatMul")
     graph = _ld(1, node1) + _ld(1, node2) + _s(2, "synthetic") + _ld(5, w_t) + _ld(11, _value_info("input", [1, 3, size, size])) + _ld(12, _value_info("logits", [1, n]))
     return _int(1, 8) + _s(2, "oftly-test") + _ld(7, graph) + _ld(8, _int(2, 13))
+
+
+def build_seg(prototypes, size=64, k=30.0):
+    """TEST-ONLY segmenter: a 1x1 convolution that gives every pixel the class of the NEAREST prototype colour (R,G,B in 0..1).
+    It proves the extraction PLUMBING (mask -> cut-out -> alpha -> save). It recognises nothing about real clothing."""
+    n = len(prototypes)
+    w = b"".join(struct.pack("<f", k * prototypes[c][ch]) for c in range(n) for ch in range(3))
+    b = b"".join(struct.pack("<f", -k * sum(v * v for v in prototypes[c]) / 2) for c in range(n))
+    w_t = b"".join(_int(1, d) for d in (n, 3, 1, 1)) + _int(2, 1) + _s(8, "W") + _ld(9, w)
+    b_t = _int(1, n) + _int(2, 1) + _s(8, "B") + _ld(9, b)
+    attr = _s(1, "kernel_shape") + _int(20, 7) + _int(8, 1) + _int(8, 1)
+    node = _s(1, "input") + _s(1, "W") + _s(1, "B") + _s(2, "logits") + _s(3, "conv") + _s(4, "Conv") + _ld(5, attr)
+    graph = _ld(1, node) + _s(2, "synthetic-seg") + _ld(5, w_t) + _ld(5, b_t) + _ld(11, _value_info("input", [1, 3, size, size])) + _ld(12, _value_info("logits", [1, n, size, size]))
+    return _int(1, 8) + _s(2, "oftly-test") + _ld(7, graph) + _ld(8, _int(2, 13))

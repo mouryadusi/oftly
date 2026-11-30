@@ -49,7 +49,7 @@ def test_one_garment_explains_what_is_missing():
 
 def test_bottom_without_top_gets_specific_advice():
     d = engine.diagnose([piece("bottom", "navy"), piece("shoes", "black")])
-    assert d["code"] == "missing_pieces" and d["missing"] == ["a top and a bottom, or a dress"]
+    assert d["code"] == "missing_pieces" and d["missing"] == ["a top (or a dress)"]
     assert any("no top" in s for s in d["next_steps"])
 
 

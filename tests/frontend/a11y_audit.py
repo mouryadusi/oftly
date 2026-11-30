@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mock_backend import MockBackend, valid_wardrobe  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-ROUTES = ["", "discover", "discover?q=old%20money", "look/white-denim", "wardrobe", "item/1", "add", "outfits", "outfit/1", "planner", "profile", "collections", "faceoff", "refresh",
+ROUTES = ["", "discover", "discover?q=old%20money", "look/white-denim", "wardrobe", "stand", "rack", "accessories", "hanger/1", "item/1", "add", "outfits", "outfit/1", "planner", "diary", "log", "memory", "profile", "collections", "faceoff", "refresh", "extract", "complete",
           "memory", "learn", "learn/fabrics", "ask?q=style%20my%20white%20shirt%20for%20work", "settings", "help", "privacy", "terms", "community", "app"]
 
 JS = r"""() => {
@@ -74,7 +74,7 @@ def main():
     srv = serve(); base = f"http://127.0.0.1:{srv.server_address[1]}"
     problems, checked = [], 0
     with sync_playwright() as p:
-        b = p.chromium.launch(); be = MockBackend(items=valid_wardrobe())
+        b = p.chromium.launch(); be = MockBackend(items=valid_wardrobe()); be.real_diary = True; be.real_wardrobe = True   # 5.0: real item/section/usage handlers behind the new screens
         with be._db() as c:
             c.execute("INSERT INTO outfits(name) VALUES('Quiet Neutrals')"); c.executemany("INSERT INTO outfit_items VALUES(1,?)", [(1,), (4,), (7,)])
         for theme in ("light", "dark"):

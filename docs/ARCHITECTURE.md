@@ -23,3 +23,9 @@ tests/           pytest (backend, security, isolation, branding) · tests/fronte
 * `backend/app/service.py`: framework-free data layer and `style_me()`; `engine.diagnose()` explains empty results; `/api/outfits/generate` returns `diagnosis`.
 * `frontend/content.js` (all Help/Privacy/Terms/Community/App text as data) and `frontend/pages.js` (renders it; no HTML is taken from content). `frontend/sw.js`: app-shell-only service worker.
 * `config.support_contact()` validates `OFTLY_SUPPORT_CONTACT` (email or https URL); it is exposed via `public_config()`.
+
+## 3.0 additions
+* `netinfo.py` (trusted-proxy client IP, keyed IP tag), `seclog.py` (redacted JSON logs, alerts), `idempotency.py` (Idempotency-Key storage, migration 7), `/api/ready` (public readiness check, database reachable), age band on accounts (`POST /api/auth/age`).
+* Request path is unchanged: `LocalGuard → BodyLimit → AuthGuard → route`. The Docker image runs uvicorn with `--no-proxy-headers`; the app trusts `X-Forwarded-For` only from `OFTLY_TRUSTED_PROXIES`.
+* Features: photo outfit logger and diary (`docs/OUTFIT_LOGGER.md`), colour-pair learning, encrypted backups.
+* **Deliberate non-goals, because they would add complexity with no benefit at this scale:** no connection pool (SQLite opens a short-lived connection per request, one file per account), no message queue (background work is request-scoped), no in-app load balancer (run several instances only after replacing the in-memory rate limiter; see ISSUES). Feature flags are plain environment switches (`OFTLY_ENABLE_DEMO`, `OFTLY_INTELLIGENCE`, `OFTLY_INVITE_CODES`, recogniser/segmenter model paths), not a flag service.

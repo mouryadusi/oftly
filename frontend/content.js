@@ -90,7 +90,7 @@ const OFTLY_CONTENT = {
           "Account: your email address, an optional display name, a random account ID, when you registered and last signed in, and a count of recent failed sign-ins. Your password is never stored; only a one-way Argon2id hash of it is.",
           "Sessions: for each signed-in browser, a hash of its session token, the times it was created and last used, when it expires, and the browser's user-agent text.",
           "Wardrobe: for each garment, the name, category, colours, pattern, brand, product link, price, description, style, occasions, seasons, formality, favourite flag, status (available, laundry or retired) and notes that you enter.",
-          "Photos: the garment photos you upload or take (see below).",
+          "Photos: the garment photos you upload or take (see below). If you use Extract from an outfit photo, the original photo is kept privately in your account (never shown as a product image, never shared) and removed when the last item taken from it is deleted or when you delete all your data.",
           "Preferences: your preferred name, optional gender and fit, which categories you have hidden, city, weather on/off, favourite and avoided colours, preferred styles and occasions, and your default occasion.",
           "Styling and usage history: outfits you save, outfits you plan or wear with dates, and your Save, Not for me and Wear choices (stored as the combination of garment IDs, the choice and a timestamp), which OFTLY uses to learn your taste.",
           "Weather and location: only place names you type (your city and destinations). OFTLY does not read your device's location; the app's security settings block it.",

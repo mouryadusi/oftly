@@ -67,6 +67,13 @@ def media_dir() -> Path:
     return p
 
 
+def private_dir() -> Path:
+    """Original uploaded outfit photos. NOT served by any route; only the owner's account folder holds them."""
+    p = user_dir() / "private"
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
 def db_path() -> Path:
     return user_dir() / "oftly.db"
 
@@ -85,3 +92,19 @@ def support_contact() -> str:
 def demo_enabled() -> bool:
     """Sample items are OFF unless explicitly enabled (dev/test only). Never part of the normal experience."""
     return flag("ENABLE_DEMO")
+
+
+def purge_user_dir(uid: str) -> bool:
+    """Deletes one account's whole folder (database, photos, private originals) and VERIFIES it is gone.
+    Returns False, after logging, if anything is left, so a failure is never silent (account deletion reports it)."""
+    import logging
+    import shutil
+    d = data_dir() / "users" / uid
+    if d.resolve().parent != (data_dir() / "users").resolve():
+        raise ValueError("not an account folder")
+    for _ in range(2):
+        shutil.rmtree(d, ignore_errors=True)
+        if not d.exists():
+            return True
+    logging.getLogger("oftly").error("account folder could not be fully removed; an operator must delete it (see docs/BACKUP_AND_RECOVERY.md)")
+    return False

@@ -136,7 +136,7 @@ def test_reject_feedback_excludes_combo(client):
     o = client.get("/api/outfits/generate").json()["outfits"][0]
     client.post("/api/feedback", json={"item_ids": o["item_ids"], "action": "reject"})
     r = client.get("/api/outfits/generate").json()
-    assert r["outfits"] == [] and "seen every" in r["message"]
+    assert r["outfits"] == [] and "every combination" in r["message"] and r["diagnosis"]["code"] == "all_seen"
 
 def test_ssrf_blocked(client):
     for url in ("http://127.0.0.1/", "http://localhost:8000/x", "http://169.254.169.254/latest", "file:///etc/passwd", "ftp://example.com/x", "http://10.0.0.5/"):

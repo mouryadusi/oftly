@@ -23,10 +23,12 @@ def acct(tmp_path, monkeypatch):
     config._uid.reset(tok)
 
 
-def test_fresh_database_has_the_ten_categories_and_accessory_children(acct):
+def test_fresh_database_has_the_default_categories_and_accessory_children(acct):
     cats = M.categories()
     top = [c["id"] for c in cats if not c["parent"]]
-    assert top == ["shirts", "tshirts", "tops_blouses", "pants", "jeans_shorts", "skirts", "dresses", "shoes", "bags", "accessories"]
+    assert top == ["shirts", "tshirts", "tops_blouses", "pants", "jeans_shorts", "skirts", "dresses", "shoes", "bags", "accessories", "jackets", "coats", "traditional", "other_clothing"]   # 5.0 added the last four
+    assert {c["id"] for c in cats if c["parent"] == "shoes"} == {"sneakers", "formal_shoes", "boots", "sandals", "heels", "flats", "other_shoes"}
+    assert {c["id"]: c["slot"] for c in cats}["jackets"] == "outer" and {c["id"]: c["slot"] for c in cats}["sneakers"] == "shoes"
     assert {c["id"] for c in cats if c["parent"] == "accessories"} == {"watches", "sunglasses", "jewelry", "belts"}
     assert "other_accessories" not in {c["id"] for c in cats}
 

@@ -114,7 +114,7 @@ def test_wipe_and_export_cover_every_table_including_2_0_data(acct):
     M.collections_save(c["id"], "old-money")
     p = M.faceoff_pair(seed=3)
     M.faceoff_save(M.FaceChoice(a=p["a"]["item_ids"], b=p["b"]["item_ids"], ai_pick=p["ai_pick"], choice="skip"))
-    exp = _json.loads(M.export_json().args[0])
+    exp = _json.loads(M.export_json(type('R', (), {'scope': {'oftly_user': {'email': 'a@example.com', 'display_name': 'A', 'age_band': '18_plus'}}})()).args[0])
     assert exp["collections"] and exp["collection_looks"] and exp["faceoffs"] and exp["items"]
     M.delete_all(confirm=True)
     with db.conn() as cx:

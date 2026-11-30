@@ -5,7 +5,7 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
-    environment: { OFTLY_COOKIE_SECURE: "1" }
+    environment: { OFTLY_COOKIE_SECURE: "1", OFTLY_TRUSTED_PROXIES: "172.16.0.0/12,10.0.0.0/8,192.168.0.0/16" }   # the Caddy container, on the private compose network
     volumes: [ "oftly-data:/data" ]
     expose: [ "8000" ]
   caddy:

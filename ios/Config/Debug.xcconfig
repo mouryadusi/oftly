@@ -1,0 +1,7 @@
+// Debug: talks to a backend on this Mac (run scripts/start.sh). Plain http on localhost works in the simulator only because
+// OFTLY_COOKIE_SECURE is off in local development; a physical iPhone needs an https URL.
+OFTLY_API_BASE = http:/$()/127.0.0.1:8000
+OFTLY_PRIVACY_URL = http:/$()/127.0.0.1:8000/#/privacy
+OFTLY_TERMS_URL = http:/$()/127.0.0.1:8000/#/terms
+OFTLY_SUPPORT_URL = http:/$()/127.0.0.1:8000/#/help
+OFTLY_RESET_URL = http:/$()/127.0.0.1:8000/#/forgot

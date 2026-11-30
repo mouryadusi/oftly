@@ -1,4 +1,4 @@
-"""Outfit suggestions must never leave a person with an empty screen. Each case uses a REAL per-account SQLite database and the REAL service.style_me."""
+"""Incomplete wardrobes: partial outfits are labelled incomplete with what is missing; a single garment, or only laundry/retired pieces, is never presented as an outfit. Each case uses a REAL per-account SQLite database and the REAL service.style_me."""
 import sys
 import uuid
 from pathlib import Path
@@ -45,19 +45,30 @@ def test_top_and_bottom_without_shoes_still_gets_outfits_with_labelled_suggestio
     assert len(o["item_ids"]) == 2 and o["style"]["title"]                       # only owned items; styled explanation present
 
 
-def test_single_garment_gets_an_outfit_with_suggested_partners(acct):
+def test_single_garment_is_not_an_outfit(acct):
     add("tshirts", "Navy tee", "navy")
     r = ask()
-    o = r["outfits"][0]
-    assert len(o["item_ids"]) == 1 and set(o["missing"]) == {"shoes", "bottom"}
+    assert r["outfits"] == [] and r["mode"] == "inspiration" and r["diagnosis"]["missing"] == ["shoes", "a bottom (or a dress)"]
+
+
+def test_only_a_bottom_or_only_a_dress_is_not_an_outfit(acct):
+    add("pants", "Black trousers", "black")
+    assert ask()["outfits"] == []
+    add("dresses", "Green dress", "green")
+    assert ask(count=5)["outfits"] == []                      # still only unshod single pieces: nothing to call an outfit
+
+
+def test_two_pieces_make_an_incomplete_outfit_that_says_what_is_missing(acct):
+    add("tshirts", "Navy tee", "navy"); add("shoes", "White sneakers", "white")
+    o = ask()["outfits"][0]
+    assert o["complete"] is False and o["missing"] == ["bottom"] and len(o["item_ids"]) == 2
     assert all(s["owned"] is False for s in o["suggested_additions"])
 
 
-def test_only_a_bottom_and_only_a_dress(acct):
-    add("pants", "Black trousers", "black")
-    assert ask()["outfits"][0]["missing"][-1] == "top"
-    add("dresses", "Green dress", "green")
-    assert any(len(o["item_ids"]) == 1 and not o["complete"] for o in ask(count=5)["outfits"])
+def test_dress_with_shoes_is_complete_and_uses_the_engine(acct):
+    add("dresses", "Green dress", "green"); add("shoes", "Black heels", "black")
+    r = ask()
+    assert r["mode"] == "engine" and r["outfits"][0]["complete"] is True and r["outfits"][0]["missing"] == []
 
 
 def test_complete_wardrobe_still_uses_the_main_engine(acct):
@@ -73,10 +84,16 @@ def test_exhausted_combinations_repeat_instead_of_going_blank(acct):
     assert r["outfits"] and r["outfits"][0]["repeat"] is True and "seen" in r["message"].lower()
 
 
-def test_everything_in_the_laundry_still_suggests_with_a_note(acct):
-    add("shirts", "White shirt", "white", status="laundry"); add("pants", "Black trousers", "black", status="laundry")
+def test_everything_in_the_laundry_means_nothing_is_styled(acct):
+    add("shirts", "White shirt", "white", status="laundry"); add("pants", "Black trousers", "black", status="retired")
     r = ask()
-    assert r["outfits"] and "laundry" in r["message"]
+    assert r["outfits"] == [] and "nothing available to style" in r["message"] and r["diagnosis"]["code"] == "none_available"
+
+
+def test_laundry_and_retired_pieces_never_appear_in_any_tier(acct):
+    add("shirts", "White shirt", "white"); add("pants", "Black trousers", "black", status="laundry"); add("shoes", "Black shoes", "black", status="retired")
+    for o in ask(count=5)["outfits"]:
+        assert not any(i["status"] != "available" for i in o["items"])
 
 
 def test_only_accessories_gets_inspiration(acct):

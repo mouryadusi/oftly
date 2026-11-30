@@ -1,3 +1,11 @@
+# OFTLY: project status (v2.5)
+
+> **3.0 update (2026-11-25):** see `TEST_RESULTS.md` (3.0 pass), `SECURITY.md`, `ISSUES.md` ISS-059 to ISS-065. Still not App Store ready, not security-audited, and not run against a real server.
+
+**2026-11-24 Final mission pass:** added personal colour-pairing learning (with user controls) and a month-view Outfit Diary; manual wear made idempotent. 323 offline tests and 20 browser suites pass in the sandbox. NOT App Store ready, no iOS build, no real recognition model, not run on a real server. Full mapping: FINAL_MISSION_STATUS.md.
+
+**2026-11-19 Smart Outfit Logger (5.2):** photo -> individual garments -> matched/new -> outfit recorded as worn with date and time -> weekly Wear tracker in the Planner. Built and tested in the sandbox (312 offline tests, 18 browser suites passing). Needs an operator-supplied segmentation model to recognise anything (none shipped; ISS-053); verified only with a synthetic segmenter and not on a real server or phone (ISS-056). Docs: OUTFIT_LOGGER.md.
+
 # OFTLY: project status (v2.0.0)
 
 **2026-11-11 Today 'Not Found' fixed:** 20 routes were shadowed by the static mount (ISS-039: not yet confirmed on a running server).

@@ -70,6 +70,18 @@ class MockBackend:
         def j(data, status=200):
             return route.fulfill(status=status, content_type="application/json", body=json.dumps(data, default=str))
         try:
+            if path.startswith("/media/") and self.signed_in:
+                with self._db():
+                    f = config.media_dir() / path.rsplit("/", 1)[-1]
+                    return route.fulfill(status=200, content_type="image/png" if f.suffix == ".png" else "image/jpeg", body=f.read_bytes()) if f.is_file() else route.fulfill(status=404, body="")
+            if path == "/api/extract" and req.method == "POST" and self.signed_in:         # the REAL extractor (extract.py) on the posted photos
+                return self._extract(route, req, j)
+            if path == "/api/diary" and self.signed_in and not (getattr(self, "real_diary", False) or getattr(self, "real_wardrobe", False)):   # Home shelf asks for two months; an empty diary unless a suite uses the real one
+                import datetime as _d; return j({"month": q.get("month", ""), "today": _d.date.today().isoformat(), "days": [], "weekday_of_first": 0})
+            if (path.startswith("/api/log-outfit") or path in ("/api/history/week", "/api/calendar", "/api/history") or (getattr(self, "real_memory", False) and path in ("/api/style-memory", "/api/preferences")) or (getattr(self, "real_diary", False) and (path in ("/api/diary", "/api/outfits") or path.startswith("/api/calendar/") or (path.startswith("/api/outfits/") and path.endswith("/wear"))))) and self.signed_in:
+                return self._real_main(route, req, path, q, body, j)                       # the REAL route functions from main.py (FastAPI stand-in), real DB
+            if getattr(self, "real_wardrobe", False) and self.signed_in and (path.startswith("/api/items") or path in ("/api/categories", "/api/facets", "/api/summary", "/api/outfits", "/api/diary", "/api/style-memory", "/api/preferences", "/api/data") or (path.startswith("/api/outfits/") and path.split("/")[3].isdigit()) or path.startswith("/api/calendar")) and not path.endswith("/styling"):
+                return self._real_main(route, req, path, q, body, j)                       # wardrobe, outfits, diary and memory all use the REAL route functions and database
             if path == "/api/uploads" and req.method == "POST" and self.signed_in:       # runs the REAL image pipeline + recogniser on the posted bytes
                 return self._upload(route, req, j)
             with self._db() as c:
@@ -82,6 +94,116 @@ class MockBackend:
         if status == 204:
             return route.fulfill(status=204)
         return j(data, status)
+
+    def _extract(self, route, req, j):
+        from email import message_from_bytes
+        from app import outfit_extract as extract
+        raw = req.post_data_buffer or b""
+        msg = message_from_bytes(b"Content-Type: " + req.headers["content-type"].encode() + b"\r\n\r\n" + raw)
+        parts = [(part.get_filename(), part.get_payload(decode=True)) for part in msg.walk() if part.get_filename() is not None]
+        st = extract.status()
+        if not st["available"]:
+            return j({"detail": st["reason"]}, 503)
+        photos = []
+        with self._db():
+            for fn, data in parts:
+                photos.append(extract.extract_photo(data, fn))
+        items = [i for p in photos for i in p["items"]]
+        return j({"photos": photos, "saved": sum(i["status"] == "saved" for i in items), "duplicates": sum(i["status"] == "duplicate" for i in items),
+                  "failed": sum(i["status"] == "failed" for i in items)})
+
+    def _real_main(self, route, req, path, q, body, j):
+        """Calls the real main.py route functions (logger, calendar, history) through the FastAPI stand-in. Same honest limit: no HTTP-level validation."""
+        import asyncio
+        sys.path.insert(0, str(ROOT / "tests")); import handler_harness
+        handler_harness.install()
+        from app import main as M, outfit_log
+        HE = sys.modules["fastapi"].HTTPException
+        parts = path.split("/")
+        try:
+            with self._db():
+                if path == "/api/log-outfit" and req.method == "POST":
+                    from email import message_from_bytes
+                    msg = message_from_bytes(b"Content-Type: " + req.headers["content-type"].encode() + b"\r\n\r\n" + (req.post_data_buffer or b""))
+                    data, fn, wd = b"", "", ""
+                    for part in msg.walk():
+                        if part.get_filename() is not None: data, fn = part.get_payload(decode=True) or b"", part.get_filename()
+                        elif part.get_param("name", header="content-disposition") == "worn_date": wd = (part.get_payload(decode=True) or b"").decode()
+                    class Up:
+                        filename = fn
+                        async def read(self, n=-1): return data if n < 0 else data[:n]
+                    import concurrent.futures, contextvars
+                    with concurrent.futures.ThreadPoolExecutor(1) as ex:                  # Playwright's handler thread already has a running loop
+                        return j(ex.submit(contextvars.copy_context().run, asyncio.run, M.log_outfit(Up(), wd)).result())
+                if getattr(self, "real_wardrobe", False):
+                    r = self._real_wardrobe(M, req, path, q, body, parts)
+                    if r is not None:
+                        if r == 204: return route.fulfill(status=204)
+                        return j(r[0], r[1]) if isinstance(r, tuple) else j(r)
+                if path == "/api/history/week":
+                    return j(M.history_week(date.fromisoformat(q["start"]) if q.get("start") else None))
+                if path == "/api/calendar" and req.method == "GET":
+                    return j(M.calendar(date.fromisoformat(q["start"]), date.fromisoformat(q["end"])))
+                if path == "/api/history":
+                    return j(M.history(int(q.get("days", 60))))
+                if path == "/api/diary":
+                    return j(M.diary(q.get("month", "")))
+                if path == "/api/outfits":
+                    return j(M.list_outfits())
+                if path == "/api/calendar" and req.method == "POST":
+                    return j(M.plan(M.CalendarIn(**(body or {}))), 201)
+                if path.startswith("/api/calendar/"):
+                    cid = int(parts[3])
+                    if req.method == "DELETE": M.delete_calendar(cid); return route.fulfill(status=204)
+                    return j(M.update_calendar(cid, body or {}))
+                if path.startswith("/api/outfits/") and path.endswith("/wear"):
+                    return j(M.wear(int(parts[3]), M.WearIn(**(body or {}))), 201)
+                if path == "/api/style-memory":
+                    return j(M.style_memory())
+                if path == "/api/preferences":
+                    return j(M.put_prefs(body or {}) if req.method == "PUT" else M.get_prefs())
+                lid = int(parts[3])
+                if len(parts) == 5 and parts[4] == "photo":
+                    f = outfit_log.photo_path(lid)
+                    return route.fulfill(status=200, content_type="image/jpeg", body=f.read_bytes()) if f else j({"detail": "Photo not found"}, 404)
+                if len(parts) == 6 and parts[4] == "cut":
+                    f = outfit_log.cut_path(lid, int(parts[5]))
+                    return route.fulfill(status=200, content_type="image/png", body=f.read_bytes()) if f else j({"detail": "Not found"}, 404)
+                if len(parts) == 5 and parts[4] == "confirm":
+                    return j(M.confirm_log(lid, M.LogConfirmIn(**(body or {}))))
+                if req.method == "GET": return j(M.get_log(lid))
+                if req.method == "PATCH": return j(M.correct_log(lid, M.LogCorrectIn(**(body or {}))))
+                if req.method == "DELETE": return j(M.delete_log(lid))
+        except HE as e:
+            return j({"detail": e.detail}, e.status_code)
+        raise KeyError(f"{req.method} {path}")
+
+    def _real_wardrobe(self, M, req, path, q, body, parts):
+        """Items, categories, facets and summary through the real route functions. Returns data, (data, status), 204, or None when not handled here."""
+        m = req.method
+        if path == "/api/items" and m == "GET":
+            return M.list_items(q=q.get("q", ""), category=q.get("category", ""), color=q.get("color", ""), brand=q.get("brand", ""), style=q.get("style", ""), occasion=q.get("occasion", ""),
+                                season=q.get("season", ""), favorite=None if q.get("favorite") is None else q["favorite"] == "true", status=q.get("status", ""), sort=q.get("sort", "recent"),
+                                unworn_days=int(q.get("unworn_days", 0)), palette=q.get("palette", ""), min_formality=int(q.get("min_formality", 0)), section=q.get("section", ""),
+                                page=int(q.get("page", 1)), page_size=int(q.get("page_size", 24)))
+        if path == "/api/items" and m == "POST":
+            return M.create_item(M.ItemIn(**(body or {})), req.headers.get("idempotency-key")), 201
+        if path == "/api/categories": return M.categories()
+        if path == "/api/facets": return M.facets()
+        if path == "/api/summary": return M.summary()
+        if path.startswith("/api/items/") and len(parts) == 4:
+            iid = int(parts[3])
+            if m == "GET": return M.read_item(iid)
+            if m == "PATCH": return M.update_item(iid, body or {})
+            if m == "DELETE": M.delete_item(iid); return 204
+        if path.startswith("/api/items/") and len(parts) == 5 and parts[4] == "usage": return M.item_usage(int(parts[3]))
+        if path == "/api/outfits" and m == "POST": return M.create_outfit(M.OutfitIn(**(body or {})), req.headers.get("idempotency-key")), 201
+        if path.startswith("/api/outfits/") and len(parts) == 4:
+            oid = int(parts[3])
+            if m == "GET": return M.read_outfit(oid)
+            if m == "DELETE": M.delete_outfit(oid); return 204
+        if path == "/api/data" and m == "DELETE": return M.delete_all(confirm=True)
+        return None
 
     def _upload(self, route, req, j):
         from email import message_from_bytes
@@ -103,15 +225,28 @@ class MockBackend:
     # ------------------------------------------------------------------ endpoints
     def dispatch(self, c, method, path, q, body):
         p = path.removeprefix("/api")
+        if p == "/extract/status":
+            from app import outfit_extract as extract
+            return extract.status()
         if p == "/auth/config":
             return {"demo_enabled": False, "invite_required": False, "recovery_available": False, "support_contact": self.support_contact, "operator_name": ""}
         if p in ("/auth/logout", "/auth/logout-all") and method == "POST":
             self.signed_in = False
             return {"ok": True}
+        if p == "/auth/register" and method == "POST":
+            if (body or {}).get("age_band") == "under_13":
+                return 403, {"detail": "OFTLY is for people aged 13 and over."}
+            if not (body or {}).get("age_band"):
+                return 422, {"detail": [{"loc": ["body", "age_band"], "msg": "Field required"}]}
+            self.signed_in = True; self.registered = body
+            return 201, {"id": self.uid, "email": body["email"], "display_name": body.get("display_name", ""), "age_band": body["age_band"], "age_needed": False}
+        if p == "/auth/age" and method == "POST":
+            self.age_needed = False; self.age_set = (body or {}).get("age_band")
+            return {"age_band": self.age_set, "age_needed": False}
         if p == "/auth/me":
             if not self.signed_in:
                 return 401, {"detail": "Not signed in"}
-            return {"id": self.uid, "email": "tester@example.com", "display_name": "Tester"}
+            return {"id": self.uid, "email": "tester@example.com", "display_name": "Tester", "age_band": None if getattr(self, "age_needed", False) else "18_plus", "age_needed": bool(getattr(self, "age_needed", False))}
         if not self.signed_in:
             return 401, {"detail": "Not signed in"}
         if p == "/import-url":          # runs the REAL extractor on a scripted page; fetching/images are not simulated here (see test_importer_extract.py)
@@ -152,7 +287,7 @@ class MockBackend:
         if p == "/style-memory" and method == "GET":
             ctx = service.build_ctx(c, None, None, "", 0); items = {i["id"]: i for i in service.load_items(c)}
             pick = lambda sg: [{"id": k, "name": items[k]["name"]} for k, v in sorted(ctx["affinity"].items(), key=lambda kv: -sg * kv[1]) if k in items and sg * v > 0.05][:6]
-            return {"preferences": ctx["prefs"], "liked": pick(1), "avoided": pick(-1), "signals": {r["action"]: r["n"] for r in c.execute("SELECT action, COUNT(*) n FROM feedback GROUP BY action")}}
+            return {"preferences": ctx["prefs"], "liked": pick(1), "avoided": pick(-1), "signals": {r["action"]: r["n"] for r in c.execute("SELECT action, COUNT(*) n FROM feedback GROUP BY action")}, "colour_pairs": [], "colour_learning": True, "colour_min_observations": 3}
         if p == "/style-memory" and method == "DELETE":
             c.execute("DELETE FROM feedback"); return 204, None
         if p.startswith("/collections/") and method == "PATCH":
@@ -248,7 +383,8 @@ class MockBackend:
                                  [x for x in (q.get("avoid") or "").split(",") if x], int(q["seed"]) if q.get("seed") else None)
         if p == "/outfits/generate":
             return service.style_me(c, q.get("occasion"), q.get("season"), q.get("destination", ""), int(q.get("day", 0)),
-                                    int(q.get("count", 3)), int(q["seed"]) if q.get("seed") else None, set(filter(None, q.get("exclude", "").split(";"))))
+                                    int(q.get("count", 3)), int(q["seed"]) if q.get("seed") else None, set(filter(None, q.get("exclude", "").split(";"))),
+                                    int(q["anchor"]) if q.get("anchor") else None)
         if p == "/outfits/alternatives":
             m = OutfitCtx(**body)
             ctx = service.build_ctx(c, m.occasion, m.season, m.destination, m.day)

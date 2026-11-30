@@ -3,6 +3,10 @@
 (function () {
   const S = 'viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
   const ICONS = {
+    jackets: '<path d="M17 6 7 11l2 26 6-1.500V42h18V35.500l6 1.500 2-26-10-5-7 7z"/><path d="M24 13v29M17 6l7 7 7-7"/>',
+    coats: '<path d="M17 5 7 10l2 33h9l1-20h10l1 20h9l2-33-10-5-7 8z"/><path d="M24 13v10M17 5l7 8 7-8"/>',
+    traditional: '<path d="M18 5l6 6 6-6 4 4-2 8 1 26H15l1-26-2-8z"/><path d="M24 11v31M18 20h12"/>',
+    other_clothing: '<path d="M16 8h16l6 12-6 3v19H16V23l-6-3z"/>',
     shirts: '<path d="M17 6 7 11l3 25 5-1.5 1-14V42h16V20.5l1 14 5 1.5 3-25-10-5c-1.5 3-4 5-7 5s-5.5-2-7-5z"/><path d="M24 11v31M24 11l-4-5M24 11l4-5"/><circle cx="24" cy="18" r=".6"/><circle cx="24" cy="25" r=".6"/><circle cx="24" cy="32" r=".6"/>',
     tshirts: '<path d="M16 7 4 13l4.5 8L14 18.5V41h20V18.5l5.5 2.500 4.5-8L32 7c-1 3.500-4 5.5-8 5.5S17 10.500 16 7z"/><path d="M16 7c1 4 4 6 8 6s7-2 8-6" stroke-dasharray="0"/>',
     tops_blouses: '<path d="M16 5l8 11 8-11 5 5-3 9-4 1.5L33 42H15l2-11.5-4-1.5-3-9z"/><path d="M17 31c4 2 10 2 14 0M24 16v6"/>',
@@ -18,14 +22,18 @@
     jewelry: '<path d="M14 13h20l7 9-17 20L7 22z"/><path d="M7 22h34M18 13l6 9 6-9M24 22v20"/>',
     belts: '<rect x="4" y="17" width="40" height="14" rx="2"/><rect x="18" y="13.5" width="12" height="21" rx="2.500"/><path d="M24 24h5M9 24h.1M13 24h.1"/>',
   };
-  const icon = (id, cls = "") => `<svg class="cico ${cls}" ${S}>${ICONS[id] || ICONS.accessories}</svg>`;
-  const CHILD_LABEL = { accessories: "Any accessory", watches: "Watches", sunglasses: "Glasses & sunglasses", jewelry: "Jewelry", belts: "Belts" };
+  const parentOf = id => { const c = (typeof CATS !== "undefined" ? CATS : []).find(x => x.id === id); return c && c.parent ? c.parent : ""; };
+  const icon = (id, cls = "") => `<svg class="cico ${cls}" ${S}>${ICONS[id] || ICONS[parentOf(id)] || ICONS.accessories}</svg>`;
+  const CHILD_LABEL = { shoes: "Any footwear", accessories: "Any accessory", watches: "Watches", sunglasses: "Glasses & sunglasses", jewelry: "Jewelry", belts: "Belts" };
   const E = s => (window.esc ? window.esc(s) : String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
   const tops = () => CATS.filter(c => !c.parent);
-  const kids = () => CATS.filter(c => c.parent === "accessories");
+  const kids = (p = "accessories") => CATS.filter(c => c.parent === p);
   const topOf = id => { const c = CATS.find(x => x.id === id); return c ? (c.parent || c.id) : id; };
   const hidden = () => (typeof PREFS !== "undefined" && PREFS && PREFS.hidden_categories) || [];
-  const shown = keep => tops().filter(c => !hidden().includes(c.id) || c.id === topOf(keep));
+  /* Clothes first, then shoes, then accessories; a category the person made keeps its place at the end. */
+  const ORDER = ["shirts", "tshirts", "tops_blouses", "jackets", "coats", "dresses", "pants", "jeans_shorts", "skirts", "traditional", "other_clothing", "shoes", "bags", "accessories"];
+  const rank = id => { const i = ORDER.indexOf(id); return i < 0 ? ORDER.length : i; };
+  const shown = keep => tops().filter(c => !hidden().includes(c.id) || c.id === topOf(keep)).map((c, n) => [c, n]).sort((a, b) => rank(a[0].id) - rank(b[0].id) || a[1] - b[1]).map(x => x[0]);
   const reduce = () => document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- the swipe picker ---------- */
@@ -41,7 +49,7 @@
   function mountPicker(root, onChange) {
     const input = root.querySelector("[data-cp-input]"), track = root.querySelector("[data-cp-track]"), sub = root.querySelector("[data-cp-sub]"), hint = root.querySelector("[data-cp-hint]");
     const nativeSet = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-    let value = input.value, user = false, timer = 0, programmatic = false;
+    let value = input.value, user = false, timer = 0, progTimer = 0, programmatic = false;
     const render = () => {
       track.innerHTML = shown(value).map(c => `<button type="button" role="radio" class="cp-card" data-id="${c.id}" aria-checked="false" tabindex="-1">${icon(c.id)}<span>${E(c.label)}</span></button>`).join("");
       sync(false);
@@ -50,11 +58,11 @@
     const sync = center => {
       const t = topOf(value);
       cards().forEach((b, i) => { const on = b.dataset.id === t; b.setAttribute("aria-checked", on); b.classList.toggle("on", on); b.tabIndex = on || (!t && i === 0) ? 0 : -1; });
-      const acc = t === "accessories";
+      const acc = t === "accessories" || t === "shoes";
       sub.hidden = !acc;
-      if (acc) sub.innerHTML = ["accessories", ...kids().map(k => k.id)].map(id => `<button type="button" role="radio" class="chip cp-chip ${value === id ? "on" : ""}" aria-checked="${value === id}" data-sub="${id}">${icon(id, "sm")}${E(CHILD_LABEL[id] || id)}</button>`).join("");
+      if (acc) sub.innerHTML = [t, ...kids(t).map(k => k.id)].map(id => `<button type="button" role="radio" class="chip cp-chip ${value === id ? "on" : ""}" aria-checked="${value === id}" data-sub="${id}">${icon(id, "sm")}${E(CHILD_LABEL[id] || id)}</button>`).join("");
       hint.textContent = value ? `Chosen: ${(CATS.find(c => c.id === value) || {}).label || value}.` : "Swipe, tap or use the arrow keys to choose.";
-      if (center) { const el = cards().find(b => b.dataset.id === t); if (el) { programmatic = true; track.scrollTo({ left: el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2, behavior: reduce() ? "auto" : "smooth" }); setTimeout(() => programmatic = false, 450); } }
+      if (center) { const el = cards().find(b => b.dataset.id === t); if (el) { programmatic = true; user = false; clearTimeout(timer); clearTimeout(progTimer); track.scrollTo({ left: el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2, behavior: reduce() ? "auto" : "smooth" }); progTimer = setTimeout(() => programmatic = false, 450); } }
     };
     const set = (id, { center = true, fire = true } = {}) => { value = id || ""; nativeSet.call(input, value); input.dataset.v = value; sync(center); if (fire) { input.dispatchEvent(new Event("change", { bubbles: true })); onChange && onChange(value); } };
     /* the importer and recogniser assign form.elements.category.value: keep the picker in step with it */

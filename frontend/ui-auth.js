@@ -4,7 +4,7 @@ let SESSION = null, CFG = { demo_enabled: false, invite_required: false, recover
 const PUBLIC_PAGES = ["login", "register", "forgot", "reset", "help", "privacy", "terms", "community", "app"];
 const csrfToken = () => (document.cookie.match(/(?:^|; )oftly_csrf=([^;]+)/) || [])[1] || "";
 
-const authShell = (title, lead, inner) => `<section class="auth"><span class="eyebrow">OFTLY · Your Wardrobe. Reimagined.</span><h1 class="display">${title}</h1>${lead ? `<p class="hero-sub">${lead}</p>` : ""}${inner}
+const authShell = (title, lead, inner) => `<section class="auth"><h1 class="display">${title}</h1>${lead ? `<p class="hero-sub">${lead}</p>` : ""}${inner}
   <p class="auth-a11y"><button class="link" type="button" data-a11y-open>Accessibility options</button></p></section>`;
 const pwField = (id, label, ac, hint = "") => `<label>${label}<span class="pw"><input id="${id}" name="${id}" type="password" autocomplete="${ac}" required maxlength="256" ${hint ? `aria-describedby="${id}-h"` : ""}>
   <button type="button" class="btn sm ghost" data-show="${id}" aria-pressed="false">Show</button></span>${hint ? `<small id="${id}-h">${hint}</small>` : ""}</label>`;
@@ -21,7 +21,7 @@ function wireAuth(form, fn) {
 }
 async function enterApp() {
   CATS = await api("/categories"); PREFS = await api("/preferences"); GEN = { list: [], seen: [], occ: "", dest: "", day: 0, msg: "", weather: null };
-  document.body.dataset.auth = "in"; const t = PREFS.walkthrough_done ? "#/" : "#/start";
+  document.body.dataset.auth = "in"; const t = SESSION && SESSION.age_needed ? "#/age" : PREFS.walkthrough_done ? "#/" : "#/start";
   if (location.hash === t || (t === "#/" && !location.hash)) route(); else location.hash = t;
 }
 
@@ -38,13 +38,19 @@ async function pageRegister() {
     <label>Email<input name="email" type="email" autocomplete="username" inputmode="email" required maxlength="254"></label>
     ${pwField("password", "Password", "new-password", "At least 12 characters. A few random words make a strong, memorable password.")}
     ${OFTLY_CATS.genderField()}
+    <fieldset class="age-set"><legend>How old are you?</legend><p class="muted">OFTLY is for people aged 13 and over. We keep only this choice, never your date of birth.</p>
+      <label class="chip"><input type="radio" name="age_band" value="13_17" required> <span>13 to 17</span></label>
+      <label class="chip"><input type="radio" name="age_band" value="18_plus"> <span>18 or over</span></label>
+      <label class="chip"><input type="radio" name="age_band" value="under_13"> <span>Under 13</span></label></fieldset>
     ${CFG.invite_required ? `<label>Invite code <small>(private beta)</small><input name="invite" autocomplete="off" required maxlength="100"></label>` : ""}
     <label class="chip consent"><input type="checkbox" name="agree" required> <span>I’ve read the <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a> and <a href="#/terms" target="_blank" rel="noopener">Terms</a>.</span></label>
     <p id="auth-err" class="err" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Create account</button></form>
     <p class="auth-links"><span>Already have an account? <a href="#/login">Sign in</a></span></p>`);
   wireAuth($("#rf"), async v => {
+    if (!v.age_band) throw new Error("Please choose your age group.");
+    if (v.age_band === "under_13") throw new Error("OFTLY is for people aged 13 and over.");
     if (!v.agree) throw new Error("Please confirm you’ve read the Privacy policy and Terms.");
-    SESSION = await api("/auth/register", { method: "POST", body: { email: v.email, password: v.password, display_name: v.display_name || "", invite: v.invite || "" } });
+    SESSION = await api("/auth/register", { method: "POST", body: { email: v.email, password: v.password, display_name: v.display_name || "", invite: v.invite || "", age_band: v.age_band } });
     if (v.gender) { try { await OFTLY_CATS.applyGender(v.gender); } catch (e) { /* optional: the account is created either way */ } }
     await enterApp();
   });
@@ -83,7 +89,7 @@ async function pageStart(_, qs) {
   const finish = async dest => { if (!replay) { PREFS = await api("/preferences", { method: "PUT", body: { walkthrough_done: true, onboarded: true } }); } location.hash = dest || (replay ? "#/settings" : "#/"); };
   const draw = () => {
     const s = WALK[n], last = n === WALK.length - 1;
-    main.innerHTML = `<section class="start" aria-labelledby="st-h"><div class="start-art">${ILLU[s.id]}</div><span class="eyebrow">${s.k}</span><h1 class="display" id="st-h" tabindex="-1">${s.t}</h1><p class="hero-sub">${s.p}</p>
+    main.innerHTML = `<section class="start" aria-labelledby="st-h"><div class="start-art">${ILLU[s.id]}</div><h1 class="display" id="st-h" tabindex="-1">${s.t}</h1><p class="hero-sub">${s.p}</p>
       <ol class="dots" aria-label="Progress">${WALK.map((w, i) => `<li ${i === n ? 'aria-current="step"' : ""} class="${i <= n ? "on" : ""}"><span class="sr">${w.k}</span></li>`).join("")}</ol>
       <div class="row start-actions">${n ? `<button class="btn" id="back">Back</button>` : ""}
         ${s.id === "a11y" ? `<button class="btn primary" id="seta11y">Set up accessibility</button><button class="btn" id="next">Skip this step</button>` : last ? `<button class="btn primary" id="done-add">Add my first item</button><button class="btn" id="done">Finish</button>` : `<button class="btn primary" id="next">Next</button>`}
@@ -125,3 +131,19 @@ function wireAccount() {
     "This permanently deletes your wardrobe, outfits, photos and preferences. It can’t be undone.");
 }
 const AUTH_PAGES = { login: pageLogin, register: pageRegister, forgot: pageForgot, reset: pageReset, start: pageStart, welcome: pageStart };
+
+/* One-time age confirmation for accounts created before the age option existed. */
+async function pageAge() {
+  main.innerHTML = authShell("One quick <em>question.</em>", "OFTLY is for people aged 13 and over.", `<form class="auth-form" id="af" novalidate>
+    <fieldset class="age-set"><legend>How old are you?</legend><p class="muted">We keep only this choice, never your date of birth.</p>
+      <label class="chip"><input type="radio" name="age_band" value="13_17" required> <span>13 to 17</span></label>
+      <label class="chip"><input type="radio" name="age_band" value="18_plus"> <span>18 or over</span></label>
+      <label class="chip"><input type="radio" name="age_band" value="under_13"> <span>Under 13</span></label></fieldset>
+    <p id="auth-err" class="err" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Continue</button></form>`);
+  wireAuth($("#af"), async v => {
+    if (!v.age_band) throw new Error("Please choose your age group.");
+    await api("/auth/age", { method: "POST", body: { age_band: v.age_band } });
+    SESSION.age_needed = false; SESSION.age_band = v.age_band; await enterApp();
+  });
+}
+window.pageAge = pageAge;

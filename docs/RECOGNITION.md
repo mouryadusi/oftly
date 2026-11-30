@@ -26,3 +26,7 @@ Behaviour: the photo is oriented upright, centre-cropped, normalised and classif
 Tested (`tests/test_recognise.py`, `tests/frontend/cats_ui.py`): preprocessing incl. EXIF, ONNX inference, softmax, label mapping, thresholding, failure handling, HEIC message, browser downscale and orientation, the suggestion/undo UI. These use a **synthetic colour-based ONNX model** (`tests/onnx_synth.py`) that proves the plumbing only.
 
 **Not tested and not claimed:** accuracy on real clothing photos (folded, crushed, on a bed or flat surface, hanging, rotated, several items, mixed lighting). That needs a real model and a labelled evaluation set, neither of which exists here. Evaluate any model you plug in on your own photos before enabling it for people.
+
+
+## Zero-shot mode (added after 5.1)
+See `docs/RECOGNITION_MODEL_EVALUATION.md`. `labels.json` may set `"mode": "zero_shot"`, `"text_embeddings"`, `"logit_scale"`, `"min_margin"`, `"resize": "squash"` and `"attributes"`. Valid category ids now include jackets, coats, traditional, other_clothing and the shoe sub-types. Verified only with a synthetic encoder.

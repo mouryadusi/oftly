@@ -32,7 +32,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from starlette.responses import JSONResponse
 
-from . import config, db
+from . import config, db, netinfo, seclog
 
 log = logging.getLogger("oftly.auth")
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -49,7 +49,7 @@ passw0rd12345 1234567890123 abcdefghijkl qwertyuiopas oftly1234567 wardrobe1234 
 # ---------------------------------------------------------------- accounts store
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw_hash TEXT NOT NULL, display_name TEXT DEFAULT '',
-  created_at REAL NOT NULL, failed_count INTEGER DEFAULT 0, locked_until REAL DEFAULT 0, last_login REAL);
+  created_at REAL NOT NULL, failed_count INTEGER DEFAULT 0, locked_until REAL DEFAULT 0, last_login REAL, age_band TEXT);
 CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created_at REAL NOT NULL, last_seen REAL NOT NULL, expires_at REAL NOT NULL, ua TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS idx_sess_user ON sessions(user_id);
@@ -68,6 +68,8 @@ def acct():
     if str(path) not in _init_done:
         c.execute("PRAGMA journal_mode=WAL")
         c.executescript(SCHEMA)
+        if "age_band" not in {r[1] for r in c.execute("PRAGMA table_info(users)")}:          # accounts created before 3.0
+            c.execute("ALTER TABLE users ADD COLUMN age_band TEXT")
         _init_done.add(str(path))
     try:
         yield c
@@ -83,10 +85,25 @@ def _h(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+AUDIT_KEEP_DAYS_DEFAULT = 90
+_last_purge = [0.0]
+
+
 def audit(event: str, user_id=None, ip=""):
+    """Security event log. The address is stored only as a keyed hash (netinfo.ip_tag) and rows expire (OFTLY_AUDIT_RETENTION_DAYS, default 90)."""
     try:
+        now = time.time()
+        tag = netinfo.ip_tag(ip)
         with acct() as c:
-            c.execute("INSERT INTO audit(ts,user_id,event,ip) VALUES(?,?,?,?)", (time.time(), user_id, event, (ip or "")[:45]))
+            c.execute("INSERT INTO audit(ts,user_id,event,ip) VALUES(?,?,?,?)", (now, user_id, event, tag))
+            if now - _last_purge[0] > 3600:
+                _last_purge[0] = now
+                days = int(config.env("AUDIT_RETENTION_DAYS", AUDIT_KEEP_DAYS_DEFAULT))
+                c.execute("DELETE FROM audit WHERE ts < ?", (now - days * 86400,))
+            if event == "register_bad_invite" and tag:
+                n = c.execute("SELECT COUNT(*) FROM audit WHERE event='register_bad_invite' AND ip=? AND ts>?", (tag, now - 3600)).fetchone()[0]
+                if n >= 5:
+                    seclog.alert("invite_guessing", key=tag, attempts_last_hour=n)
     except Exception:       # auditing must never break a request
         log.exception("audit write failed")
 
@@ -123,7 +140,7 @@ def throttle(key: str, limit: int, window: float):
 
 
 def client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    return netinfo.client_ip(request.client.host if request.client else "unknown", request.headers.get("x-forwarded-for", ""))
 
 
 # ---------------------------------------------------------------- passwords, email
@@ -224,7 +241,7 @@ def resolve_session(token: str):
             return None
         if now - s["last_seen"] > TOUCH_EVERY:
             c.execute("UPDATE sessions SET last_seen=? WHERE token_hash=?", (now, s["token_hash"]))
-        return c.execute("SELECT id,email,display_name FROM users WHERE id=?", (s["user_id"],)).fetchone()
+        return c.execute("SELECT id,email,display_name,age_band FROM users WHERE id=?", (s["user_id"],)).fetchone()
 
 
 def revoke(user_id: str, keep_token: str = None):
@@ -258,7 +275,7 @@ class AuthGuard:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         path, method = scope["path"], scope["method"]
-        protected = (path.startswith("/api/") and path not in ("/api/health", "/api/config", "/api/engine") and not path.startswith("/api/auth/")) or path.startswith("/media/")
+        protected = (path.startswith("/api/") and path not in ("/api/health", "/api/ready", "/api/config", "/api/engine") and not path.startswith("/api/auth/")) or path.startswith("/media/")
         if not (path.startswith("/api/") or path.startswith("/media/")):
             return await self.app(scope, receive, send)           # static frontend files are public (they contain no user data)
         h = {k.decode().lower(): v.decode("latin-1") for k, v in scope["headers"]}
@@ -290,6 +307,11 @@ class Creds(BaseModel):
 class Register(Creds):
     display_name: str = Field("", max_length=60)
     invite: str = Field("", max_length=100)
+    age_band: str = Field(pattern="^(under_13|13_17|18_plus)$")        # a band, never a birth date
+
+
+class AgeIn(BaseModel):
+    age_band: str = Field(pattern="^(under_13|13_17|18_plus)$")
 
 
 class Forgot(BaseModel):
@@ -318,7 +340,8 @@ def need_user(request: Request) -> dict:
 
 
 def public_user(u) -> dict:
-    return {"id": u["id"], "email": u["email"], "display_name": u["display_name"] or ""}
+    band = u["age_band"] if "age_band" in u.keys() else None
+    return {"id": u["id"], "email": u["email"], "display_name": u["display_name"] or "", "age_band": band, "age_needed": band is None}
 
 
 def invite_ok(code: str) -> bool:
@@ -334,6 +357,9 @@ def register(body: Register, request: Request, response: Response):
     if not invite_ok(body.invite):
         audit("register_bad_invite", None, ip)
         raise HTTPException(403, "A valid invite code is required during the private beta.")
+    if body.age_band == "under_13":            # nothing about this person is stored
+        audit("register_under_age", None, ip)
+        raise HTTPException(403, "OFTLY is for people aged 13 and over.")
     email = norm_email(body.email)
     problem = password_problem(body.password, email)
     if problem:
@@ -341,7 +367,7 @@ def register(body: Register, request: Request, response: Response):
     uid, name = uuid.uuid4().hex, body.display_name.strip()
     try:
         with acct() as c:
-            c.execute("INSERT INTO users(id,email,pw_hash,display_name,created_at) VALUES(?,?,?,?,?)", (uid, email, _ph.hash(body.password), name, time.time()))
+            c.execute("INSERT INTO users(id,email,pw_hash,display_name,created_at,age_band) VALUES(?,?,?,?,?,?)", (uid, email, _ph.hash(body.password), name, time.time(), body.age_band))
     except sqlite3.IntegrityError:
         raise HTTPException(409, "An account with that email already exists. Try signing in.")
     tok = config.set_user(uid)
@@ -355,7 +381,7 @@ def register(body: Register, request: Request, response: Response):
     token = create_session(uid, request.headers.get("user-agent", ""))
     set_cookies(response, request, token)
     audit("register", uid, ip)
-    return {"id": uid, "email": email, "display_name": name}
+    return {"id": uid, "email": email, "display_name": name, "age_band": body.age_band, "age_needed": False}
 
 
 @router.post("/login")
@@ -377,6 +403,8 @@ def login(body: Creds, request: Request, response: Response):
             fails = u["failed_count"] + 1
             with acct() as c:
                 c.execute("UPDATE users SET failed_count=?, locked_until=? WHERE id=?", (fails, now + 900 if fails >= 8 else u["locked_until"], u["id"]))
+            if fails == 8:
+                seclog.alert("account_locked", key=u["id"], user_id=u["id"])
         audit("login_failed", u["id"] if u else None, ip)
         if locked:
             raise HTTPException(429, "Too many failed attempts. Try again in a few minutes, or reset your password.", headers={"Retry-After": "900"})
@@ -388,12 +416,26 @@ def login(body: Creds, request: Request, response: Response):
     token = create_session(u["id"], request.headers.get("user-agent", ""))
     set_cookies(response, request, token)
     audit("login", u["id"], ip)
-    return {"id": u["id"], "email": u["email"], "display_name": u["display_name"] or ""}
+    return public_user(u)
 
 
 @router.get("/me")
 def me(request: Request):
     return public_user(need_user(request))
+
+
+@router.post("/age")
+def set_age(body: AgeIn, request: Request):
+    """One-time age confirmation for accounts created before the age option existed. A confirmed band cannot be changed here."""
+    u = need_user(request)
+    if body.age_band == "under_13":
+        raise HTTPException(403, "OFTLY is for people aged 13 and over. Delete your account in Settings if this applies to you.")
+    with acct() as c:
+        cur = c.execute("UPDATE users SET age_band=? WHERE id=? AND age_band IS NULL", (body.age_band, u["id"]))
+        if cur.rowcount == 0:
+            raise HTTPException(409, "Your age band is already set.")
+    audit("age_confirmed", u["id"], client_ip(request))
+    return {"age_band": body.age_band, "age_needed": False}
 
 
 @router.post("/logout", status_code=204)
@@ -487,9 +529,9 @@ def delete_account(body: PwOnly, request: Request, response: Response):
         raise HTTPException(403, "Password is incorrect.")
     with acct() as c:
         c.execute("DELETE FROM users WHERE id=?", (u["id"],))          # cascades to sessions and reset tokens
-    shutil.rmtree(config.data_dir() / "users" / u["id"], ignore_errors=True)    # wardrobe, outfits, preferences and every photo
+    clean = config.purge_user_dir(u["id"])                              # wardrobe, outfits, preferences and every photo; verified
     clear_cookies(response)
-    audit("account_deleted", None, client_ip(request))                  # the id is deliberately not kept
+    audit("account_deleted" if clean else "account_deleted_residue", None, client_ip(request))   # the id is deliberately not kept
 
 
 @router.get("/config")

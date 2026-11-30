@@ -1,0 +1,319 @@
+"""Outfit Extractor: outfit photo -> one transparent RGBA PNG per visible garment/accessory -> saved to the user's Closet.
+
+HOW IT WORKS (and what it is not):
+* A human-parsing / clothing SEGMENTATION model that THE OPERATOR SUPPLIES labels every pixel of the photo (garments, shoes, bags, glasses ...).
+  OFTLY ships no such model (none could be licensed or bundled here). With none configured, `status()` says so and nothing is extracted.
+* Each wanted label group becomes one mask. Face, skin, hair, limbs and background labels are simply not in the `groups` map, so they are never extracted.
+* The product image is the segmentation CUT-OUT of the real photographed pixels on a transparent background (alpha channel). It is NOT a re-rendered
+  studio image: no image-generation model is available, so nothing is invented, and hidden parts are not reconstructed (they are noted as uncertain).
+* Everything saved (PNG file, DB row, private original) is verified after it is written; an item is only reported `saved` once it was read back.
+
+Config (env): OFTLY_SEGMENTER_MODEL = ONNX file, input [1,3,S,S], output logits [1,C,h,w];
+              OFTLY_SEGMENTER_LABELS = JSON, see docs/EXTRACTOR.md."""
+import hashlib
+import io
+import json
+import os
+import threading
+import time
+import uuid
+from pathlib import Path
+
+from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
+
+from . import config, db, images, service
+from .models import ItemIn
+
+MAX_PHOTO_BYTES = 8 * 1024 * 1024
+WORK_SIDE = 1280                      # photos are processed at most this large
+MIN_SIDE = 48                         # a cut-out smaller than this is reported as failed, not saved
+GROUP_LABELS = {"top": "TOPS", "pants": "PANTS", "shoes": "SHOES", "accessories": "ACCESSORIES", "other": "OTHER CLOTHING"}
+CAT_GROUP = {"shirts": "top", "tshirts": "top", "tops_blouses": "top", "pants": "pants", "jeans_shorts": "pants", "shoes": "shoes",
+             "bags": "accessories", "accessories": "accessories", "watches": "accessories", "sunglasses": "accessories", "jewelry": "accessories", "belts": "accessories"}
+_lock = threading.Lock()
+_cache = {"key": None, "sess": None, "cfg": None, "err": ""}
+
+
+def group_of(category):
+    return CAT_GROUP.get(category, "other")          # dresses, skirts, custom categories: shown, never dropped
+
+
+def _load():
+    model, labels = os.environ.get("OFTLY_SEGMENTER_MODEL", ""), os.environ.get("OFTLY_SEGMENTER_LABELS", "")
+    key = (model, labels)
+    with _lock:
+        if _cache["key"] == key:
+            return _cache["sess"], _cache["cfg"], _cache["err"]
+        sess = cfg = None; err = ""
+        if not model or not labels:
+            err = "No outfit-segmentation model is configured on this server, so outfits cannot be extracted yet."
+        elif not Path(model).is_file() or not Path(labels).is_file():
+            err = "The configured segmentation model or labels file was not found."
+        else:
+            try:
+                import onnxruntime as ort
+                cfg = json.loads(Path(labels).read_text(encoding="utf-8"))
+                groups = cfg.get("groups") or {}
+                if not cfg.get("labels") or not groups or any(g not in cfg["labels"] for g in groups) or any(not v.get("key") or not v.get("category") or not v.get("name") for v in groups.values()):
+                    raise LookupError("The segmentation labels file is invalid (needs labels and groups with key, category and name).")
+                sess = ort.InferenceSession(model, providers=["CPUExecutionProvider"])
+            except ImportError:
+                err = "onnxruntime is not installed."
+            except LookupError as e:
+                sess = cfg = None; err = str(e)
+            except Exception as e:
+                sess = cfg = None; err = f"The segmentation model could not be loaded: {type(e).__name__}"
+        _cache.update(key=key, sess=sess, cfg=cfg, err=err)
+        return sess, cfg, err
+
+
+def reset_cache():
+    with _lock:
+        _cache.update(key=None, sess=None, cfg=None, err="")
+
+
+def status():
+    sess, cfg, err = _load()
+    return {"available": sess is not None, "reason": "" if sess else err}
+
+
+# ------------------------------------------------------------------ image helpers
+def dhash(img: Image.Image) -> str:
+    g = img.convert("L").resize((9, 8), Image.LANCZOS)
+    px = list(g.getdata())
+    bits = 0
+    for r in range(8):
+        for c in range(8):
+            bits = (bits << 1) | (1 if px[r * 9 + c] > px[r * 9 + c + 1] else 0)
+    return f"{bits:016x}"
+
+
+def hamming(a: str, b: str) -> int:
+    return bin(int(a, 16) ^ int(b, 16)).count("1") if a and b else 64
+
+
+def validate_rgba(img: Image.Image):
+    """Genuine transparency: RGBA, some fully transparent pixels AND some opaque ones, and a sane size. Returns an error string or ''."""
+    if img.mode != "RGBA":
+        return "not an RGBA image"
+    if min(img.size) < MIN_SIDE:
+        return f"too small ({img.size[0]}x{img.size[1]})"
+    lo, hi = img.getchannel("A").getextrema()
+    if lo != 0:
+        return "no transparent pixels (the background was not removed)"
+    if hi < 250:
+        return "no opaque pixels"
+    return ""
+
+
+def palette_of(img: Image.Image):
+    """Primary + secondary colour names and the primary's share of the opaque pixels (opaque pixels only: the background never counts)."""
+    small = img.copy(); small.thumbnail((96, 96))
+    px = [p[:3] for p in small.getdata() if p[3] > 200]
+    if not px:
+        return "", [], 0.0
+    strip = Image.new("RGB", (len(px), 1)); strip.putdata(px)
+    q = strip.quantize(colors=5, method=Image.Quantize.MEDIANCUT)
+    pal = q.getpalette(); share = {}
+    for n, idx in q.getcolors():
+        name = images.nearest_name(tuple(pal[idx * 3: idx * 3 + 3])); share[name] = share.get(name, 0) + n
+    order = sorted(share, key=lambda k: -share[k]); tot = sum(share.values())
+    return order[0], [k for k in order[1:] if share[k] / tot >= 0.2], share[order[0]] / tot
+
+
+# ------------------------------------------------------------------ segmentation
+def _segment(img: Image.Image, sess, cfg):
+    import numpy as np
+    size = int(cfg.get("size", 512))
+    mean, std = np.array(cfg.get("mean", [0, 0, 0]), dtype=np.float32), np.array(cfg.get("std", [1, 1, 1]), dtype=np.float32)
+    a = (np.asarray(img.resize((size, size), Image.BILINEAR), dtype=np.float32) / 255.0 - mean) / std
+    out = np.asarray(sess.run(None, {sess.get_inputs()[0].name: a.transpose(2, 0, 1)[None].astype(np.float32)})[0], dtype=np.float32)
+    out = out.reshape(out.shape[-3:])                                  # (C,h,w)
+    if out.shape[0] != len(cfg["labels"]):
+        raise ValueError(f"model has {out.shape[0]} classes but the labels file lists {len(cfg['labels'])}")
+    e = np.exp(out - out.max(0, keepdims=True)); prob = e / e.sum(0, keepdims=True)
+    return prob.argmax(0), prob.max(0)
+
+
+def analyse(data: bytes):
+    """-> (candidates, stages, error). candidates: [{key,name,category,confidence,rgba,uncertain,rejected}]. Never returns the photo as a product."""
+    import numpy as np
+    sess, cfg, err = _load()
+    stages = []
+    def stage(name, t0, ok=True, note=""):
+        stages.append({"stage": name, "ok": ok, "ms": round((time.time() - t0) * 1000), "note": note})
+    if not sess:
+        return [], stages, err
+    t0 = time.time()
+    img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB"); img.thumbnail((WORK_SIDE, WORK_SIDE))
+    stage("Analysing outfit", t0, note=f"{img.size[0]}x{img.size[1]} px")
+    t0 = time.time()
+    try:
+        lab, conf = _segment(img, sess, cfg)
+    except Exception as e:
+        stage("Identifying clothing items", t0, False, f"{type(e).__name__}: {e}"[:160])
+        return [], stages, "The segmentation model failed on this photo."
+    labels, groups = cfg["labels"], cfg["groups"]
+    by_key = {}
+    for lname, g in groups.items():
+        by_key.setdefault(g["key"], {"g": g, "idx": []})["idx"].append(labels.index(lname))
+    found = []
+    minf = float(cfg.get("min_area_frac", 0.004))
+    for key, v in by_key.items():
+        m = np.isin(lab, v["idx"])
+        frac = float(m.mean())
+        if frac <= 0:
+            continue
+        cand = {"key": key, "name": v["g"]["name"], "category": v["g"]["category"], "frac": frac, "uncertain": [], "rejected": ""}
+        cand["confidence"] = round(float(conf[m].mean()), 3)
+        if frac < minf:
+            if frac >= minf / 4:
+                cand["rejected"] = "Seen in the photo but too small to extract cleanly."
+                found.append((cand, None))
+            continue
+        found.append((cand, m))
+    stage("Identifying clothing items", t0, note=f"{len(found)} found")
+    t0 = time.time(); out = []
+    for cand, m in found:
+        if m is None:
+            out.append(cand); continue
+        mask = Image.fromarray((m * 255).astype("uint8")).resize(img.size, Image.BILINEAR).point(lambda p: 255 if p > 127 else 0).filter(ImageFilter.MedianFilter(5))
+        box = mask.getbbox()
+        if not box:
+            cand["rejected"] = "The item's outline was empty after cleaning."; out.append(cand); continue
+        W, H = img.size
+        if box[0] <= 1 or box[1] <= 1 or box[2] >= W - 1 or box[3] >= H - 1:
+            cand["uncertain"].append("Cut by the photo's edge: only the visible part is shown.")
+        fill = sum(1 for p in mask.crop(box).resize((64, 64)).getdata() if p) / 4096
+        if fill < 0.3:
+            cand["uncertain"].append("Thin or partly covered: only the visible part is shown.")
+        alpha = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.0))   # shave 1px of background fringe, soften the edge
+        pad = max(4, round(0.04 * max(box[2] - box[0], box[3] - box[1])))
+        box = (max(0, box[0] - pad), max(0, box[1] - pad), min(W, box[2] + pad), min(H, box[3] + pad))
+        rgba = img.crop(box).convert("RGBA"); rgba.putalpha(alpha.crop(box))
+        rgba.thumbnail((800, 800))
+        side = max(rgba.size); canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        canvas.paste(rgba, ((side - rgba.size[0]) // 2, (side - rgba.size[1]) // 2))
+        cand["rgba"] = canvas; out.append(cand)
+    stage("Extracting individual products", t0, note=f"{sum(1 for c in out if 'rgba' in c)} cut out")
+    return out, stages, ""
+
+
+# ------------------------------------------------------------------ persistence
+def _read_back(item_id, png_name):
+    """Independent connection + the file on disk: the only proof of 'saved'."""
+    with db.conn() as c:
+        row = c.execute("SELECT id,image,category FROM items WHERE id=?", (item_id,)).fetchone()
+    if not row or row["image"] != png_name:
+        return "The database did not confirm the item."
+    f = config.media_dir() / png_name
+    try:
+        with Image.open(f) as im:
+            im.load(); return validate_rgba(im.copy())
+    except Exception:
+        return "The saved image could not be read back."
+
+
+def drop_source_if_unused(c, name):
+    if name and not c.execute("SELECT 1 FROM items WHERE source_image=?", (name,)).fetchone():
+        (config.private_dir() / name).unlink(missing_ok=True)
+
+
+def _existing_photo(photo_sha, photo_dh):
+    with db.conn() as c:
+        rows = c.execute("SELECT DISTINCT source_sha, source_dhash FROM items WHERE source_sha!=''").fetchall()
+        for r in rows:
+            if r["source_sha"] == photo_sha or hamming(r["source_dhash"], photo_dh) <= 3:
+                return [service.row_to_item(x) for x in c.execute(service.ITEM_SELECT + " WHERE i.source_sha=?", (r["source_sha"],))]
+    return []
+
+
+def _view(it, status, reason="", conf=None, notes=()):
+    cat = it.get("category", "")
+    return {"status": status, "id": it.get("id"), "name": it.get("name", ""), "category": cat, "group": group_of(cat), "group_label": GROUP_LABELS[group_of(cat)],
+            "image_url": it.get("image_url"), "confidence": conf if conf is not None else it.get("extraction_confidence"), "uncertain": list(notes), "reason": reason}
+
+
+def extract_photo(data: bytes, filename=""):
+    """Process ONE photo. Returns {filename, status: saved|partial|duplicate|failed|nothing, message, stages, items:[...]}."""
+    res = {"filename": filename, "status": "failed", "message": "", "stages": [], "items": []}
+    try:
+        probe = Image.open(io.BytesIO(data))
+        fmt = probe.format; probe.verify()
+        if fmt not in ("JPEG", "PNG"):
+            res["message"] = "Only JPG, JPEG or PNG photos are supported."; return res
+        ph = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+        if min(ph.size) < 128:
+            res["message"] = "This photo is too small to analyse (shorter side under 128 px)."; return res
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError, ValueError):
+        res["message"] = "That file is not a valid image."; return res
+    if data[4:12] in (b"ftypheic", b"ftypheix", b"ftypmif1"):
+        res["message"] = "HEIC photos are not supported; export as JPEG."; return res
+    sha = hashlib.sha256(data).hexdigest(); ph.thumbnail((256, 256)); pdh = dhash(ph)
+    dup = _existing_photo(sha, pdh)
+    if dup:
+        res.update(status="duplicate", message=f"This photo was already extracted ({len(dup)} item{'s' if len(dup) != 1 else ''} are in your closet). Nothing was added twice.",
+                   items=[_view(i, "duplicate", "Already in your closet") for i in dup])
+        return res
+    cands, stages, err = analyse(data)
+    res["stages"] = stages
+    if err:
+        res["message"] = err; return res
+    if not cands:
+        res.update(status="nothing", message="No clothing items were recognised in this photo."); return res
+    t0 = time.time(); photo_name = ""
+    with db.conn() as c:
+        known = [(r["category"], r["cut_dhash"]) for r in c.execute("SELECT category,cut_dhash FROM items WHERE cut_dhash!=''")]
+        cats = {r["id"] for r in c.execute("SELECT id FROM categories")}
+    saved = 0
+    for cd in cands:
+        if cd.get("rejected"):
+            res["items"].append(_view({"name": cd["name"], "category": cd["category"]}, "failed", cd["rejected"], cd["confidence"])); continue
+        rgba = cd["rgba"]; bad = validate_rgba(rgba)
+        if bad:
+            res["items"].append(_view({"name": cd["name"], "category": cd["category"]}, "failed", f"Background removal failed: {bad}.", cd["confidence"])); continue
+        cdh = dhash(Image.alpha_composite(Image.new("RGBA", rgba.size, (128, 128, 128, 255)), rgba))
+        cat = cd["category"] if cd["category"] in cats else "accessories"
+        same = next((x for x in known if x[0] == cat and hamming(x[1], cdh) <= 6), None)
+        if same:
+            with db.conn() as c:
+                row = c.execute(service.ITEM_SELECT + " WHERE i.category=? AND i.cut_dhash=?", (same[0], same[1])).fetchone()
+            res["items"].append(_view(service.row_to_item(row), "duplicate", "A matching item is already in your closet", cd["confidence"])); continue
+        primary, secondary, share = palette_of(rgba)
+        notes = list(cd["uncertain"]) + ["Brand and material could not be identified.", "Pattern is only classed as solid or patterned." if share < 0.75 else ""]
+        notes = [n for n in notes if n]
+        png = f"{uuid.uuid4().hex}.png"; path = config.media_dir() / png
+        try:
+            rgba.save(path, "PNG", optimize=True)
+            if not photo_name:
+                photo_name = f"{uuid.uuid4().hex}.jpg"
+                big = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB"); big.thumbnail((1600, 1600))
+                big.save(config.private_dir() / photo_name, "JPEG", quality=88)
+            name = f"{primary.capitalize()} {cd['name'].lower()}".strip() if primary else cd["name"]
+            m = ItemIn(name=name, category=cat, subcategory=cd["name"], image=png, primary_color=primary, secondary_colors=secondary,
+                       pattern="solid" if share >= 0.75 else "patterned", notes="Extracted from an outfit photo.")
+            with db.conn() as c:
+                iid = service.insert_item(c, m)
+                c.execute("UPDATE items SET source_image=?, source_sha=?, source_dhash=?, cut_dhash=?, extraction_confidence=?, extraction_notes=? WHERE id=?",
+                          (photo_name, sha, pdh, cdh, cd["confidence"], json.dumps(notes), iid))
+            problem = _read_back(iid, png)
+            if problem:
+                with db.conn() as c:
+                    c.execute("DELETE FROM items WHERE id=?", (iid,))
+                path.unlink(missing_ok=True)
+                res["items"].append(_view({"name": name, "category": cat}, "failed", f"Not saved: {problem}", cd["confidence"])); continue
+            with db.conn() as c:
+                row = c.execute(service.ITEM_SELECT + " WHERE i.id=?", (iid,)).fetchone()
+            known.append((cat, cdh)); saved += 1
+            res["items"].append(_view(service.row_to_item(row), "saved", "", cd["confidence"], notes))
+        except Exception as e:
+            path.unlink(missing_ok=True)
+            res["items"].append(_view({"name": cd["name"], "category": cat}, "failed", f"Could not be saved ({type(e).__name__}).", cd["confidence"]))
+    if photo_name and not saved:
+        (config.private_dir() / photo_name).unlink(missing_ok=True)
+    res["stages"] = stages + [{"stage": "Removing backgrounds", "ok": True, "ms": 0, "note": "done during extraction (transparent cut-outs)"},
+                              {"stage": "Saving items to Closet", "ok": saved > 0, "ms": round((time.time() - t0) * 1000), "note": f"{saved} confirmed by the database"}]
+    bad_n = sum(1 for i in res["items"] if i["status"] == "failed")
+    res["status"] = "saved" if saved and not bad_n else "partial" if saved else "failed"
+    res["message"] = (f"{saved} item{'s' if saved != 1 else ''} saved" + (f", {bad_n} could not be processed" if bad_n else "")) if saved else "Nothing could be saved from this photo."
+    return res

@@ -37,7 +37,7 @@
   const d = new Date(), date = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
   const personal = !!(snap && snap.p && snap.p.length);
   const panels = pieces.map(x => { const k = x.k || kind(x.l), ink = lum(x.c) > .55 ? "#1d1c24" : "rgba(255,253,249,.9)"; return `<div class="op-p" style="background:${/^#[0-9a-f]{6}$/i.test(x.c || "") ? x.c : DEF[0]}"><svg viewBox="0 0 100 120" style="stroke:${ink}"><path d="${SHAPE[k]}"/></svg>${x.l ? `<small style="color:${ink}">${x.l.replace(/[<>&"]/g, ch => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[ch])}</small>` : ""}</div>`; }).join("");
-  el.innerHTML = `<div class="op-bg"></div><div class="op-in"><div class="op-top"><span class="op-mark">OFTLY</span><span class="op-date">${date}</span></div>
+  el.innerHTML = `<div class="op-bg"></div><div class="op-in"><div class="op-top"><span class="op-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="41" r="18.5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M32 22.5 v-11 a7 7 0 1 1 7 7" fill="none" stroke="#6b3f5f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>OFTLY</span><span class="op-date">${date}</span></div>
     <div class="op-panels">${panels}</div>
     <div class="op-copy"><h2 class="op-head">${(personal ? "Style begins with what you own." : "Getting dressed, reconsidered.").split(" ").map(w => `<span>${w}</span>`).join(" ")}</h2><p class="op-sub">${personal ? "Made from what you already own." : "A little more intention. Every day."}</p><div class="op-line"></div></div>
     <button class="op-skip" type="button">Skip</button></div>`;

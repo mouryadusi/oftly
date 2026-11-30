@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="OFTLY"><title>OFTLY</title>
+<!-- An "O" that is also a hanger: a ring with a hook rising from its crown. Same stroke weight throughout; the hook carries the plum accent. -->
+<circle cx="32" cy="41" r="18.5" fill="none" stroke="#1d1a17" stroke-width="4"/>
+<path d="M32 22.5 v-11 a7 7 0 1 1 7 7" fill="none" stroke="#6b3f5f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

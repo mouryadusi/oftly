@@ -39,8 +39,8 @@ with sync_playwright() as pw:
         check(p.locator(".piece.sug").count() == 0 and p.locator(".stage .piece").count() >= 3, "adding shoes updates Today to a complete outfit without a reload")
     run(b, [it("White shirt", "shirts", "white"), it("Blue jeans", "jeans_shorts", "denim")], two)
     def one(p, be, st):
-        p.wait_for_selector(".stage", timeout=10000)
-        check(p.locator(".stage .piece:not(.sug)").count() == 1 and p.locator(".piece.sug").count() >= 1, "a single garment still gets an outfit with labelled partner ideas")
+        p.wait_for_timeout(1500); t = p.inner_text("main")
+        check(p.locator(".stage").count() == 0 and "shoes" in t.lower() and ("bottom" in t.lower() or "dress" in t.lower()), "a single garment is not shown as an outfit; the screen says what is missing", t[:260])
     run(b, [it("Navy tee", "tshirts", "navy", 2)], one)
     def bag(p, be, st):
         check(p.locator(".idea").count() >= 4, "only a bag: sample ideas shown instead of a blank screen")
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
         p.wait_for_selector(".stage", timeout=10000)
         t = p.inner_text("main")
         check("That didn’t load" not in t and "Not Found" not in t, "Today does not show 'That didn't load / Not Found'", t[:120])
-        check(p.locator(".alts .card, .alt, [data-act=pick]").count() >= 2 or t.lower().count("option 0") >= 2, "several alternative outfits are listed", t.lower().count("option 0"))
+        check(p.locator(".altcard").count() >= 2, "several alternative outfits are listed", p.locator(".altcard").count())
         check(p.locator(".stage .piece:not(.sug)").count() == 3 and p.locator(".piece.sug").count() == 0, "featured outfit is three owned pieces, nothing pretended")
         p.reload(); p.wait_for_selector(".stage", timeout=10000); check(p.locator(".stage .piece").count() == 3, "reload keeps Today working")
         p.click("[data-act=more]"); p.wait_for_timeout(700); check(p.locator(".stage").count() == 1, "regenerate works")

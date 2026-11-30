@@ -21,7 +21,11 @@ PREF_DEFAULTS = {"preferred_styles": [], "favorite_colors": [], "preferred_categ
                  "default_occasion": "", "default_season": "", "onboarded": False, "walkthrough_done": False,
                  "preferred_name": "", "gender": "", "city": "", "use_weather": False,
                  "fit": "", "disliked_colors": [], "hidden_categories": [],
-                 "body_type": "", "clothing_size": "", "shoe_size": "", "silhouettes": []}
+                 "body_type": "", "clothing_size": "", "shoe_size": "", "silhouettes": [],
+                 "learn_colour_pairs": True, "ignored_colour_pairs": []}
+
+SECTION_OF_SLOT = {"top": "clothes", "bottom": "clothes", "dress": "clothes", "outer": "clothes", "other": "clothes", "shoes": "shoes", "bag": "accessories", "accessory": "accessories"}
+SLOTS_OF_SECTION = {sec: [s for s, x in SECTION_OF_SLOT.items() if x == sec] for sec in ("clothes", "shoes", "accessories")}
 
 def row_to_item(r):
     d = dict(r)
@@ -29,6 +33,7 @@ def row_to_item(r):
         d[k] = json.loads(d[k] or "[]")
     d["favorite"], d["is_demo"] = bool(d["favorite"]), bool(d["is_demo"])
     d["image_url"] = f"/media/{d['image']}" if d["image"] else None
+    d["section"] = SECTION_OF_SLOT.get(d.get("slot"), "clothes")      # clothes | shoes | accessories: decided only by the category's slot, so shoes can never land on the clothes stand
     return d
 
 def load_items(c, where="", params=()):
@@ -47,6 +52,22 @@ def load_prefs(c):
             out[r["key"]] = json.loads(r["value"])
     return out
 
+def colour_pairs(c, prefs):
+    """-> (all learned pairs for display, {pair: lean} that is allowed to influence scores). Influence needs learning switched on, at least
+    PAIR_MIN_OBS observations, and the pair not being forgotten by the person."""
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    cols, slots = {}, {}
+    for r in c.execute("SELECT i.id, i.primary_color pc, k.slot slot FROM items i JOIN categories k ON k.id=i.category"):
+        cols[r["id"]], slots[r["id"]] = r["pc"], r["slot"]
+    obs = []
+    for r in c.execute("SELECT signature, action, created_at FROM feedback WHERE action IN ('wear','like','reject')"):
+        ids = [int(x) for x in r["signature"].split("-") if x.isdigit()]
+        obs.append((ids, r["action"], (now - datetime.fromisoformat(r["created_at"])).total_seconds() / 86400))
+    allp = engine.learn_pairs(obs, cols, slots)
+    ign = set(prefs.get("ignored_colour_pairs") or [])
+    active = {} if not prefs.get("learn_colour_pairs", True) else {k: v["lean"] for k, v in allp.items() if v["n"] >= engine.PAIR_MIN_OBS and k not in ign}
+    return allp, active
+
 def build_ctx(c, occasion, season=None, destination="", day=0):
     prefs = load_prefs(c)
     if occasion is None:
@@ -60,11 +81,12 @@ def build_ctx(c, occasion, season=None, destination="", day=0):
     rows = [(r["signature"], r["action"], (now - datetime.fromisoformat(r["created_at"])).total_seconds() / 86400)
             for r in c.execute("SELECT signature, action, created_at FROM feedback")]
     rejected, affinity = engine.learn(rows)
+    pair_pref = colour_pairs(c, prefs)[1]
     place = (destination or "").strip() or prefs["city"]
     wx = weather.lookup(place, day) if prefs["use_weather"] and place else None
     ok = wx if wx and wx.get("available") else None
     return {"occasion": occasion or None, "season": None if ok else (season or None), "prefs": prefs, "today": today,
-            "recent_outfits": recent, "rejected": rejected, "affinity": affinity,
+            "recent_outfits": recent, "rejected": rejected, "affinity": affinity, "pair_pref": pair_pref,
             "weather": ok, "climate": ok["band"] if ok else None, "destination": place or None, "weather_raw": wx}
 
 def rerank_hook(ctx):
@@ -87,7 +109,7 @@ def public(o):
 
 
 def style_me(c, occasion: Optional[str] = None, season: Optional[str] = None, destination: str = "", day: int = 0,
-             count: int = 3, seed: Optional[int] = None, exclude=frozenset()) -> dict:
+             count: int = 3, seed: Optional[int] = None, exclude=frozenset(), anchor: Optional[int] = None) -> dict:
     """The complete Style Me response for the account behind connection `c`.
 
     Reads only that account's own garments, builds the context (occasion, preferences, feedback history, optional weather),
@@ -95,10 +117,13 @@ def style_me(c, occasion: Optional[str] = None, season: Optional[str] = None, de
     outfit is possible and what is missing. Weather problems never raise: the context simply has no weather."""
     ctx = build_ctx(c, occasion, season, destination, day)
     items = load_items(c)
-    outs, msg = engine.generate(items, ctx, count, seed, set(exclude), rerank=rerank_hook(ctx))
+    outs, msg = engine.generate(items, ctx, count, seed, set(exclude), rerank=rerank_hook(ctx), anchor=anchor)
     mode = "engine"
     for o in outs:
-        o.setdefault("complete", True); o.setdefault("missing", []); o.setdefault("suggested_additions", []); o["repeat"] = False
+        o.setdefault("suggested_additions", []); o["repeat"] = False
+    if not outs and anchor is not None:            # the generic fallbacks ignore the anchor, so they must not answer for it
+        return {"outfits": [], "message": msg or "No outfit could be built around that piece.", "diagnosis": engine.diagnose(items), "mode": "anchor", "inspiration": [],
+                "destination": ctx["destination"], "weather": ctx["weather_raw"], "anchor": anchor}
     if not outs:                                   # never an empty screen: partial outfits, then repeats, then inspiration
         outs, fmsg = fallback.generate(items, ctx, count, seed, set(exclude))
         mode, msg = ("fallback", fmsg) if outs else ("inspiration", fmsg)
@@ -107,8 +132,13 @@ def style_me(c, occasion: Optional[str] = None, season: Optional[str] = None, de
         for look in inspiration.LOOKS[:6]:
             m = inspiration.match(look, items)
             ideas.append({"id": look["id"], "title": look["title"], "about": look["about"], "pieces": [p["label"] for p in look["pieces"]], "palette": list(dict.fromkeys(p["colour"] for p in look["pieces"] if p["colour"])), "matched": m["item_ids"], "summary": m["summary"]})
-    return {"outfits": [public(o) for o in outs], "message": msg, "diagnosis": engine.diagnose(items), "mode": mode, "inspiration": ideas,
-            "destination": ctx["destination"], "weather": ctx["weather_raw"]}
+    diag = engine.diagnose(items)
+    if not outs and diag["code"] == "ok":          # outfits are possible, but every one was rejected or already seen: say so instead of "add shoes"
+        diag = {**diag, "code": "all_seen", "message": msg or "You've seen or rejected every combination available. Add more items or change the occasion for fresh ideas."}
+    elif not outs and not msg:
+        msg = diag["message"]
+    return {"outfits": [public(o) for o in outs], "message": msg, "diagnosis": diag, "mode": mode, "inspiration": ideas,
+            "destination": ctx["destination"], "weather": ctx["weather_raw"], **({"anchor": anchor} if anchor is not None else {})}
 
 
 def looks(c, occasion=None, count=6, direction=0, avoid=(), seed=None) -> dict:

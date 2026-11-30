@@ -199,3 +199,67 @@ Body type, clothing size, shoe size and silhouettes are saved and displayed. The
 
 ## ISS-046 · Brief 4 not verified on a running FastAPI server
 Same limit as ISS-039: tests use real SQLite, engine and handlers behind a Playwright-routed stand-in, not uvicorn.
+
+
+## ISS-047 · Outfit Extractor: no model shipped, no generation step
+The extractor works only when the operator supplies a segmentation ONNX model and labels file (docs/EXTRACTOR.md). Without one it reports that and extracts nothing. The brief's "generate a studio product image on magenta/orange, then chroma-key" step is not built (no image-generation model), so items are cut-outs of the photographed pixels: no re-posing, no reconstruction of hidden parts, no studio relighting. Completes ISS-041 only partly.
+
+## ISS-048 · Extractor acceptance tests A to E not run on real photos
+Run only with a synthetic colour segmenter and flat-colour test images. Recognition quality on real photos (including watches, rings, belts, which many parsing models do not label), mask quality at garment edges, and behaviour on a running FastAPI server are unverified.
+
+## ISS-049 · Extraction runs in the request
+Each photo is processed inside the HTTP request (thread pool) and the page shows progress per photo, not per stage; the per-stage list is shown afterwards from the server's real timings. Large models on slow hosts may hit the 60 s browser timeout; a background job queue is not built.
+
+
+## ISS-050 · Partial outfits are still offered for two-piece wardrobes
+Decision to confirm: with at least two available garments that cannot make a complete outfit (for example a top and shoes, or a top and a bottom without shoes) the app still shows an outfit marked incomplete, with `missing` and suggested (not owned) additions. It never does this for a single garment. If you want complete outfits only, pass the missing-pieces diagnosis to the UI instead of fallback outfits (one condition in `service.style_me`).
+
+## ISS-051 · Rejections expire after 14 days
+`engine.learn` re-allows an exact combination 14 days after "Not for me" (documented behaviour). Within 14 days it is never shown again. Change the window in `engine.learn` if "never" is wanted.
+
+## ISS-052 · HTTP-level validation not run
+FastAPI enforces the declared bounds (`unworn_days`, `palette`, `min_formality`, `page`, `page_size`) with 422 responses; the sandbox has no FastAPI, so only the function logic and the declared constraints are tested. `tests/test_api.py` was updated (not run).
+
+## ISS-053 · Outfit logging needs an operator-supplied model
+No clothing-segmentation model is shipped. Without `OFTLY_SEGMENTER_MODEL`/`OFTLY_SEGMENTER_LABELS` the Log page says recognition is unavailable and logs nothing. Tests use a synthetic colour segmenter, so they prove the plumbing, not recognition of real clothing. Not verified with any real model or real photos.
+
+## ISS-054 · Matching is by cut-out fingerprint, not by what the garment is
+A garment is matched automatically only when its cut-out is visually close to a saved cut-out of the same type. Colour alone never merges two garments: a similar-coloured piece (or one added by hand, with no fingerprint) is put to the person to confirm. Re-wearing a manually added item will therefore usually ask once. Different lighting/angle can push a re-worn garment from "matched" to "please confirm"; it never silently creates a duplicate in that case unless the person chooses "new". Thresholds were set from synthetic images only.
+
+## ISS-055 · Recognised attributes are limited
+Category, primary/secondary colour and solid-vs-patterned only. Brand, material, fit, style and fine pattern are not detected and are not invented. Partly visible garments (cut by the photo edge or thin) are never added without confirmation, and hidden garments are not assumed.
+
+## ISS-056 · Not verified on a real server or device
+The logger routes were run through the FastAPI stand-in (route functions called directly) and a mock API in headless Chromium. HTTP routing, multipart parsing, CSRF/auth middleware, rate limiting and phone-camera capture were not run. Closets over 500 items can only add/replace from the first 500 in the correction pickers.
+
+## ISS-057 · Colour-pair learning is statistical, not taste understanding
+Learned only from this person's wear/like/reject signals, by colour name (not shade, fabric or shape), and only for garments that have a recorded colour. With little history nothing changes (by design). Occasion-specific and "felt confident" preferences are not learned because no such signal is captured. Thresholds are untuned on real usage.
+
+## ISS-058 · App Store release is not possible from this environment
+No iOS build was produced or tested; no Apple account, Xcode, production hosting, or real recognition model exists here. See docs/FINAL_MISSION_STATUS.md and IOS_PREPARATION.md.
+
+
+## ISS-059 · Proxy and IP handling not verified on real infrastructure
+`OFTLY_TRUSTED_PROXIES` logic is unit-tested only. A wrong setting lets clients spoof addresses and dodge rate limits, or collapses everyone to the proxy's address. Test behind your real proxy. Infrastructure logs outside the app are the operator's to configure (docs/PRIVACY.md).
+
+## ISS-060 · No independent security audit
+Automated tests are not an audit. The HTTP-level suites (auth, CSRF, headers, isolation over HTTP) were not executed in the authoring sandbox. Run `./scripts/test.sh` and commission a review before public release.
+
+## ISS-061 · Single-node SQLite, in-memory rate limiter, no pooling
+One file per account, short-lived connections, no replication. The rate limiter is per process, so several instances would each count separately. No load or soak test has been run; only a coarse listing-speed guard exists.
+
+## ISS-062 · Teen accounts have no extra restrictions
+The 13 to 17 band is stored but changes no behaviour. Legal applicability of children's-privacy rules is for the operator to decide.
+
+## ISS-063 · Alert webhook untested against a real service
+Delivery is logic-tested with a stub only. No monitoring dashboard ships; logs are JSON on stdout.
+
+## ISS-064 · No waitlist, no marketing email
+Nothing to unsubscribe from. If one is added it needs consent records and unsubscribe first.
+
+## ISS-065 · Database least privilege is operating-system level only
+SQLite has no roles. Run unprivileged with a 700 data folder.
+
+
+## ISS-066 · iOS app never built
+The SwiftUI source in ios/ has not been compiled or run; see docs/UNRESOLVED_ISSUES.md.
