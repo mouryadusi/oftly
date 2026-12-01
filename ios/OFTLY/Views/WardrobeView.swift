@@ -20,13 +20,17 @@ struct WardrobeView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Section", selection: $section) { ForEach(WardrobeSection.allCases) { Text($0.tab).tag($0) } }
-                    .pickerStyle(.segmented).padding(.horizontal, Theme.space).padding(.vertical, 8)
-                if let justAdded { Text(justAdded).font(.subheadline).padding(10).frame(maxWidth: .infinity).background(Theme.panel).accessibilityAddTraits(.isStaticText) }
+                MagHero(title: "Your", emphasis: "closet", text: "Everything you own, in one place.")
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.space).padding(.top, 4)
+                HStack(spacing: 8) {
+                    ForEach(WardrobeSection.allCases) { sec in Chip(title: sec.tab, selected: section == sec) { section = sec } }
+                    Spacer(minLength: 0)
+                }.padding(.horizontal, Theme.space).padding(.vertical, 10)
+                if let justAdded { Text(justAdded).font(.subheadline).padding(10).frame(maxWidth: .infinity).background(Theme.sand) }
                 content
             }
             .background(Theme.paper)
-            .navigationTitle(section.title)
+            .oftlyChrome(onAdd: { adding = true })
             .navigationDestination(for: Garment.self) { GarmentDetail(garment: $0, onChange: { Task { await load() } }) }
             .searchable(text: $query, prompt: "Search this section")
             .onSubmit(of: .search) { Task { await load() } }
@@ -34,13 +38,12 @@ struct WardrobeView: View {
             .onChange(of: section) { _, _ in items = []; loading = true; Task { await load() } }
             .onChange(of: sort) { _, _ in Task { await load() } }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Picker("Sort", selection: $sort) { Text("Newest").tag("recent"); Text("Name").tag("name"); Text("Most worn").tag("most_worn"); Text("Least worn").tag("least_worn") }
                         Picker("Status", selection: $status) { Text("Any status").tag(""); Text("Available").tag("available"); Text("In laundry").tag("laundry"); Text("Retired").tag("retired") }
-                    } label: { Label("Sort and filter", systemImage: "line.3.horizontal.decrease") }
+                    } label: { Label("Sort and filter", systemImage: "line.3.horizontal.decrease").foregroundStyle(Theme.accent) }
                 }
-                ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Label("Add a garment", systemImage: "plus") } }
             }
             .sheet(isPresented: $adding) { GarmentEditor(defaultSection: section) { saved in
                 if let saved { section = saved.wardrobeSection; justAdded = "Added \(saved.name) to the \(saved.wardrobeSection.title.lowercased())."; Haptics.success() }
@@ -62,11 +65,7 @@ struct WardrobeView: View {
                 LazyVStack(alignment: .leading, spacing: 20, pinnedViews: [.sectionHeaders]) {
                     ForEach(section.grouped(shown), id: \.0) { group in
                         Section {
-                            switch section {
-                            case .clothes: HangerRail(items: group.1)
-                            case .shoes: ShoeShelf(items: group.1)
-                            case .accessories: AccessoryGrid(items: group.1)
-                            }
+                            GarmentGrid(items: group.1)
                         } header: {
                             Text("\(group.0) · \(group.1.count)").font(.oftlySubheading).foregroundStyle(Theme.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.space).padding(.vertical, 6).background(Theme.paper)
@@ -96,64 +95,30 @@ struct WardrobeView: View {
     }
 }
 
-/// A rod with garments hanging from it, scrolling sideways.
-struct HangerRail: View {
+/// Three-column photo grid, as on the website's Closet page: portrait cards, a heart for favourites, a badge when a piece is not available.
+struct GarmentGrid: View {
     let items: [Garment]
+    private let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                Rectangle().fill(Theme.ink).frame(height: 3).accessibilityHidden(true)
-                HStack(alignment: .top, spacing: 14) {
-                    ForEach(items) { g in
-                        NavigationLink(value: g) {
-                            VStack(spacing: 4) {
-                                HangerShape().stroke(Theme.mute, lineWidth: 1.5).frame(width: 56, height: 24).accessibilityHidden(true)
-                                RemoteImage(path: g.imagePath, label: "Photo of \(g.name)").frame(width: 120, height: 150).clipShape(RoundedRectangle(cornerRadius: 6))
-                                Text(g.name).font(.footnote.weight(.semibold)).lineLimit(2).frame(width: 120)
-                                Text(g.primaryColor).font(.caption).foregroundStyle(Theme.mute).lineLimit(1)
-                            }
-                        }.buttonStyle(.plain).accessibilityElement(children: .combine)
-                    }
-                }.padding(.top, 2)
-            }.padding(.horizontal, Theme.space)
-        }
-    }
-}
-
-/// Shoes sit on a shelf board, never on hangers.
-struct ShoeShelf: View {
-    let items: [Garment]
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .bottom, spacing: 14) {
-                    ForEach(items) { g in
-                        NavigationLink(value: g) {
-                            VStack(spacing: 4) {
-                                RemoteImage(path: g.imagePath, label: "Photo of \(g.name)").frame(width: 130, height: 100).clipShape(RoundedRectangle(cornerRadius: 6))
-                                Text(g.name).font(.footnote.weight(.semibold)).lineLimit(2).frame(width: 130)
-                            }
-                        }.buttonStyle(.plain).accessibilityElement(children: .combine)
-                    }
-                }
-                Rectangle().fill(Theme.ink).frame(height: 6).accessibilityHidden(true)
-            }.padding(.horizontal, Theme.space)
-        }
-    }
-}
-
-struct AccessoryGrid: View {
-    let items: [Garment]
-    private let cols = [GridItem(.adaptive(minimum: 100), spacing: 12)]
-    var body: some View {
-        LazyVGrid(columns: cols, spacing: 12) {
+        LazyVGrid(columns: cols, spacing: 10) {
             ForEach(items) { g in
                 NavigationLink(value: g) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        RemoteImage(path: g.imagePath, label: "Photo of \(g.name)").frame(height: 100).clipShape(RoundedRectangle(cornerRadius: 6))
-                        Text(g.name).font(.footnote.weight(.semibold)).lineLimit(2)
-                    }
-                }.buttonStyle(.plain).accessibilityElement(children: .combine)
+                    RemoteImage(path: g.imagePath, label: "").aspectRatio(3.0 / 4.0, contentMode: .fit)
+                        .background(Theme.sand)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                        .overlay(alignment: .topTrailing) {
+                            if g.favorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.rose).padding(6).accessibilityHidden(true) }
+                        }
+                        .overlay(alignment: .bottomLeading) {
+                            if g.status != "available" {
+                                Text(g.status.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.onAccent)
+                                    .padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(Theme.accent)).padding(6)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(g.name)\(g.favorite ? ", favourite" : "")\(g.status != "available" ? ", \(g.status)" : "")")
             }
         }.padding(.horizontal, Theme.space)
     }
@@ -172,37 +137,47 @@ struct GarmentDetail: View {
     private var doomed: [UsageOutfit] { (usage?.outfits ?? []).filter { $0.pieces <= 2 } }
 
     var body: some View {
-        List {
-            RemoteImage(path: garment.imagePath, label: "Photo of \(garment.name)").frame(height: 340).listRowInsets(EdgeInsets())
-            Section("Details") {
-                row("Section", garment.wardrobeSection.title); row("Category", garment.categoryLabel ?? garment.category); row("Colour", garment.primaryColor)
-                row("Pattern", garment.pattern); row("Brand", garment.brand); row("Fabric", garment.material); row("Status", garment.status.capitalized); row("Notes", garment.notes)
-                if let d = garment.createdAt { row("Added", String(d.prefix(10))) }
-                if let n = garment.wearCount { row("Worn", n == 1 ? "1 time" : "\(n) times") }
-                if let p = garment.price, p > 0, let n = garment.wearCount, n > 0 { row("Cost per wear", String(format: "%.2f (%.0f over %d %@)", p / Double(n), p, n, n == 1 ? "wear" : "wears")) }
-            }
-            Section("Wear history") {
-                if let u = usage {
-                    if u.wears.isEmpty { Text("Not worn yet. Wearing is recorded when you log an outfit.").foregroundStyle(.secondary) }
-                    ForEach(u.wears) { Text($0.date) }
-                } else { ProgressView() }
-            }
-            Section("In saved outfits") {
-                if let u = usage {
-                    if u.outfits.isEmpty { Text("Not part of a saved outfit.").foregroundStyle(.secondary) }
-                    ForEach(u.outfits) { Text($0.name.isEmpty ? "Outfit \($0.id)" : $0.name) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                RemoteImage(path: garment.imagePath, label: "Photo of \(garment.name)").frame(maxWidth: .infinity).frame(height: 360)
+                    .background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+                Text(garment.name).font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitle("Details")
+                    row("Section", garment.wardrobeSection.title); row("Category", garment.categoryLabel ?? garment.category); row("Colour", garment.primaryColor)
+                    row("Pattern", garment.pattern); row("Brand", garment.brand); row("Fabric", garment.material); row("Status", garment.status.capitalized); row("Notes", garment.notes)
+                    if let d = garment.createdAt { row("Added", String(d.prefix(10))) }
+                    if let n = garment.wearCount { row("Worn", n == 1 ? "1 time" : "\(n) times") }
+                    if let p = garment.price, p > 0, let n = garment.wearCount, n > 0 { row("Cost per wear", String(format: "%.2f (%.0f over %d %@)", p / Double(n), p, n, n == 1 ? "wear" : "wears")) }
+                }.oftlyCard()
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle("Wear history")
+                    if let u = usage {
+                        if u.wears.isEmpty { Text("Not worn yet. Wearing is recorded when you log an outfit.").foregroundStyle(Theme.mute) }
+                        ForEach(u.wears) { Text($0.date).foregroundStyle(Theme.ink) }
+                    } else { ProgressView() }
+                }.oftlyCard()
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle("In saved outfits")
+                    if let u = usage {
+                        if u.outfits.isEmpty { Text("Not part of a saved outfit.").foregroundStyle(Theme.mute) }
+                        ForEach(u.outfits) { Text($0.name.isEmpty ? "Outfit \($0.id)" : $0.name).foregroundStyle(Theme.ink) }
+                    } else { ProgressView() }
+                }.oftlyCard()
+                if let error { Text(error).foregroundStyle(Theme.danger) }
+                VStack(spacing: 10) {
+                    if garment.status == "available", ["top", "outer", "bottom", "dress", "shoes", "bag", "accessory"].contains(garment.slot ?? "") {
+                        NavigationLink { LooksView(anchor: garment) } label: { Text("Style around this").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle())
+                    } else { Text("Style Me does not combine this kind of piece yet.").font(.footnote).foregroundStyle(Theme.mute) }
+                    HStack(spacing: 10) {
+                        Button { Task { await patch(GarmentPatch(favorite: !garment.favorite)) } } label: { Text(garment.favorite ? "Unfavourite" : "Favourite").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+                        Button { editing = true } label: { Text("Edit").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+                    }
+                    Button("Delete garment", role: .destructive) { confirm = true }.buttonStyle(GhostButtonStyle()).foregroundStyle(Theme.danger)
                 }
-            }
-            if let error { Text(error).foregroundStyle(Theme.danger) }
-            Section {
-                Button(garment.favorite ? "Remove from favourites" : "Mark as favourite") { Task { await patch(GarmentPatch(favorite: !garment.favorite)) } }
-                Button("Edit") { editing = true }
-                if garment.status == "available", ["top", "outer", "bottom", "dress", "shoes", "bag", "accessory"].contains(garment.slot ?? "") {
-                    NavigationLink("Style around this") { LooksView(anchor: garment) }
-                } else { Text("Style Me does not combine this kind of piece yet.").font(.footnote).foregroundStyle(.secondary) }
-                Button("Delete garment", role: .destructive) { confirm = true }
-            }
+            }.padding(Theme.space)
         }
+        .background(Theme.paper)
         .navigationTitle(garment.name).navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(deleteText, isPresented: $confirm, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { do { try await APIClient.shared.send("DELETE", "/api/items/\(garment.id)"); Haptics.warning(); onChange(); dismiss() } catch { self.error = error.localizedDescription } } }
@@ -220,7 +195,9 @@ struct GarmentDetail: View {
     private func patch(_ p: GarmentPatch) async {
         do { garment = try await APIClient.shared.patch("/api/items/\(garment.id)", body: p); error = nil; onChange() } catch { self.error = error.localizedDescription }
     }
-    @ViewBuilder private func row(_ k: String, _ v: String) -> some View { if !v.isEmpty { LabeledContent(k, value: v) } }
+    @ViewBuilder private func row(_ k: String, _ v: String) -> some View {
+        if !v.isEmpty { HStack(alignment: .firstTextBaseline) { Text(k).foregroundStyle(Theme.mute); Spacer(minLength: 12); Text(v).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing) }.font(.subheadline) }
+    }
 }
 
 /// Add or edit a garment. Recognition is only shown when the server reports a real model; otherwise the person classifies it.
@@ -272,6 +249,7 @@ struct GarmentEditor: View {
                 }
                 if let error { Section { Text(error).foregroundStyle(Theme.danger) } }
             }
+            .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
             .navigationTitle(editing == nil ? "Add a garment" : "Edit garment").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -347,8 +325,9 @@ struct EmptyState: View {
     let title: String; let text: String; var action: String? = nil; var run: (() -> Void)? = nil
     var body: some View {
         VStack(spacing: 12) {
-            Text(title).font(.title3.weight(.semibold)); Text(text).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            if let action, let run { Button(action, action: run).buttonStyle(.borderedProminent) }
+            Text(title).font(.oftlyHeading).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
+            Text(text).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
+            if let action, let run { Button(action, action: run).buttonStyle(PrimaryButtonStyle()) }
         }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -356,7 +335,10 @@ struct EmptyState: View {
 struct ErrorState: View {
     let message: String; let retry: () -> Void
     var body: some View {
-        VStack(spacing: 12) { Text("That didn't load").font(.title3.weight(.semibold)); Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button("Try again", action: retry).buttonStyle(.borderedProminent) }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 12) {
+            Text("That didn't load").font(.oftlyHeading).foregroundStyle(Theme.ink)
+            Text(message).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
+            Button("Try again", action: retry).buttonStyle(PrimaryButtonStyle())
+        }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
