@@ -83,13 +83,19 @@ struct AgeView: View {
 }
 
 enum Legal {
-    /// Set these in Info.plist through Config/Release.xcconfig; the owner must publish and approve the documents first.
-    static var privacyURL: URL { url("OFTLYPrivacyURL") }
-    static var termsURL: URL { url("OFTLYTermsURL") }
-    static var supportURL: URL { url("OFTLYSupportURL") }
-    static var resetURL: URL { url("OFTLYResetURL") }
-    private static func url(_ key: String) -> URL {
+    /// Set in Info.plist through Config/*.xcconfig. A missing or invalid value falls back to the live website, never to a placeholder or an unrelated site.
+    static var privacyURL: URL { url("OFTLYPrivacyURL", page: "privacy") }
+    static var termsURL: URL { url("OFTLYTermsURL", page: "terms") }
+    static var supportURL: URL { url("OFTLYSupportURL", page: "help") }
+    static var resetURL: URL { url("OFTLYResetURL", page: "forgot") }
+    static func pageURL(_ page: String) -> URL { URL(string: "\(origin)/#/\(page)")! }
+    private static var origin: String {
+        let base = (Bundle.main.object(forInfoDictionaryKey: "OFTLYAPIBase") as? String) ?? ""
+        return base.hasPrefix("http") && !base.contains("supabase") ? base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) : "https://oftly.onrender.com"
+    }
+    private static func url(_ key: String, page: String) -> URL {
         let s = (Bundle.main.object(forInfoDictionaryKey: key) as? String) ?? ""
-        return URL(string: s) ?? URL(string: "https://apple.com")!
+        if let u = URL(string: s), s.hasPrefix("http"), !s.contains("YOUR_WEBSITE") { return u }
+        return pageURL(page)
     }
 }

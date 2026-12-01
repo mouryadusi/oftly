@@ -50,3 +50,13 @@ struct FaceSide: Decodable { let itemIds: [Int]; let items: [Garment]; let style
 struct FaceOffPair: Decodable { let ok: Bool; let message: String?; let a: FaceSide?; let b: FaceSide?; let aiPick: String?; let reason: String? }
 struct FaceChoiceBody: Encodable { let a: [Int]; let b: [Int]; let aiPick: String; let choice: String }
 struct FaceOffPast: Decodable, Identifiable { let id: Int; let choice: String; let aiPick: String; let createdAt: String? }
+
+struct ProfilePrefs: Decodable {
+    let preferredName: String?; let bodyType: String?; let clothingSize: String?; let shoeSize: String?
+    let preferredStyles: [String]?; let favoriteColors: [String]?; let silhouettes: [String]?
+}
+struct ProfilePrefsPatch: Encodable {
+    var preferredName: String?; var bodyType: String?; var clothingSize: String?; var shoeSize: String?
+    var preferredStyles: [String]?; var favoriteColors: [String]?
+}
+struct Summary: Decodable { let total: Int }
