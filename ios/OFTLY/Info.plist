@@ -25,7 +25,7 @@
 	<key>NSAppTransportSecurity</key>
 	<dict/>
 	<key>NSCameraUsageDescription</key>
-	<string>OFTLY uses the camera only when you choose Take a photo, to add a picture of a garment to your wardrobe.</string>
+	<string>OFTLY uses the camera only when you choose Take a photo, to add a picture of a garment to your wardrobe or to log what you are wearing.</string>
 	<key>OFTLYAPIBase</key>
 	<string>$(OFTLY_API_BASE)</string>
 	<key>OFTLYPrivacyURL</key>

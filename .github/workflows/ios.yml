@@ -1,0 +1,29 @@
+name: iOS build and test
+# Runs on GitHub's macOS runners. It does not sign, archive or upload anything and needs no secrets.
+on:
+  pull_request:
+    paths: ["ios/**"]
+  workflow_dispatch:
+jobs:
+  build-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: cd ios && xcodegen generate
+      - name: Build and unit-test (simulator)
+        run: |
+          cd ios
+          xcodebuild test -project OFTLY.xcodeproj -scheme OFTLY \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -only-testing:OFTLYTests CODE_SIGNING_ALLOWED=NO | tee ../test.log
+      - name: UI smoke tests (no account)
+        run: |
+          cd ios
+          xcodebuild test -project OFTLY.xcodeproj -scheme OFTLY \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -only-testing:OFTLYUITests CODE_SIGNING_ALLOWED=NO
+      - name: Release build (unsigned)
+        run: cd ios && xcodebuild build -project OFTLY.xcodeproj -scheme OFTLY -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO

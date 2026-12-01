@@ -20,6 +20,8 @@ targets:
     type: application
     platform: iOS
     sources: [OFTLY]
+    scheme:
+      testTargets: [OFTLYTests, OFTLYUITests]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mouryadusi.oftly     # REPLACE
@@ -37,7 +39,7 @@ targets:
           UIColorName: LaunchBackground
           UIImageName: LaunchLogo
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        NSCameraUsageDescription: "OFTLY uses the camera only when you choose Take a photo, to add a picture of a garment to your wardrobe."
+        NSCameraUsageDescription: "OFTLY uses the camera only when you choose Take a photo, to add a picture of a garment to your wardrobe or to log what you are wearing."
         ITSAppUsesNonExemptEncryption: false   # only standard HTTPS; the owner must confirm this answer in App Store Connect
         OFTLYAPIBase: $(OFTLY_API_BASE)
         OFTLYPrivacyURL: $(OFTLY_PRIVACY_URL)
@@ -49,4 +51,9 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources: [OFTLYTests]
+    dependencies: [{ target: OFTLY }]
+  OFTLYUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [OFTLYUITests]
     dependencies: [{ target: OFTLY }]

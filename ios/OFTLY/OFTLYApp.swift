@@ -11,6 +11,7 @@ struct OFTLYApp: App {
             RootView()
                 .environmentObject(session)
                 .tint(Theme.accent)
+                .modifier(AppDisplay())
                 .task { await session.bootstrap() }
                 .onChange(of: phase) { _, new in
                     // Coming back to the foreground: confirm the session is still valid (it may have expired or been revoked).

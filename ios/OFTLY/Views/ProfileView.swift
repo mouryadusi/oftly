@@ -62,6 +62,7 @@ struct ProfileView: View {
                     link("Style guides", "Fabrics, fits, colour and care") { StyleGuidesView() }
                 }
                 MenuGroup {
+                    link("Accessibility & display", "Appearance and text size") { AccessibilityView() }; Divider().overlay(Theme.line)
                     link("Settings", "Your data, privacy and account") { SettingsView() }; Divider().overlay(Theme.line)
                     page("Help & support", .help); Divider().overlay(Theme.line)
                     page("Community", .community); Divider().overlay(Theme.line)
