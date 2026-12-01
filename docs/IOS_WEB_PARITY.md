@@ -16,6 +16,9 @@ The native SwiftUI app was an independent re-implementation with its own tabs, p
 | Closet Refresh (underused, style differently, missing pieces, duplicates) | `RefreshView` |
 | Profile (style profile, looks you loved, menus) | `ProfileView`, `PreferencesView` |
 | Planner / diary | `DiaryView` ("Planner & diary"), plus Plan on saved outfits and on every look |
+| Discover, look detail (what your closet can make), collections | `DiscoverView`, `LookDetailView`, `CollectionsView` |
+| Add item from a product link | field in the Add item screen (fills empty fields only) |
+| Log outfit from a photo (confirm, correct, undo) | `LogOutfitView` (needs the server's recognition model; says so when it is off) |
 | Style guides (8) | `StyleGuidesView`, generated from `frontend/guides.js` |
 | Settings, Style memory, Saved outfits | restyled, unchanged behaviour |
 | Help, Privacy, Terms, Community, Forgot password | the website's own pages in an in-app browser sheet |
@@ -23,7 +26,7 @@ The native SwiftUI app was an independent re-implementation with its own tabs, p
 
 ## Not in the app yet (honest list)
 
-Discover with collections and look detail, Add item from a web link, outfit extraction from a photo, photo outfit log, weather strip and "plan for a place", accessibility presets, and the Get-the-app page. These exist on the website only.
+Outfit extraction from a photo into the closet (separate from the log), weather strip and "plan for a place", accessibility presets, and the Get-the-app page. These exist on the website only.
 
 ## Fixed configuration problems
 

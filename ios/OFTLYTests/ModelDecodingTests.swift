@@ -80,4 +80,30 @@ final class ModelDecodingTests: XCTestCase {
     func testBundledFontsAreRegistered() {
         for n in ["Fraunces-Regular", "Fraunces-Medium", "Fraunces-SemiBold", "Fraunces-Italic"] { XCTAssertNotNil(UIFont(name: n, size: 12), "\(n) missing from the bundle") }
     }
+
+    func testDiscoverAndMatchDecode() throws {
+        let l = #"{"groups":["Everyday"],"looks":[{"id":"white-denim","group":"Everyday","title":"Clean","tags":["casual"],"occasion":"casual","formality":2,"seasons":["spring"],"about":"x","palette":["white","denim"],"pieces":["white tee"],"saved_in":[3]}]}"#
+        let r = try decoder.decode(InspoList.self, from: Data(l.utf8))
+        XCTAssertEqual(r.looks.first?.savedIn, [3]); XCTAssertEqual(r.looks.first?.palette.count, 2)
+        let m = #"{"look_id":"white-denim","pieces":[{"slot":"top","want":"white tee","colour":"white","required":true,"item_id":1,"item_name":"Tee","match":"exact","score":1.0},{"slot":"shoes","want":"sneakers","colour":"white","required":false,"item_id":null,"item_name":null,"match":"missing","score":0}],"item_ids":[1],"complete":false,"missing":[],"notes":[],"summary":"Closest","items":[{"id":1,"name":"Tee","category":"tshirts","slot":"top","primary_color":"white","image_url":null}]}"#
+        let lm = try decoder.decode(LookMatch.self, from: Data(m.utf8))
+        XCTAssertEqual(lm.pieces.count, 2); XCTAssertNil(lm.pieces[1].itemId); XCTAssertFalse(lm.complete)
+    }
+
+    func testCollectionsDecode() throws {
+        let c = try decoder.decode([LookCollection].self, from: Data(#"[{"id":1,"name":"Favourites","cover":null,"looks":2}]"#.utf8))
+        XCTAssertEqual(c.first?.looks, 2)
+    }
+
+    func testImportResultToleratesNumbersAndNulls() throws {
+        let j = #"{"ok":true,"status":"partial","fields":{"name":"Shirt","price":19.5,"brand":null},"image":"a.jpg","suggested_color":null,"warnings":[]}"#
+        let r = try decoder.decode(ImportResult.self, from: Data(j.utf8))
+        XCTAssertEqual(r.fields?["name"]?.value, "Shirt"); XCTAssertEqual(r.fields?["price"]?.value, "19.5"); XCTAssertNil(r.fields?["brand"]?.value)
+    }
+
+    func testLogViewDecodes() throws {
+        let j = #"{"id":5,"status":"pending","message":null,"date":"2026-12-01","photo_url":"/api/log-outfit/5/photo","entries":[{"key":"a","name":"Shirt","state":"review","confidence":0.6,"candidates":[{"id":2,"name":"White shirt","image_url":null}],"cut_url":"/api/log-outfit/5/cut/0"}]}"#
+        let v = try decoder.decode(LogView.self, from: Data(j.utf8))
+        XCTAssertEqual(v.entries.first?.candidates?.first?.id, 2); XCTAssertNil(v.outfit)
+    }
 }

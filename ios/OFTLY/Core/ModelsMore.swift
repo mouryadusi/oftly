@@ -94,3 +94,24 @@ struct ImportResult: Decodable {
     let image: String?; let suggestedColor: String?
     let warnings: [String]?
 }
+
+// MARK: Photo outfit log
+struct ExtractStatus: Decodable { let available: Bool; let reason: String? }
+struct LogCandidate: Decodable, Identifiable { let id: Int; let name: String; let imageUrl: String? }
+struct LogMatchRef: Decodable { let id: Int; let name: String }
+struct LogEntry: Decodable, Identifiable {
+    var id: String { key }
+    let key: String; let name: String; let state: String
+    let colour: String?; let confidence: Double?; let reason: String?
+    let match: LogMatchRef?; let candidates: [LogCandidate]?; let cutUrl: String?
+}
+struct LogOutfit: Decodable { let id: Int; let items: [EditorialItem] }
+struct LogView: Decodable {
+    let id: Int; let status: String; let message: String?; let duplicate: Bool?
+    let date: String?; let photoUrl: String?
+    let entries: [LogEntry]; let notices: [String]?; let newItemIds: [Int]?
+    let outfit: LogOutfit?
+}
+struct LogDecisionBody: Encodable { let action: String; let itemId: Int? }
+struct LogConfirmBody: Encodable { let decisions: [String: LogDecisionBody]; let addItemIds: [Int]; let allowPartial: Bool }
+struct LogCorrectBody: Encodable { let itemIds: [Int] }
