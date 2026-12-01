@@ -44,7 +44,7 @@ struct MainTabs: View {
         TabView(selection: $tab) {
             NavigationStack { TodayView(onAdd: { adding = true }).id(refreshToken) }
                 .tabItem { Label("Style Me", systemImage: "sparkles") }.tag(0)
-            WardrobeView().tabItem { Label("Closet", systemImage: "hanger") }.tag(1)
+            WardrobeView().tabItem { Label("Closet", systemImage: "tshirt") }.tag(1)
             NavigationStack { FaceOffView() }.tabItem { Label("Face-Off", systemImage: "arrow.left.arrow.right") }.tag(2)
             NavigationStack { RefreshView() }.tabItem { Label("Refresh", systemImage: "arrow.triangle.2.circlepath") }.tag(3)
             NavigationStack { ProfileView() }.tabItem { Label("You", systemImage: "person") }.tag(4)

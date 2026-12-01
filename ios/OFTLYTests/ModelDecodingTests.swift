@@ -1,7 +1,8 @@
 import XCTest
+import UIKit
 @testable import OFTLY
 
-/// Written without being compiled or run (no Xcode in the authoring environment). Run in Xcode: Product > Test.
+/// Decoding tests use the same JSON shapes the FastAPI server returns. Run in Xcode: Product > Test.
 final class ModelDecodingTests: XCTestCase {
     private let decoder: JSONDecoder = { let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase; return d }()
 
@@ -12,7 +13,7 @@ final class ModelDecodingTests: XCTestCase {
     }
 
     func testGarmentPageDecodes() throws {
-        let json = #"{"items":[{"id":1,"name":"White shirt","category":"shirts","category_label":"Shirts","primary_color":"white","pattern":"solid","brand":"","material":"","notes":"","favorite":false,"status":"available","formality":3,"image":null}],"total":1,"page":1,"pages":1}"#
+        let json = #"{"items":[{"id":1,"name":"White shirt","category":"shirts","category_label":"Shirts","primary_color":"white","pattern":"solid","brand":"","material":"","notes":"","favorite":false,"status":"available","formality":3,"image":null,"section":"clothes"}],"total":1,"page":1,"pages":1}"#
         let p = try decoder.decode(ItemPage.self, from: Data(json.utf8))
         XCTAssertEqual(p.items.first?.primaryColor, "white"); XCTAssertNil(p.items.first?.imagePath)
     }
@@ -25,5 +26,58 @@ final class ModelDecodingTests: XCTestCase {
 
     func testUnconfiguredReleaseBuildRefusesToConnect() {
         XCTAssertNotNil(APIError.notConfigured.errorDescription)
+    }
+
+    private let item = #"{"id":1,"name":"White shirt","category":"shirts","category_label":"Shirts","primary_color":"white","pattern":"solid","brand":"","material":"","notes":"","favorite":false,"status":"available","formality":3,"image":null,"section":"clothes"}"#
+
+    func testInsightsDecodesWithMixedColourPairs() throws {
+        let json = #"{"total":10,"worn_30d":4,"never_worn":2,"dormant_60d":3,"dormant_90d":2,"colours":[["white",3],["navy",2]],"neutral_share":0.8,"cost_per_wear":[{"id":1,"name":"Shirt","per_wear":4.5,"wears":2,"price":9}],"unlock":{"slot":"shoes","label":"a pair of shoes","gain":6,"now":2,"basis":"3 tops"},"gaps":[{"message":"No shoes","severity":"high"}],"duplicates":[{"item_ids":[1,2],"names":["A","B"],"reason":"same colour"}]}"#
+        let i = try decoder.decode(Insights.self, from: Data(json.utf8))
+        XCTAssertEqual(i.worn30d, 4); XCTAssertEqual(i.dormant60d, 3)
+        XCTAssertEqual(i.colours?.first?.name, "white"); XCTAssertEqual(i.colours?.first?.count, 3)
+        XCTAssertEqual(i.costPerWear?.first?.perWear, 4.5); XCTAssertEqual(i.unlock?.gain, 6)
+    }
+
+    func testEditorialDecodes() throws {
+        let json = #"{"versatile":[{"id":1,"name":"Shirt","image_url":"/media/a.jpg","note":"Pairs well"}],"colours_to_try":[{"colour":"olive","note":"x","matches":2}],"one_piece_ways":{"item":{"id":1,"name":"Shirt","image_url":null},"ways":[{"items":[{"id":1,"name":"Shirt","image_url":null}],"style":{"title":"Easy","colour_story":"Calm"}}]},"week_edit":[{"item_ids":[1,2],"items":[{"id":1,"name":"Shirt","image_url":null}],"signature":"1-2"}]}"#
+        let e = try decoder.decode(Editorial.self, from: Data(json.utf8))
+        XCTAssertEqual(e.versatile.count, 1); XCTAssertEqual(e.coloursToTry.first?.colour, "olive")
+        XCTAssertEqual(e.onePieceWays?.ways.first?.style?.title, "Easy"); XCTAssertEqual(e.weekEdit.count, 1)
+    }
+
+    func testFaceOffPairAndNotEnoughVariety() throws {
+        let side = #"{"item_ids":[1,2],"items":[\#(item)],"style":{"title":"Calm"}}"#
+        let ok = #"{"ok":true,"a":\#(side),"b":\#(side),"ai_pick":"tie","reason":"Close."}"#
+        let p = try decoder.decode(FaceOffPair.self, from: Data(ok.utf8))
+        XCTAssertTrue(p.ok); XCTAssertEqual(p.a?.itemIds, [1, 2]); XCTAssertEqual(p.aiPick, "tie")
+        let no = try decoder.decode(FaceOffPair.self, from: Data(#"{"ok":false,"message":"Add more."}"#.utf8))
+        XCTAssertFalse(no.ok); XCTAssertNil(no.a)
+    }
+
+    func testFaceChoiceEncodesSnakeCase() throws {
+        let e = JSONEncoder(); e.keyEncodingStrategy = .convertToSnakeCase
+        let s = String(data: try e.encode(FaceChoiceBody(a: [1, 2], b: [3, 4], aiPick: "a", choice: "b")), encoding: .utf8)!
+        XCTAssertTrue(s.contains("ai_pick")); XCTAssertTrue(s.contains("\"choice\":\"b\""))
+    }
+
+    func testStylistResponseDecodes() throws {
+        let json = #"{"outfits":[],"message":"none","understood":["work"],"not_understood":["xyz"]}"#
+        let r = try decoder.decode(StylistResponse.self, from: Data(json.utf8))
+        XCTAssertEqual(r.understood, ["work"]); XCTAssertEqual(r.notUnderstood, ["xyz"])
+    }
+
+    func testStyleGuidesMatchWebsite() {
+        XCTAssertEqual(StyleGuides.all.count, 8)
+        XCTAssertTrue(StyleGuides.all.allSatisfy { !$0.title.isEmpty && !$0.sections.isEmpty })
+    }
+
+    func testLegalLinksNeverFallBackToPlaceholders() {
+        for u in [Legal.privacyURL, Legal.termsURL, Legal.supportURL, Legal.resetURL] {
+            XCTAssertFalse(u.absoluteString.contains("YOUR_WEBSITE")); XCTAssertFalse(u.absoluteString.contains("apple.com"))
+        }
+    }
+
+    func testBundledFontsAreRegistered() {
+        for n in ["Fraunces-Regular", "Fraunces-Medium", "Fraunces-SemiBold", "Fraunces-Italic"] { XCTAssertNotNil(UIFont(name: n, size: 12), "\(n) missing from the bundle") }
     }
 }

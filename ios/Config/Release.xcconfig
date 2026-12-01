@@ -1,8 +1,9 @@
-OFTLY_API_BASE = https:/$()/ehhwdaedremlhfbnwoxn.supabase.co
-OFTLY_PRIVACY_URL = https:/$()/YOUR_WEBSITE/#/privacy
-OFTLY_TERMS_URL = https:/$()/YOUR_WEBSITE/#/terms
-OFTLY_SUPPORT_URL = https:/$()/YOUR_WEBSITE/#/help
-OFTLY_RESET_URL = https:/$()/YOUR_WEBSITE/#/forgot
+// Release: talks to the live OFTLY server (same backend and website). Not a secret; it is the public address.
+OFTLY_API_BASE = https:/$()/oftly.onrender.com
+OFTLY_PRIVACY_URL = https:/$()/oftly.onrender.com/#/privacy
+OFTLY_TERMS_URL = https:/$()/oftly.onrender.com/#/terms
+OFTLY_SUPPORT_URL = https:/$()/oftly.onrender.com/#/help
+OFTLY_RESET_URL = https:/$()/oftly.onrender.com/#/forgot
 SWIFT_COMPILATION_MODE = wholemodule
 SWIFT_OPTIMIZATION_LEVEL = -O
 ENABLE_TESTABILITY = NO

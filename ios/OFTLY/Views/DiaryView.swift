@@ -85,3 +85,20 @@ struct DiaryView: View {
         return f.date(from: iso)?.formatted(.dateTime.weekday(.wide).day().month(.wide)) ?? iso
     }
 }
+
+/// One diary entry: the pieces as small photos with the outfit's name.
+struct OutfitStrip: View {
+    let entry: DiaryEntry
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(entry.items) { g in
+                        RemoteImage(path: g.imageUrl, label: g.name).frame(width: 70, height: 90).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                }
+            }
+            Text(entry.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+        }.accessibilityElement(children: .combine)
+    }
+}

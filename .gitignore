@@ -8,3 +8,11 @@ backups/
 node_modules/
 .DS_Store
 data-beta/
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+build.log
+DerivedData/
+*.ipa
+*.xcarchive

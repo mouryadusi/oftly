@@ -1,5 +1,5 @@
 # XcodeGen spec. Generate the Xcode project on a Mac with:  brew install xcodegen && cd ios && xcodegen generate
-# No .xcodeproj is committed: it could not be produced or opened in the authoring environment (no macOS, no Xcode).
+# The committed OFTLY.xcodeproj is generated from this file. After pulling changes that add files (new screens, fonts), run xcodegen generate again.
 name: OFTLY
 options:
   bundleIdPrefix: com.example            # REPLACE: the owner's reverse-DNS prefix, then set PRODUCT_BUNDLE_IDENTIFIER below
@@ -11,8 +11,8 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1"          # iPhone only
-    MARKETING_VERSION: "4.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "5.3.0"
+    CURRENT_PROJECT_VERSION: "10"
     DEVELOPMENT_TEAM: "22S2U95C2M"                 # REPLACE: owner's Apple Team ID (not a secret, but not ours to invent)
     CODE_SIGN_STYLE: Automatic
 targets:
@@ -30,6 +30,9 @@ targets:
       path: OFTLY/Info.plist
       properties:
         CFBundleDisplayName: OFTLY
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [Fraunces-Regular.ttf, Fraunces-Medium.ttf, Fraunces-SemiBold.ttf, Fraunces-Italic.ttf]
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchLogo
