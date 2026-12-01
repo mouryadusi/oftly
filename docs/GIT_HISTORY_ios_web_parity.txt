@@ -1,0 +1,14 @@
+ba731c8 docs: START_HERE with honest release status
+4c16088 docs: security audit, testing guide, build and release, known limitations, production readiness, App Store submission pack
+fc08d67 tests: update iOS contract checks for deliberate decisions (live Release URL, SFSafari for legal pages, UserDefaults manifest, five website tabs)
+0de8b6d iOS: accessibility and display settings, UI test target, CI workflow, privacy manifest UserDefaults reason
+0d77cb9 iOS: weather-aware styling and destination/day planner, city and weather opt-in in profile
+9568340 iOS: photo outfit log, tests for Discover/collections/import/log, docs
+2546976 iOS: Discover, look detail, collections, add-from-link
+f003ded iOS: config fixes (Release URLs, fonts, versions), tests, parity doc
+e503908 iOS: five-tab shell matching the website, restyled auth/diary/saved outfits, plan saved outfits
+8aab5cc iOS: You hub, edit profile, style guides, in-app web pages
+462ad3d iOS: Today, Ask and Refresh screens
+f3e4b0f iOS: Closet grid, detail and editor restyled to match the website
+01184ba iOS: shared looks feed, Face-Off screen, insight/editorial models
+207cfcc iOS: Maison design system (Theme) and bundled Fraunces fonts
