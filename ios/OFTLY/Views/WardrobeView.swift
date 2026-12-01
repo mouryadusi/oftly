@@ -218,15 +218,28 @@ struct GarmentEditor: View {
     @State private var recognising = false
     @State private var suggestion: Suggestion?
     @State private var recognitionNote: String?
+    @State private var link = ""
+    @State private var importing = false
+    @State private var importNote: String?
 
     var body: some View {
         NavigationStack {
             Form {
                 Section(editing == nil ? "Photo (optional)" : "Replace photo (optional)") {
+                    if preview == nil, editing == nil, let im = g.image { RemoteImage(path: "/media/\(im)", label: "Imported photo").frame(height: 160) }
                     if let preview { Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 220).accessibilityLabel("Selected photo") }
                     PhotosPicker(selection: $picked, matching: .images) { Label("Choose from your photos", systemImage: "photo") }
                     if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { Label("Take a photo", systemImage: "camera") } }
                     if recognising { ProgressView("Checking the photo") }
+                }
+                if editing == nil {
+                    Section {
+                        TextField("https://shop.example/product", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Button(importing ? "Reading the page" : "Fetch details") { Task { await importLink() } }
+                            .disabled(importing || link.trimmingCharacters(in: .whitespaces).isEmpty)
+                    } header: { Text("Add from a product link (optional)") } footer: {
+                        Text(importNote ?? "OFTLY reads the public product page and fills what it finds. You check every field before saving. Nothing is saved until you tap Save.")
+                    }
                 }
                 Section {
                     TextField("Name, for example White linen shirt", text: $g.name)
@@ -289,6 +302,26 @@ struct GarmentEditor: View {
                 recognitionNote = r.suggestion == nil ? "The recognition model could not tell what this is. Choose the category yourself." : "The category above is only a suggestion. You confirm it."
             } else { recognitionNote = "Automatic recognition is not available on this server. Choose the category yourself." }
         } catch { self.error = error.localizedDescription }
+    }
+
+    /// Fills only fields that are still empty, so nothing the person typed is overwritten. The category is only set if the server's value is one of the person's categories.
+    private func importLink() async {
+        importing = true; defer { importing = false }
+        do {
+            let r: ImportResult = try await APIClient.shared.post("/api/import-url", body: ImportBody(url: link.trimmingCharacters(in: .whitespaces)))
+            guard r.ok else { importNote = (r.error ?? "The import did not work.") + " Nothing was changed. You can still add this item manually."; return }
+            var filled: [String] = []
+            func take(_ key: String, _ label: String, _ cur: String, _ set: (String) -> Void) {
+                if cur.trimmingCharacters(in: .whitespaces).isEmpty, let v = r.fields?[key]?.value, !v.isEmpty { set(v); filled.append(label) }
+            }
+            take("name", "name", g.name) { g.name = String($0.prefix(120)) }
+            take("brand", "brand", g.brand) { g.brand = $0 }
+            take("material", "fabric", g.material) { g.material = $0 }
+            take("primary_color", "colour", g.primaryColor) { g.primaryColor = $0 }
+            if g.category.isEmpty, let c = r.fields?["category"]?.value, cats.contains(where: { $0.id == c }) { g.category = c; filled.append("category") }
+            if let img = r.image { g.image = img; filled.append("photo") }
+            importNote = (filled.isEmpty ? "Nothing could be read from that page." : "Filled in: " + filled.joined(separator: ", ") + ".") + " Please check each field before saving."
+        } catch { importNote = error.localizedDescription }
     }
 
     private func save() async {

@@ -53,6 +53,8 @@ struct ProfileView: View {
                     }
                 }
                 MenuGroup {
+                    link("Discover", "Looks to borrow from") { DiscoverView() }; Divider().overlay(Theme.line)
+                    link("Collections", "Saved from Discover") { CollectionsView() }; Divider().overlay(Theme.line)
                     link("Planner & diary", "What you wore and what you planned") { DiaryView() }; Divider().overlay(Theme.line)
                     link("Saved outfits", "Looks you kept") { SavedOutfitsView() }; Divider().overlay(Theme.line)
                     link("Style memory", "What OFTLY has learned") { MemoryView() }; Divider().overlay(Theme.line)

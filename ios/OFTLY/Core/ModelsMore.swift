@@ -60,3 +60,37 @@ struct ProfilePrefsPatch: Encodable {
     var preferredStyles: [String]?; var favoriteColors: [String]?
 }
 struct Summary: Decodable { let total: Int }
+
+// MARK: Discover and collections
+struct InspoLook: Decodable, Identifiable, Hashable {
+    let id: String; let group: String; let title: String; let tags: [String]; let occasion: String
+    let about: String; let palette: [String]; let pieces: [String]; let savedIn: [Int]?
+}
+struct InspoList: Decodable { let groups: [String]?; let looks: [InspoLook] }
+struct MatchPiece: Decodable, Identifiable { var id: String { slot + want }; let slot: String; let want: String; let required: Bool; let itemId: Int?; let itemName: String?; let match: String }
+struct MatchItem: Decodable { let id: Int; let name: String; let imageUrl: String? }
+struct LookMatch: Decodable { let pieces: [MatchPiece]; let itemIds: [Int]; let complete: Bool; let notes: [String]?; let summary: String; let items: [MatchItem] }
+struct LookCollection: Decodable, Identifiable, Hashable { let id: Int; let name: String; let cover: String?; let looks: Int? }
+struct CollectionDetail: Decodable { let id: Int; let name: String; let cover: String?; let looks: [InspoLook] }
+struct CollectionName: Encodable { let name: String }
+struct CollectionCover: Encodable { let cover: String }
+struct MoveBody: Encodable { let to: Int }
+
+// MARK: Import from a product link
+struct LooseString: Decodable {
+    let value: String?
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let s = try? c.decode(String.self) { value = s }
+        else if let i = try? c.decode(Int.self) { value = String(i) }
+        else if let d = try? c.decode(Double.self) { value = String(d) }
+        else { value = nil }
+    }
+}
+struct ImportBody: Encodable { let url: String }
+struct ImportResult: Decodable {
+    let ok: Bool; let status: String?; let error: String?
+    let fields: [String: LooseString]?
+    let image: String?; let suggestedColor: String?
+    let warnings: [String]?
+}
