@@ -13,6 +13,9 @@ final class LooksModel: ObservableObject {
     @Published var notice: String?
     @Published var understood: [String] = []
     @Published var saved: Set<String> = []
+    @Published var weather: Weather?
+    var destination = ""
+    var day = 0
     private var seed = Int.random(in: 1...10_000)
     let source: Source
     init(_ source: Source) { self.source = source }
@@ -26,8 +29,10 @@ final class LooksModel: ObservableObject {
                 var q = ["count": "4", "seed": String(seed)]
                 if !occasion.isEmpty { q["occasion"] = occasion }
                 if let anchor { q["anchor"] = String(anchor.id) }
+                if !destination.isEmpty { q["destination"] = destination }
+                if day > 0 { q["day"] = String(day) }
                 let r: LooksResponse = try await APIClient.shared.get("/api/outfits/generate", query: q)
-                looks = r.outfits
+                looks = r.outfits; weather = r.weather
                 message = r.outfits.isEmpty ? (r.message ?? "Add a top, bottom and shoes to your wardrobe and OFTLY can suggest outfits.") : nil
             case .ask(let text):
                 let r: StylistResponse = try await APIClient.shared.post("/api/stylist", body: StylistBody(text: text))

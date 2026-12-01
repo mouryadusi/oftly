@@ -52,10 +52,12 @@ struct FaceChoiceBody: Encodable { let a: [Int]; let b: [Int]; let aiPick: Strin
 struct FaceOffPast: Decodable, Identifiable { let id: Int; let choice: String; let aiPick: String; let createdAt: String? }
 
 struct ProfilePrefs: Decodable {
+    let city: String?; let useWeather: Bool?
     let preferredName: String?; let bodyType: String?; let clothingSize: String?; let shoeSize: String?
     let preferredStyles: [String]?; let favoriteColors: [String]?; let silhouettes: [String]?
 }
 struct ProfilePrefsPatch: Encodable {
+    var city: String?; var useWeather: Bool?
     var preferredName: String?; var bodyType: String?; var clothingSize: String?; var shoeSize: String?
     var preferredStyles: [String]?; var favoriteColors: [String]?
 }
@@ -115,3 +117,12 @@ struct LogView: Decodable {
 struct LogDecisionBody: Encodable { let action: String; let itemId: Int? }
 struct LogConfirmBody: Encodable { let decisions: [String: LogDecisionBody]; let addItemIds: [Int]; let allowPartial: Bool }
 struct LogCorrectBody: Encodable { let itemIds: [Int] }
+
+struct Weather: Decodable {
+    let available: Bool; let reason: String?; let off: Bool?
+    let city: String?; let country: String?; let day: Int?; let date: String?
+    let tempC: Double?; let tempMin: Double?; let tempMax: Double?
+    let humidity: Double?; let windKph: Double?; let rainChance: Double?; let band: String?
+    let source: String?
+}
+struct WeatherOptIn: Encodable { let useWeather: Bool }

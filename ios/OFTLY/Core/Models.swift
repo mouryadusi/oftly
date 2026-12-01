@@ -115,7 +115,7 @@ struct Look: Decodable, Identifiable {
     let reason: String
     let style: StyleInfo?
 }
-struct LooksResponse: Decodable { let outfits: [Look]; let message: String? }
+struct LooksResponse: Decodable { let outfits: [Look]; let message: String?; let weather: Weather? }
 
 struct OutfitSave: Encodable { let name: String; let itemIds: [Int]; let reason: String }
 struct SavedOutfit: Decodable, Identifiable { let id: Int; let name: String? }

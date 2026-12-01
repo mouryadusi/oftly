@@ -35,6 +35,7 @@ struct TodayView: View {
                 else {
                     SectionTitle("Today’s pick")
                     OccasionChips(selection: $occasion)
+                    ForecastCard(model: looks) { Task { await looks.load(occasion: occasion, reshuffle: true) } }
                     LooksList(model: looks)
                     Button("Show other outfits") { Task { await looks.load(occasion: occasion, reshuffle: true) } }.buttonStyle(QuietButtonStyle())
                     if let ed = editorial { editorialModules(ed) }

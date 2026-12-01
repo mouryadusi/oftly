@@ -122,6 +122,7 @@ struct PreferencesView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""; @State private var body_ = ""; @State private var clothing = ""; @State private var shoe = ""
     @State private var styles = ""; @State private var colours = ""
+    @State private var city = ""; @State private var useWeather = false
     @State private var busy = false; @State private var error: String?
     @State private var loaded = false
 
@@ -133,6 +134,9 @@ struct PreferencesView: View {
                 TextField("Clothing size (optional)", text: $clothing)
                 TextField("Shoe size (optional)", text: $shoe)
             }
+            Section { TextField("Home city (for weather)", text: $city).textContentType(.addressCity)
+                      Toggle("Use weather for suggestions", isOn: $useWeather) }
+                header: { Text("Weather") } footer: { Text("Off by default. When on, only the place name is sent to the Open-Meteo weather service, never your account, photos or wardrobe.") }
             Section { TextField("Styles, e.g. minimal, classic", text: $styles).textInputAutocapitalization(.never)
                       TextField("Favourite colours, e.g. navy, cream", text: $colours).textInputAutocapitalization(.never) }
                 header: { Text("Your taste") } footer: { Text("Separate with commas. Sizes and body type are kept for you and are not used to score outfits.") }
@@ -145,6 +149,7 @@ struct PreferencesView: View {
             guard !loaded else { return }
             if let p: ProfilePrefs = try? await APIClient.shared.get("/api/preferences") {
                 name = p.preferredName ?? ""; body_ = p.bodyType ?? ""; clothing = p.clothingSize ?? ""; shoe = p.shoeSize ?? ""
+                city = p.city ?? ""; useWeather = p.useWeather ?? false
                 styles = (p.preferredStyles ?? []).joined(separator: ", "); colours = (p.favoriteColors ?? []).joined(separator: ", ")
             }
             loaded = true
@@ -154,7 +159,7 @@ struct PreferencesView: View {
     private func split(_ s: String) -> [String] { s.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }.prefix(30).map { String($0.prefix(40)) } }
     private func save() async {
         busy = true; defer { busy = false }
-        let p = ProfilePrefsPatch(preferredName: String(name.prefix(80)), bodyType: String(body_.prefix(80)), clothingSize: String(clothing.prefix(80)), shoeSize: String(shoe.prefix(80)),
+        let p = ProfilePrefsPatch(city: String(city.prefix(80)), useWeather: useWeather, preferredName: String(name.prefix(80)), bodyType: String(body_.prefix(80)), clothingSize: String(clothing.prefix(80)), shoeSize: String(shoe.prefix(80)),
                                   preferredStyles: split(styles), favoriteColors: split(colours))
         do { let _: EmptyResponse = try await APIClient.shared.put("/api/preferences", body: p); Haptics.success(); onSaved(); dismiss() }
         catch { self.error = error.localizedDescription }
