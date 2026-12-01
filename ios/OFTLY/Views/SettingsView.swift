@@ -10,7 +10,7 @@ struct SettingsView: View {
     @State private var password = ""
 
     var body: some View {
-        NavigationStack {
+        Group {
             Form {
                 if case .signedIn(let u) = session.state { Section("Account") { LabeledContent("Email", value: u.email); if !u.displayName.isEmpty { LabeledContent("Name", value: u.displayName) }
                     if let b = u.ageBand, let band = AgeBand(rawValue: b) { LabeledContent("Age range", value: band.label) } } }
@@ -22,13 +22,14 @@ struct SettingsView: View {
                 Section("About") {
                     Link("Privacy policy", destination: Legal.privacyURL); Link("Terms of service", destination: Legal.termsURL); Link("Support", destination: Legal.supportURL)
                 }
-                if let message { Section { Text(message).foregroundStyle(.secondary) } }
+                if let message { Section { Text(message).foregroundStyle(Theme.mute) } }
                 Section {
                     Button("Sign out") { Task { await session.signOut() } }
                     Button("Delete my account", role: .destructive) { deleting = true }
                 } footer: { Text("Deleting your account removes your wardrobe, photos, outfits and sign-in from OFTLY straight away. It can't be undone.") }
             }
-            .navigationTitle("Settings")
+            .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
+            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
             .sheet(item: Binding(get: { exportURL.map(ShareItem.init) }, set: { if $0 == nil { exportURL = nil } })) { ShareSheet(url: $0.url) }
             .confirmationDialog("Delete all garments, outfits, photos and history? Your account stays.", isPresented: $confirmWipe, titleVisibility: .visible) {
                 Button("Delete wardrobe data", role: .destructive) { Task { do { try await APIClient.shared.send("DELETE", "/api/data", query: ["confirm": "true"]); message = "Wardrobe data deleted." } catch { message = error.localizedDescription } } }

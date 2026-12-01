@@ -4,11 +4,13 @@ import SwiftUI
 struct OFTLYApp: App {
     @StateObject private var session = Session()
     @Environment(\.scenePhase) private var phase
+    init() { Appearance.apply() }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(session)
+                .tint(Theme.accent)
                 .task { await session.bootstrap() }
                 .onChange(of: phase) { _, new in
                     // Coming back to the foreground: confirm the session is still valid (it may have expired or been revoked).
@@ -24,7 +26,7 @@ struct RootView: View {
     @EnvironmentObject var session: Session
     var body: some View {
         switch session.state {
-        case .loading: ProgressView("Opening OFTLY").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .loading: ProgressView("Opening OFTLY").frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.paper)
         case .signedOut: AuthView()
         case .needsAge: AgeView()
         case .signedIn: MainTabs()
@@ -32,27 +34,22 @@ struct RootView: View {
     }
 }
 
+/// The same five destinations as the website's navigation: Style Me, Closet, Face-Off, Refresh, You.
 struct MainTabs: View {
     @State private var tab = 0
+    @State private var adding = false
+    @State private var refreshToken = 0
+
     var body: some View {
         TabView(selection: $tab) {
-            HomeView(open: { tab = $0 }).tabItem { Label("Home", systemImage: "house") }.tag(0)
-            WardrobeView().tabItem { Label("Wardrobe", systemImage: "tshirt") }.tag(1)
-            LooksView().tabItem { Label("Style me", systemImage: "sparkles") }.tag(2)
-            DiaryView().tabItem { Label("Diary", systemImage: "calendar") }.tag(3)
-            YouView().tabItem { Label("You", systemImage: "person") }.tag(4)
-        }.tint(Theme.ink)
-    }
-}
-
-/// Style memory and settings share one tab so the tab bar stays at five items.
-struct YouView: View {
-    @State private var page = 0
-    var body: some View {
-        VStack(spacing: 0) {
-            Picker("Section", selection: $page) { Text("Style memory").tag(0); Text("Settings").tag(1) }
-                .pickerStyle(.segmented).padding(.horizontal, Theme.space).padding(.top, 8)
-            if page == 0 { MemoryView() } else { SettingsView() }
-        }.background(Theme.paper)
+            NavigationStack { TodayView(onAdd: { adding = true }).id(refreshToken) }
+                .tabItem { Label("Style Me", systemImage: "sparkles") }.tag(0)
+            WardrobeView().tabItem { Label("Closet", systemImage: "hanger") }.tag(1)
+            NavigationStack { FaceOffView() }.tabItem { Label("Face-Off", systemImage: "arrow.left.arrow.right") }.tag(2)
+            NavigationStack { RefreshView() }.tabItem { Label("Refresh", systemImage: "arrow.triangle.2.circlepath") }.tag(3)
+            NavigationStack { ProfileView() }.tabItem { Label("You", systemImage: "person") }.tag(4)
+        }
+        .tint(Theme.accent)
+        .sheet(isPresented: $adding) { GarmentEditor { _ in refreshToken += 1 } }
     }
 }

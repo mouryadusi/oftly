@@ -13,7 +13,7 @@ struct DiaryView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if let error { Text(error).foregroundStyle(Theme.danger) }
@@ -52,10 +52,10 @@ struct DiaryView: View {
             .confirmationDialog("Remove this diary entry? Your garments and saved outfits are not deleted.", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
                 Button("Remove entry", role: .destructive) { if let e = removing { Task { await remove(e) } } }
             }
-            .navigationTitle("Diary")
+            .navigationTitle("Planner & diary").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button { shift(-1) } label: { Label("Previous month", systemImage: "chevron.left") } }
-                ToolbarItem(placement: .principal) { Text(title).font(.headline) }
+                ToolbarItem(placement: .principal) { Text(title).font(.oftlySubheading) }
                 ToolbarItem(placement: .topBarTrailing) { Button { shift(1) } label: { Label("Next month", systemImage: "chevron.right") } }
             }
             .task(id: monthKey) { await load() }
