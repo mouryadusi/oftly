@@ -19,6 +19,8 @@ The native SwiftUI app was an independent re-implementation with its own tabs, p
 | Discover, look detail (what your closet can make), collections | `DiscoverView`, `LookDetailView`, `CollectionsView` |
 | Add item from a product link | field in the Add item screen (fills empty fields only) |
 | Log outfit from a photo (confirm, correct, undo) | `LogOutfitView` (needs the server's recognition model; says so when it is off) |
+| Weather and destination/day planner | `ForecastCard` on Today; city and weather opt-in in Edit profile |
+| Accessibility presets | `AccessibilityView` (appearance, minimum text size) plus system settings; web presets are not ported |
 | Style guides (8) | `StyleGuidesView`, generated from `frontend/guides.js` |
 | Settings, Style memory, Saved outfits | restyled, unchanged behaviour |
 | Help, Privacy, Terms, Community, Forgot password | the website's own pages in an in-app browser sheet |
@@ -26,7 +28,7 @@ The native SwiftUI app was an independent re-implementation with its own tabs, p
 
 ## Not in the app yet (honest list)
 
-Outfit extraction from a photo into the closet (separate from the log), weather strip and "plan for a place", accessibility presets, and the Get-the-app page. These exist on the website only.
+Garment cut-outs from a photo into the closet (needs the recognition model), the web's colour-vision and condition presets, a separate week-grid planner, and the Get-the-app page. See KNOWN_LIMITATIONS.md.
 
 ## Fixed configuration problems
 
@@ -38,7 +40,7 @@ Outfit extraction from a photo into the closet (separate from the log), weather 
 
 ## Verification status (read this)
 
-Verified here: source review, brace/paren balance of every Swift file, every referenced type exists, JSON shapes checked against the backend code.
+Executed here: `tests/test_ios_contract.py` (7 checks, PASS). Reviewed by reading: source review, brace/paren balance of every Swift file, every referenced type exists, JSON shapes checked against the backend code.
 **Not verified (no macOS, Xcode or Swift compiler was available): compile, unit tests, simulator, device, Release archive, signed IPA.** Expect to fix a few small compiler errors on the first build.
 
 ## Build, test, archive (on your Mac)
