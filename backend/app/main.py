@@ -144,7 +144,7 @@ def ready():
         raise HTTPException(503, "Not ready")
     if not config.storage_ok():
         raise HTTPException(503, "Storage is not durable")      # only when OFTLY_REQUIRE_PERSISTENT_STORAGE=1 and the folder is not a mount or confirmed
-    return {"status": "ready", "storage": config.storage_status()["state"]}
+    return {"status": "ready"}
 
 @app.get("/api/categories")
 def categories():

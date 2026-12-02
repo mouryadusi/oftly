@@ -24,6 +24,8 @@ ENV = {
     "TRUSTED_PROXIES": ("none", "Comma-separated IPs/networks of reverse proxies whose X-Forwarded-For is believed. Without it the peer address is used and the header is ignored."),
     "AUDIT_SALT": ("random, stored in data/.audit_salt", "Secret for the keyed hash that stands in for IP addresses in the audit log."),
     "AUDIT_RETENTION_DAYS": ("90", "Audit-log rows older than this are deleted."),
+    "STORAGE_PERSISTENT": ("unset", "1 confirms that the data folder is on durable storage even though it is not itself a mount point (for example a sub-folder of a persistent disk). Silences the hosted-platform warning."),
+    "REQUIRE_PERSISTENT_STORAGE": ("unset", "1 makes /api/ready return 503 unless the data folder is a mount point or OFTLY_STORAGE_PERSISTENT=1, so a deploy without a persistent disk never goes live."),
     "ALERT_WEBHOOK": ("unset", "https URL that receives a small JSON body for security alerts (account lockout, invite guessing). Never includes email or IP."),
     "LOG_LEVEL": ("INFO", "Python log level for the JSON application log."),
     "DEBUG": ("0", "1 enables API docs and debug behaviour. Never set in production."),
