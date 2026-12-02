@@ -54,6 +54,7 @@ struct ProfileView: View {
                 }
                 MenuGroup {
                     link("Log outfit from a photo", "Record what you are wearing") { LogOutfitView() }; Divider().overlay(Theme.line)
+                    link("Add garments from photos", "Cut items out of outfit photos") { ExtractView() }; Divider().overlay(Theme.line)
                     link("Discover", "Looks to borrow from") { DiscoverView() }; Divider().overlay(Theme.line)
                     link("Collections", "Saved from Discover") { CollectionsView() }; Divider().overlay(Theme.line)
                     link("Planner & diary", "What you wore and what you planned") { DiaryView() }; Divider().overlay(Theme.line)

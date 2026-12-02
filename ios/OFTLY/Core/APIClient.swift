@@ -93,6 +93,18 @@ final class APIClient {
         return try await decodeBody(try await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)", retry: false))
     }
 
+    /// Multipart upload of several JPEGs under the repeated form field `files` (outfit cut-outs, up to 6 per request).
+    func uploadMany<T: Decodable>(_ path: String, field: String = "files", jpegs: [Data]) async throws -> T {
+        let boundary = "oftly-" + UUID().uuidString
+        var body = Data()
+        for (i, j) in jpegs.enumerated() {
+            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(field)\"; filename=\"photo\(i + 1).jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
+            body.append(j); body.append("\r\n")
+        }
+        body.append("--\(boundary)--\r\n")
+        return try await decodeBody(try await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)", retry: false))
+    }
+
     func imageData(_ path: String) async throws -> Data { try await send("GET", path, retry: true) }
 
     // MARK: core

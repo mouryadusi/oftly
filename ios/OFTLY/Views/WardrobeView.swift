@@ -12,6 +12,7 @@ struct WardrobeView: View {
     @State private var status = ""
     @State private var loading = true
     @State private var error: String?
+    @State private var extracting = false
     @State private var adding = false
     @State private var justAdded: String?
 
@@ -40,6 +41,7 @@ struct WardrobeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        Button { extracting = true } label: { Label("Add from photos", systemImage: "scissors") }
                         Picker("Sort", selection: $sort) { Text("Newest").tag("recent"); Text("Name").tag("name"); Text("Most worn").tag("most_worn"); Text("Least worn").tag("least_worn") }
                         Picker("Status", selection: $status) { Text("Any status").tag(""); Text("Available").tag("available"); Text("In laundry").tag("laundry"); Text("Retired").tag("retired") }
                     } label: { Label("Sort and filter", systemImage: "line.3.horizontal.decrease").foregroundStyle(Theme.accent) }
@@ -48,6 +50,7 @@ struct WardrobeView: View {
             .sheet(isPresented: $adding) { GarmentEditor(defaultSection: section) { saved in
                 if let saved { section = saved.wardrobeSection; justAdded = "Added \(saved.name) to the \(saved.wardrobeSection.title.lowercased())."; Haptics.success() }
                 Task { await load() } } }
+            .sheet(isPresented: $extracting, onDismiss: { Task { await load() } }) { NavigationStack { ExtractView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { extracting = false } } } } }
             .refreshable { await load() }
             .task { section = startSection; await load() }
         }

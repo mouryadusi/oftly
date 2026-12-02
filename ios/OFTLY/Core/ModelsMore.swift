@@ -126,3 +126,15 @@ struct Weather: Decodable {
     let source: String?
 }
 struct WeatherOptIn: Encodable { let useWeather: Bool }
+
+// MARK: garment extraction (/api/extract)
+struct ExtractItem: Decodable, Identifiable {
+    let status: String; let id: Int?; let name: String; let category: String; let groupLabel: String?
+    let imageUrl: String?; let confidence: Double?; let uncertain: [String]?; let reason: String?
+    var uid: String { "\(id ?? -1)-\(name)-\(status)" }
+}
+struct ExtractPhoto: Decodable, Identifiable {
+    let filename: String; let status: String; let message: String?; let items: [ExtractItem]
+    var id: String { filename + status + String(items.count) }
+}
+struct ExtractResult: Decodable { let photos: [ExtractPhoto]; let saved: Int; let duplicates: Int; let failed: Int }

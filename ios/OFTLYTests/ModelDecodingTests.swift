@@ -107,3 +107,11 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertEqual(v.entries.first?.candidates?.first?.id, 2); XCTAssertNil(v.outfit)
     }
 }
+
+extension ModelDecodingTests {
+    func testExtractResultDecodes() throws {
+        let j = #"{"photos":[{"filename":"a.jpg","status":"partial","message":"","stages":[],"items":[{"status":"saved","id":9,"name":"Navy blazer","category":"blazer","group":"tops","group_label":"Tops","image_url":"/media/x.png","confidence":0.8,"uncertain":["colour"],"reason":""},{"status":"failed","id":null,"name":"Shoe","category":"sneakers","group":"shoes","group_label":"Shoes","image_url":null,"confidence":null,"uncertain":[],"reason":"Background removal failed"}]}],"saved":1,"duplicates":0,"failed":1}"#
+        let r = try decoder.decode(ExtractResult.self, from: Data(j.utf8))
+        XCTAssertEqual(r.saved, 1); XCTAssertEqual(r.photos.first?.items.count, 2); XCTAssertNil(r.photos.first?.items.last?.id)
+    }
+}
