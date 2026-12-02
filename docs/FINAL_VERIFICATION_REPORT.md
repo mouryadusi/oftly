@@ -29,3 +29,9 @@ Pin dependencies after `pip-audit`; configure and evaluate a recognition model (
 - Fixed a misleading config hint (`OFTLY_API_HOST` → `OFTLY_API_BASE`).
 - Re-read `weather.py`: it never invents data (returns `available: false` with a reason). Live weather NOT TESTED (no network to Open-Meteo).
 - Still not production-ready; not ready for TestFlight until a Mac build compiles and tests pass.
+
+## Third pass (release-candidate brief)
+- **Regression found and fixed by re-running the suite:** `tests/test_ios_contract.py` failed after commit dcadaf2 because my new `NetworkTests.swift` used invented paths (`/api/ping`, `/api/things`). The contract test is unchanged; the unit tests now use real routes (`/api/summary`, `/api/faceoffs`). The previous “385 passed” was therefore stale for that commit; it is now re-measured: **385 passed, 3 skipped, 23 failed** (the same 23 importer tests, httpx stand-in) at the final commit. Raw output in `docs/reports/`.
+- Environment re-checked: still no Xcode; PyPI still denied; `fastapi`, `httpx`, `argon2-cffi` still missing (inventory in `docs/DEPENDENCY_AUDIT.md`). Added `scripts/make_wheelhouse.sh` and `scripts/install_backend_offline.sh` so an owner can supply wheels and have the full suite run; **neither script has been run end to end** (the installer was only checked to refuse without a wheelhouse).
+- No other phase could be completed beyond what is listed above; HTTP/auth/CSRF/deletion/media/upload tests, importer rerun, `NetworkTests`, compile, iOS tests, device, pip-audit, TestFlight: BLOCKED/NOT TESTED as before.
+- Verdict: **development build**. Not a release candidate in the sense of the brief (nothing was compiled or run on iOS), not ready for TestFlight, not ready for App Store submission.

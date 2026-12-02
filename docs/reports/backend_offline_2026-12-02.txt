@@ -21,7 +21,7 @@ backend/app/importer.py:98: in fetch
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <httpx.Client object at 0x7fe2c71adc80>
+self = <httpx.Client object at 0x7efd13371c80>
 a = ('GET', 'https://93.184.216.34/p')
 k = {'headers': {'User-Agent': 'OFTLYWardrobe/0.5 (personal wardrobe app; reads public product pages on request)', 'Accept...plication/xhtml+xml', 'Accept-Language': 'en', 'Host': 'shop.example'}, 'extensions': {'sni_hostname': 'shop.example'}}
 
@@ -193,7 +193,7 @@ tests/test_importer_extract.py:333: AssertionError
 ___ test_provider_suggestions_are_separate_and_failures_do_not_break_import ____
 
 net = <class 'test_importer_extract.Net'>, account = None
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fe2c71d6dd0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd13392eb0>
 
     def test_provider_suggestions_are_separate_and_failures_do_not_break_import(net, account, monkeypatch):
         from app import intelligence
@@ -400,4 +400,4 @@ FAILED tests/test_importer_extract.py::test_pages_without_product_information_fa
 FAILED tests/test_importer_extract.py::test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>404 Page not found</title></head><body><h1>Page not found</h1></body></html>]
 FAILED tests/test_importer_extract.py::test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>Acme - Fashion Store</title><meta property="og:title" content="Acme - Fashion Store"><meta property="og:image" content="https://shop.example/logo.png"></head><body><h1>New season</h1></body></html>]
 FAILED tests/test_importer_extract.py::test_partial_import_lists_what_is_missing
-23 failed, 385 passed, 3 skipped, 465 warnings in 23.07s
+23 failed, 385 passed, 3 skipped, 465 warnings in 21.95s

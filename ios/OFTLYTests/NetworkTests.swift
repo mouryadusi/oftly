@@ -38,7 +38,7 @@ final class NetworkTests: XCTestCase {
 
     func testGetDecodesSnakeCase() async throws {
         StubProtocol.handler = { _ in (200, Data(#"{"some_value": 7}"#.utf8)) }
-        let p: Ping = try await client().get("/api/ping")
+        let p: Ping = try await client().get("/api/summary")
         XCTAssertEqual(p.someValue, 7)
         XCTAssertEqual(StubProtocol.seen.first?.httpMethod, "GET")
         XCTAssertNil(StubProtocol.seen.first?.value(forHTTPHeaderField: "X-CSRF-Token"), "GET must not send a CSRF header")
@@ -47,7 +47,7 @@ final class NetworkTests: XCTestCase {
     func testUnsafeMethodsSendTheCSRFTokenFromTheCookie() async throws {
         setCSRF("tok123")
         StubProtocol.handler = { _ in (200, Data("{}".utf8)) }
-        let _: EmptyResponse = try await client().post("/api/things", body: Body(aField: "x"))
+        let _: EmptyResponse = try await client().post("/api/faceoffs", body: Body(aField: "x"))
         XCTAssertEqual(StubProtocol.seen.first?.value(forHTTPHeaderField: "X-CSRF-Token"), "tok123")
         XCTAssertEqual(StubProtocol.seen.first?.httpMethod, "POST")
     }
@@ -56,7 +56,7 @@ final class NetworkTests: XCTestCase {
         StubProtocol.handler = { _ in (401, Data(#"{"detail":"Not signed in"}"#.utf8)) }
         let c = client(); let exp = expectation(description: "unauthorised callback")
         c.onUnauthorised = { exp.fulfill() }
-        do { let _: Ping = try await c.get("/api/ping"); XCTFail("should throw") } catch { guard case .unauthorised? = error as? APIError else { return XCTFail("wrong error \(error)") } }
+        do { let _: Ping = try await c.get("/api/summary"); XCTFail("should throw") } catch { guard case .unauthorised? = error as? APIError else { return XCTFail("wrong error \(error)") } }
         await fulfillment(of: [exp], timeout: 2)
     }
 
@@ -71,38 +71,38 @@ final class NetworkTests: XCTestCase {
 
     func testGetRetriesServerErrorsThreeTimes() async {
         StubProtocol.handler = { _ in (503, Data(#"{"detail":"busy"}"#.utf8)) }
-        do { let _: Ping = try await client().get("/api/ping"); XCTFail("should throw") }
+        do { let _: Ping = try await client().get("/api/summary"); XCTFail("should throw") }
         catch { guard case .server(let s, _)? = error as? APIError else { return XCTFail("wrong error \(error)") }; XCTAssertEqual(s, 503) }
         XCTAssertEqual(StubProtocol.seen.count, 3)
     }
 
     func testNonIdempotentPostIsNeverRetried() async {
         StubProtocol.handler = { _ in (500, Data("{}".utf8)) }
-        do { let _: EmptyResponse = try await client().post("/api/things", body: Body(aField: "x")); XCTFail("should throw") } catch {}
+        do { let _: EmptyResponse = try await client().post("/api/faceoffs", body: Body(aField: "x")); XCTFail("should throw") } catch {}
         XCTAssertEqual(StubProtocol.seen.count, 1, "a POST that may have succeeded must not be repeated")
     }
 
     func testOfflineMapsToFriendlyError() async {
         StubProtocol.handler = { _ in throw URLError(.notConnectedToInternet) }
-        do { let _: Ping = try await client().get("/api/ping"); XCTFail("should throw") }
+        do { let _: Ping = try await client().get("/api/summary"); XCTFail("should throw") }
         catch { guard case .offline? = error as? APIError else { return XCTFail("wrong error \(error)") } }
     }
 
     func testFastAPIValidationMessageIsShown() async {
         StubProtocol.handler = { _ in (422, Data(#"{"detail":[{"msg":"Name is required"}]}"#.utf8)) }
-        do { let _: EmptyResponse = try await client().post("/api/things", body: Body(aField: "")); XCTFail("should throw") }
+        do { let _: EmptyResponse = try await client().post("/api/faceoffs", body: Body(aField: "")); XCTFail("should throw") }
         catch { XCTAssertEqual((error as? APIError)?.errorDescription, "Name is required") }
     }
 
     func testUndecodableBodyIsBadResponseNotACrash() async {
         StubProtocol.handler = { _ in (200, Data("not json".utf8)) }
-        do { let _: Ping = try await client().get("/api/ping"); XCTFail("should throw") }
+        do { let _: Ping = try await client().get("/api/summary"); XCTFail("should throw") }
         catch { guard case .badResponse? = error as? APIError else { return XCTFail("wrong error \(error)") } }
     }
 
     func testMissingBaseURLReportsNotConfigured() async {
         let c = APIClient(baseURL: nil, protocolClasses: [StubProtocol.self])
-        do { let _: Ping = try await c.get("/api/ping"); XCTFail("should throw") }
+        do { let _: Ping = try await c.get("/api/summary"); XCTFail("should throw") }
         catch { guard case .notConfigured? = error as? APIError else { return XCTFail("wrong error \(error)") } }
         XCTAssertTrue(StubProtocol.seen.isEmpty)
     }
