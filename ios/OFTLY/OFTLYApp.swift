@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct OFTLYApp: App {
     @StateObject private var session = Session()
+    @ObservedObject private var a11y = A11yStore.shared
     @Environment(\.scenePhase) private var phase
     init() { Appearance.apply() }
 
@@ -11,10 +12,12 @@ struct OFTLYApp: App {
             RootView()
                 .environmentObject(session)
                 .tint(Theme.accent)
-                .modifier(AppDisplay())
+                .a11yApplied(a11y)
+                .id(a11y.appliedRevision)
                 .task { await session.bootstrap() }
                 .onChange(of: phase) { _, new in
                     // Coming back to the foreground: confirm the session is still valid (it may have expired or been revoked).
+                    if new == .active { a11y.expireIfNeeded() }
                     if new == .active, case .signedIn = session.state { Task { await session.bootstrap() } }
                     // Going to the background: nothing sensitive is written to disk, and in-memory photos are dropped.
                     if new == .background { ImageCache.shared.removeAll() }

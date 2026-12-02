@@ -110,6 +110,12 @@ struct GarmentGrid: View {
                         .overlay(alignment: .topTrailing) {
                             if g.favorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.rose).padding(6).accessibilityHidden(true) }
                         }
+                        .overlay(alignment: .bottomTrailing) {
+                            if (A11yGlobal.s["cvd"] ?? "off") != "off", !g.primaryColor.isEmpty {
+                                Text(g.primaryColor.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink)
+                                    .padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(Theme.paper.opacity(0.92))).padding(6)
+                            }
+                        }
                         .overlay(alignment: .bottomLeading) {
                             if g.status != "available" {
                                 Text(g.status.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.onAccent)

@@ -3,6 +3,7 @@ import SwiftUI
 /// Sign in / create account, in the website's style: ivory page, serif headline, white fields with hairline borders, one plum button.
 struct AuthView: View {
     @EnvironmentObject var session: Session
+    @State private var showA11y = false
     @State private var creating = false
     @State private var email = ""
     @State private var password = ""
@@ -51,12 +52,14 @@ struct AuthView: View {
                     Button("Privacy") { web = WebPage(url: Legal.privacyURL) }
                     Button("Terms") { web = WebPage(url: Legal.termsURL) }
                     Button("Help") { web = WebPage(url: Legal.supportURL) }
+                    Button("Accessibility") { showA11y = true }
                 }.font(.footnote).foregroundStyle(Theme.mute).frame(maxWidth: .infinity)
             }.padding(Theme.space)
         }
         .background(Theme.paper.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
         .sheet(item: $web) { SafariView(url: $0.url).ignoresSafeArea() }
+        .sheet(isPresented: $showA11y) { NavigationStack { AccessibilityView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showA11y = false } } } } }
         .onSubmit { if valid { submit() } }
     }
 

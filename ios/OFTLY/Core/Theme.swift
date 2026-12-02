@@ -4,31 +4,33 @@ import UIKit
 /// OFTLY design tokens. These mirror the website ("Maison" palette in frontend/maison.css) so the app and the site read as one product.
 /// Headings use Fraunces (bundled, OFL licence); body text uses the system font, exactly as the website does on iPhone.
 enum Theme {
-    static let paper = Color.dynamic(light: 0xF8F5F0, dark: 0x0E0F17)       // --bg
+    static let paper = Color.dynamic(light: 0xF8F5F0, dark: 0x0E0F17, role: .paper)       // --bg
     static let paper2 = Color.dynamic(light: 0xF1EBE5, dark: 0x141624)      // --bg2
     static let panel = Color.dynamic(light: 0xFFFFFF, dark: 0x191B2A)       // --panel
-    static let ink = Color.dynamic(light: 0x211F20, dark: 0xF2EDE3)         // --ink
-    static let mute = Color.dynamic(light: 0x75606A, dark: 0xAAA8B9)        // --mute
-    static let line = Color.dynamic(light: 0xD9D0CA, dark: 0x2D3046)        // --line
+    static let ink = Color.dynamic(light: 0x211F20, dark: 0xF2EDE3, role: .ink)         // --ink
+    static let mute = Color.dynamic(light: 0x75606A, dark: 0xAAA8B9, role: .mute)        // --mute
+    static let line = Color.dynamic(light: 0xD9D0CA, dark: 0x2D3046, role: .line)        // --line
     static let sand = Color.dynamic(light: 0xEDE3DE, dark: 0x242637)        // --sand
-    static let accent = Color.dynamic(light: 0x3A2835, dark: 0xB9ADF4)      // --accent (Deep Plum)
+    static let accent = Color.dynamic(light: 0x3A2835, dark: 0xB9ADF4, role: .accent)      // --accent (Deep Plum)
     static let onAccent = Color.dynamic(light: 0xFFFFFF, dark: 0x15132A)    // --on-accent
-    static let rose = Color.dynamic(light: 0xBB8288, dark: 0xD9C28F)        // --rose
-    static let sage = Color.dynamic(light: 0x7D827D, dark: 0x8FA8E0)        // --sage
+    static let rose = Color.dynamic(light: 0xBB8288, dark: 0xD9C28F, role: .rose)        // --rose
+    static let sage = Color.dynamic(light: 0x7D827D, dark: 0x8FA8E0, role: .sage)        // --sage
     static let danger = Color.dynamic(light: 0x9B2C2C, dark: 0xE08A8A)
     static let ok = Color.dynamic(light: 0x2F6B3F, dark: 0x8CC79A)
 
     static let space: CGFloat = 16
     static let radius: CGFloat = 16
     static let buttonRadius: CGFloat = 14
-    static let minTap: CGFloat = 48
+    /// 48 pt, larger when the person chose bigger tap targets in Accessibility.
+    static var minTap: CGFloat { switch A11yGlobal.s["targets"] { case "xl": return 68; case "large": return 56; default: return 48 } }
 }
 
 extension Color {
     /// A colour that changes with light or dark appearance. Values are 0xRRGGBB.
-    static func dynamic(light: UInt32, dark: UInt32) -> Color {
+    static func dynamic(light: UInt32, dark: UInt32, role: A11yPalette.Role? = nil) -> Color {
         Color(UIColor { trait in
-            let v = trait.userInterfaceStyle == .dark ? dark : light
+            let isDark = trait.userInterfaceStyle == .dark
+            let v = role.flatMap { A11yPalette.override($0, dark: isDark) } ?? (isDark ? dark : light)
             return UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
         })
     }
@@ -37,7 +39,9 @@ extension Color {
 /// Fraunces files live in Resources/Fonts and are registered through UIAppFonts. If a file is ever missing, SwiftUI falls back to the system font.
 extension Font {
     static func fraunces(_ size: CGFloat, _ weight: String = "Medium", relativeTo style: Font.TextStyle = .title) -> Font {
-        Font.custom("Fraunces-\(weight)", size: size, relativeTo: style)
+        // "Highly legible" typeface option (dyslexia preset): the plain system face instead of the editorial serif.
+        if A11yGlobal.s["font"] == "readable" { return .system(style, design: .default).weight(weight == "Italic" ? .regular : .semibold) }
+        return Font.custom("Fraunces-\(weight)", size: size, relativeTo: style)
     }
     static var oftlyHero: Font { fraunces(38, "Medium", relativeTo: .largeTitle) }
     static var oftlyTitle: Font { fraunces(32, "Medium", relativeTo: .largeTitle) }
@@ -77,7 +81,8 @@ struct QuietButtonStyle: ButtonStyle {
 struct GhostButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent)
-            .frame(minHeight: 44).opacity(configuration.isPressed ? 0.6 : 1)
+            .underline(A11yGlobal.s["links"] == "underline")
+            .frame(minHeight: max(44, Theme.minTap)).opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 

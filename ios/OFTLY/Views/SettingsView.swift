@@ -19,6 +19,7 @@ struct SettingsView: View {
                     Button("Back up with photos (ZIP)") { Task { await export("/api/export/backup", "oftly-backup.zip") } }
                     Button("Delete my wardrobe data", role: .destructive) { confirmWipe = true }
                 }
+                Section("Display") { NavigationLink("Accessibility & display") { AccessibilityView() } }
                 Section("About") {
                     Link("Privacy policy", destination: Legal.privacyURL); Link("Terms of service", destination: Legal.termsURL); Link("Support", destination: Legal.supportURL)
                 }
