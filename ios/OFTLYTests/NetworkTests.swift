@@ -70,10 +70,33 @@ final class NetworkTests: XCTestCase {
     }
 
     func testGetRetriesServerErrorsThreeTimes() async {
-        StubProtocol.handler = { _ in (503, Data(#"{"detail":"busy"}"#.utf8)) }
+        StubProtocol.handler = { _ in (500, Data(#"{"detail":"busy"}"#.utf8)) }
         do { let _: Ping = try await client().get("/api/summary"); XCTFail("should throw") }
-        catch { guard case .server(let s, _)? = error as? APIError else { return XCTFail("wrong error \(error)") }; XCTAssertEqual(s, 503) }
+        catch { guard case .server(let s, _)? = error as? APIError else { return XCTFail("wrong error \(error)") }; XCTAssertEqual(s, 500); XCTAssertTrue((error as! APIError).isTransient) }
         XCTAssertEqual(StubProtocol.seen.count, 3)
+    }
+
+    func testGatewayErrorsMeanServerStartingAndAreTransient() async {
+        StubProtocol.handler = { _ in (503, Data("<html>Service waking up</html>".utf8)) }
+        do { let _: Ping = try await client().get("/api/summary"); XCTFail("should throw") }
+        catch { guard case .starting? = error as? APIError else { return XCTFail("wrong error \(error)") }; XCTAssertTrue((error as! APIError).isTransient) }
+        XCTAssertEqual(StubProtocol.seen.count, 3)
+    }
+
+    func testHTMLHoldingPageWith200IsNotTreatedAsData() async {
+        StubProtocol.handler = { _ in (200, Data("  <!doctype html><title>Loading</title>".utf8)) }
+        do { let _: Ping = try await client().get("/api/summary"); XCTFail("should throw") }
+        catch { guard case .starting? = error as? APIError else { return XCTFail("should be .starting, not a decode error: \(error)") } }
+    }
+
+    func testTimeoutIsSlowNotOffline() async {
+        StubProtocol.handler = { _ in throw URLError(.timedOut) }
+        do { let _: Ping = try await client().get("/api/summary"); XCTFail("should throw") }
+        catch { guard case .slow? = error as? APIError else { return XCTFail("wrong error \(error)") }; XCTAssertTrue((error as! APIError).isTransient) }
+    }
+
+    func testUnauthorisedAndBadResponseAreNotTransient() {
+        XCTAssertFalse(APIError.unauthorised.isTransient); XCTAssertFalse(APIError.badResponse.isTransient)
     }
 
     func testNonIdempotentPostIsNeverRetried() async {

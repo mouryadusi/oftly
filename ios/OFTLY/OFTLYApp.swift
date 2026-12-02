@@ -18,7 +18,7 @@ struct OFTLYApp: App {
                 .onChange(of: phase) { _, new in
                     // Coming back to the foreground: confirm the session is still valid (it may have expired or been revoked).
                     if new == .active { a11y.expireIfNeeded() }
-                    if new == .active, case .signedIn = session.state { Task { await session.bootstrap() } }
+                    if new == .active { switch session.state { case .signedIn, .unreachable: Task { await session.bootstrap() }; default: break } }
                     // Going to the background: nothing sensitive is written to disk, and in-memory photos are dropped.
                     if new == .background { ImageCache.shared.removeAll() }
                 }
@@ -30,11 +30,41 @@ struct RootView: View {
     @EnvironmentObject var session: Session
     var body: some View {
         switch session.state {
-        case .loading: ProgressView("Opening OFTLY").frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.paper)
+        case .loading: OpeningView()
+        case .unreachable(let why): UnreachableView(message: why) { Task { await session.bootstrap() } }
         case .signedOut: AuthView()
         case .needsAge: AgeView()
         case .signedIn: MainTabs()
         }
+    }
+}
+
+/// Shown while the session is restored. After a few seconds it says why it is slow instead of spinning silently.
+struct OpeningView: View {
+    @State private var slow = false
+    var body: some View {
+        VStack(spacing: 12) {
+            ProgressView("Opening OFTLY")
+            if slow { Text("Still opening. OFTLY's server may be waking up after a quiet period; this can take up to a minute. Your wardrobe is safe.").font(.footnote).foregroundStyle(Theme.mute).multilineTextAlignment(.center).padding(.horizontal, 32) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.paper)
+        .task { try? await Task.sleep(nanoseconds: 4_000_000_000); slow = true }
+    }
+}
+
+/// The server could not be reached, but the person is still signed in on this device. Nothing was lost; try again.
+struct UnreachableView: View {
+    let message: String
+    let retry: () -> Void
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "wifi.exclamationmark").font(.largeTitle).foregroundStyle(Theme.mute).accessibilityHidden(true)
+            Text("Can’t reach OFTLY right now").font(.oftlyHeading).foregroundStyle(Theme.ink)
+            Text(message).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
+            Text("You are still signed in and your wardrobe has not been touched.").font(.footnote).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
+            Button("Try again", action: retry).buttonStyle(PrimaryButtonStyle())
+        }
+        .padding(32).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.paper)
     }
 }
 

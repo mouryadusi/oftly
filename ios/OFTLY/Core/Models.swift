@@ -41,9 +41,52 @@ struct Garment: Decodable, Identifiable, Hashable {
     let seasons: [String]?
     var imagePath: String? { image.map { "/media/\($0)" } }
     var wardrobeSection: WardrobeSection { WardrobeSection(rawValue: section) ?? .clothes }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, category, categoryLabel, primaryColor, pattern, brand, material, notes, favorite, status, formality, image, section
+        case price, slot, createdAt, wearCount, lastWorn, style, occasions, seasons
+    }
+
+    /// Tolerant on purpose: only `id`, `name` and `category` are essential. A null or missing optional detail (an older item, an item added from a link)
+    /// must never make the whole closet fail to load, which is what "Something went wrong reading the server's reply" was.
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        category = try c.decode(String.self, forKey: .category)
+        categoryLabel = try? c.decodeIfPresent(String.self, forKey: .categoryLabel)
+        primaryColor = (try? c.decodeIfPresent(String.self, forKey: .primaryColor)) ?? ""
+        pattern = (try? c.decodeIfPresent(String.self, forKey: .pattern)) ?? "solid"
+        brand = (try? c.decodeIfPresent(String.self, forKey: .brand)) ?? ""
+        material = (try? c.decodeIfPresent(String.self, forKey: .material)) ?? ""
+        notes = (try? c.decodeIfPresent(String.self, forKey: .notes)) ?? ""
+        favorite = (try? c.decodeIfPresent(Bool.self, forKey: .favorite)) ?? false
+        status = (try? c.decodeIfPresent(String.self, forKey: .status)) ?? "available"
+        formality = (try? c.decodeIfPresent(Int.self, forKey: .formality)) ?? 3
+        image = try? c.decodeIfPresent(String.self, forKey: .image)
+        section = (try? c.decodeIfPresent(String.self, forKey: .section)) ?? "clothes"
+        price = try? c.decodeIfPresent(Double.self, forKey: .price)
+        slot = try? c.decodeIfPresent(String.self, forKey: .slot)
+        createdAt = try? c.decodeIfPresent(String.self, forKey: .createdAt)
+        wearCount = try? c.decodeIfPresent(Int.self, forKey: .wearCount)
+        lastWorn = try? c.decodeIfPresent(String.self, forKey: .lastWorn)
+        style = try? c.decodeIfPresent(String.self, forKey: .style)
+        occasions = try? c.decodeIfPresent([String].self, forKey: .occasions)
+        seasons = try? c.decodeIfPresent([String].self, forKey: .seasons)
+    }
 }
 
-struct ItemPage: Decodable { let items: [Garment]; let total: Int; let page: Int; let pages: Int }
+struct ItemPage: Decodable {
+    let items: [Garment]; let total: Int; let page: Int; let pages: Int
+    enum CodingKeys: String, CodingKey { case items, total, page, pages }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        items = try c.decode([Garment].self, forKey: .items)
+        total = (try? c.decode(Int.self, forKey: .total)) ?? items.count
+        page = (try? c.decode(Int.self, forKey: .page)) ?? 1
+        pages = max(1, (try? c.decode(Int.self, forKey: .pages)) ?? 1)
+    }
+}
 
 struct Category: Decodable, Identifiable, Hashable {
     let id: String; let label: String; let slot: String; let parent: String?

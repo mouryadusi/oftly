@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Errors shown to the person. `message` is always safe, plain-language text.
 enum APIError: Error, LocalizedError {
@@ -7,6 +8,17 @@ enum APIError: Error, LocalizedError {
     case server(status: Int, message: String)
     case badResponse
     case notConfigured
+    case slow          // the request timed out: usually a sleeping server, not a lost connection
+    case starting      // the host answered with a "starting up" page or a 502/503/504 instead of OFTLY data
+
+    /// True when the problem is the connection or the server being busy or asleep, never the person's data or credentials. Such failures must not sign anyone out.
+    var isTransient: Bool {
+        switch self {
+        case .offline, .slow, .starting: return true
+        case .server(let status, _): return status >= 500 || status == 429
+        default: return false
+        }
+    }
 
     var errorDescription: String? {
         switch self {
@@ -14,6 +26,8 @@ enum APIError: Error, LocalizedError {
         case .unauthorised: return "Please sign in again."
         case .server(_, let message): return message
         case .badResponse: return "Something went wrong reading the server's reply. Please try again."
+        case .slow: return "The server is taking longer than usual to answer. It may be waking up. Please try again in a moment."
+        case .starting: return "OFTLY's server is starting up. This can take up to a minute after a quiet period. Please try again shortly."
         case .notConfigured: return "This build has no server address set. Set OFTLY_API_BASE in Config/Release.xcconfig."
         }
     }
@@ -54,7 +68,7 @@ final class APIClient {
         cfg.httpCookieStorage = cookies
         cfg.httpCookieAcceptPolicy = .always
         cfg.waitsForConnectivity = false
-        cfg.timeoutIntervalForRequest = 30
+        cfg.timeoutIntervalForRequest = 45          // a sleeping free-tier host can take ~30-50 s to wake
         cfg.requestCachePolicy = .reloadIgnoringLocalCacheData      // the server sends Cache-Control: no-store
         if !protocolClasses.isEmpty { cfg.protocolClasses = protocolClasses }
         session = URLSession(configuration: cfg)
@@ -149,10 +163,17 @@ final class APIClient {
                 let (data, resp) = try await session.data(for: req)
                 guard let http = resp as? HTTPURLResponse else { throw APIError.badResponse }
                 switch http.statusCode {
-                case 200..<300: return data
+                case 200..<300:
+                    // A host that is still starting can answer 200 with an HTML holding page. That is not OFTLY data and must never reach the JSON decoder.
+                    if Self.looksLikeHTML(data, http) { lastError = APIError.starting; if retry { continue }; throw lastError }
+                    return data
                 case 401:
                     if !path.hasPrefix("/api/auth/login") && !path.hasPrefix("/api/auth/register") { await MainActor.run { onUnauthorised?() } }
                     throw APIError.unauthorised
+                case 502, 503, 504:
+                    lastError = APIError.starting
+                    if retry { continue }
+                    throw lastError
                 case 500..., 429:
                     lastError = APIError.server(status: http.statusCode, message: Self.message(data) ?? "The server is busy. Please try again shortly.")
                     if retry { continue }
@@ -160,7 +181,11 @@ final class APIClient {
                 default:
                     throw APIError.server(status: http.statusCode, message: Self.message(data) ?? "Request failed (\(http.statusCode)).")
                 }
-            } catch let e as URLError where [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .dataNotAllowed].contains(e.code) {
+            } catch let e as URLError where e.code == .timedOut {
+                lastError = APIError.slow
+                if retry { continue }
+                throw APIError.slow
+            } catch let e as URLError where [.notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .dataNotAllowed].contains(e.code) {
                 lastError = APIError.offline
                 if retry { continue }
                 throw APIError.offline
@@ -171,7 +196,31 @@ final class APIClient {
 
     private func decodeBody<T: Decodable>(_ data: Data) throws -> T {
         if T.self == EmptyResponse.self { return EmptyResponse() as! T }
-        do { return try decoder.decode(T.self, from: data) } catch { throw APIError.badResponse }
+        do { return try decoder.decode(T.self, from: data) }
+        catch {
+            // Say exactly which field failed (key path and expected type only; the log never contains values).
+            Self.log.error("decode \(String(describing: T.self), privacy: .public) failed: \(Self.describe(error), privacy: .public)")
+            throw APIError.badResponse
+        }
+    }
+
+    private static let log = Logger(subsystem: "com.mouryadusi.oftly", category: "api")
+    static func describe(_ e: Error) -> String {
+        guard let d = e as? DecodingError else { return "not a decoding error" }
+        func path(_ c: DecodingError.Context) -> String { c.codingPath.map(\.stringValue).joined(separator: ".") }
+        switch d {
+        case .keyNotFound(let k, let c): return "missing key \(k.stringValue) at \(path(c))"
+        case .typeMismatch(let t, let c): return "wrong type (expected \(t)) at \(path(c))"
+        case .valueNotFound(let t, let c): return "null for \(t) at \(path(c))"
+        case .dataCorrupted(let c): return "corrupt data at \(path(c))"
+        @unknown default: return "unknown decoding error"
+        }
+    }
+
+    static func looksLikeHTML(_ data: Data, _ http: HTTPURLResponse) -> Bool {
+        if (http.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased().contains("text/html") { return true }
+        guard let first = data.first(where: { !$0.isWhitespaceByte }) else { return false }
+        return first == UInt8(ascii: "<")
     }
 
     /// FastAPI errors are {"detail": "text"} or {"detail": [{"msg": ...}]}.
@@ -188,6 +237,8 @@ struct EmptyResponse: Decodable {
 
     init(from decoder: Decoder) throws {}
 }
+
+private extension UInt8 { var isWhitespaceByte: Bool { self == 0x20 || self == 0x0A || self == 0x0D || self == 0x09 } }
 
 private extension Data {
     mutating func append(_ s: String) { append(Data(s.utf8)) }
