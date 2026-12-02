@@ -9,9 +9,9 @@ Labels: BLOCKED = needs external access; NOT DONE = work not done; DECISION = ch
 | Release archive, signing, IPA, TestFlight | **BLOCKED** | Needs your Mac and Apple account. |
 | Backend test suite and browser suites | **BLOCKED** here | FastAPI and other packages could not be installed; run on your machine. |
 | Clothing recognition model | **BLOCKED** | None is configured on the live server, so "Log outfit from a photo" and garment extraction report "not available" instead of guessing. Needs a licensed model file (see `docs/RECOGNITION_MODEL_EVALUATION.md`) and labelled photos for evaluation. |
-| Garment cut-outs from a photo into the closet | NOT DONE | Only the outfit **log** flow exists in the app; the web "extract" flow needs the same model. |
+| Garment cut-outs from a photo into the closet | **BLOCKED** (UI built) | `ExtractView` is implemented against `/api/extract` but cannot produce results until the operator configures a recognition model. Never run against a real model; accuracy unknown. |
 | iPad | DECISION | iPhone only (`TARGETED_DEVICE_FAMILY: 1`). Layouts are phone-first; an intentional iPad design was not built. |
-| Web accessibility presets (colour vision, dyslexia, tremor, ...) | DECISION | Replaced on iPhone by the system settings plus an in-app Appearance and minimum text-size screen. |
+| Accessibility presets incl. colour vision | Implemented, NOT TESTED | 17 presets in `Core/Accessibility.swift`. Never compiled or checked with VoiceOver, Accessibility Inspector or colour-vision simulation. Not clinically validated; not a medical device. Colour changes apply when leaving the screen. |
 | Notifications | DECISION | The product has no push notifications; none are claimed or requested. |
 | Subscriptions / payments | DECISION | The product has none. |
 | Get the app page | DECISION | Not needed inside the app itself. |
@@ -20,4 +20,8 @@ Labels: BLOCKED = needs external access; NOT DONE = work not done; DECISION = ch
 | Sign in with Apple | Not required | Only email and password; no third-party login. Re-check before submission if one is added. |
 | Dynamic dynamic-type / VoiceOver / contrast audit | NOT TESTED | Labels and traits were added in code; no device or Accessibility Inspector pass. |
 | Dependency vulnerability scan, dynamic security test | BLOCKED / NOT TESTED | See SECURITY_AUDIT.md item 16. |
-| UI tests beyond the smoke set; networking unit tests | NOT DONE | See TESTING_GUIDE.md. |
+| Account UI tests (add item, Discover, collections, log outfit, sign out, account deletion) | Written, NOT TESTED | `OFTLYAccountUITests` skips without test credentials; never executed. Element labels were taken from the source and may need small selector fixes on the first run. |
+| Networking/auth unit tests (URLProtocol stub) | NOT DONE | Decoding, accessibility and extract-result tests exist; request/CSRF/retry logic has no unit test. |
+| Unpinned Python dependencies | OPEN (Low) | `requirements.txt` uses `>=` ranges. Pin after `pip-audit` on your machine (SECURITY_AUDIT item 19). |
+| Importer tests (23) | BLOCKED here | They need real `httpx`; they failed only because a stand-in was used in the sandbox. Run on your machine. |
+| Apple Vision on-device category hints | NOT DONE | Considered and not built: unevaluated accuracy; suggestion-only would be needed. |

@@ -15,3 +15,14 @@ Status of every step: **NOT TESTED / BLOCKED** here. This list is what you run.
 Command-line equivalent: `xcodebuild archive -project ios/OFTLY.xcodeproj -scheme OFTLY -configuration Release -destination 'generic/platform=iOS' -archivePath build/OFTLY.xcarchive` then `xcodebuild -exportArchive -archivePath build/OFTLY.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/ipa` (create `ExportOptions.plist` with `method` = `app-store-connect` and your team ID; it is not in the repo because it carries account details).
 
 Never commit certificates, provisioning profiles, API keys or `.p8` files. Secrets belong in your CI secret store.
+
+## Before you archive: automated checks (run in this order)
+1. `python3 scripts/validate_ios_project.py` (needs PyYAML): static checks only; it is not a compile.
+2. `bash scripts/test_offline.sh` (Python 3.11+, real httpx installed) for the backend.
+3. `bash scripts/ios_verify.sh` on a Mac: generates the project, builds and tests, then an unsigned Release build; read `ios/ios_verify_report.txt`.
+4. Optional account UI tests (test server, throw-away accounts only):
+   `OFTLY_UI_EMAIL=… OFTLY_UI_PASSWORD=… OFTLY_UI_BASE=https://your-test-server xcodebuild test -project ios/OFTLY.xcodeproj -scheme OFTLY -destination 'platform=iOS Simulator,name=iPhone 16' -only-testing:OFTLYUITests`.
+   (Environment variables reach the test runner when exported as `TEST_RUNNER_…` on recent Xcode, or set in the scheme’s Test action; if the tests skip, that is why.)
+
+## Release configuration facts
+Release: `https://oftly.onrender.com`, whole-module optimisation, testability off, no ATS exceptions, the `OFTLY_UI_BASE` override compiled out (`#if DEBUG`). Debug: `http://127.0.0.1:8000`.

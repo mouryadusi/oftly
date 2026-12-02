@@ -20,7 +20,8 @@ The native SwiftUI app was an independent re-implementation with its own tabs, p
 | Add item from a product link | field in the Add item screen (fills empty fields only) |
 | Log outfit from a photo (confirm, correct, undo) | `LogOutfitView` (needs the server's recognition model; says so when it is off) |
 | Weather and destination/day planner | `ForecastCard` on Today; city and weather opt-in in Edit profile |
-| Accessibility presets | `AccessibilityView` (appearance, minimum text size) plus system settings; web presets are not ported |
+| Accessibility presets (low vision, cataracts, presbyopia, AMD, visual fatigue, protan/deutan/tritan/achroma colour vision, dyslexia, simple & calm, photosensitivity, tremor, Parkinson’s, arthritis, night, bright) | `AccessibilityView` + `Core/Accessibility.swift`: 17 presets that combine, temporary durations, fine-tune pickers, live preview, reset. Colour-vision palettes swap the interface colours and show colour names on closet items. Presets are comfort aids, not medical advice or clinically validated. Web options that only exist for mouse/keyboard (focus outline, steady clicks, dragging) are not needed on iPhone |
+| Add garments from outfit photos (cut-outs) | `ExtractView` (You > Add garments from photos; Closet menu > Add from photos): 1 to 6 JPEG/PNG photos to `/api/extract`, results grouped added / already owned / failed. **Needs the server’s recognition model**; says “not available” without one |
 | Style guides (8) | `StyleGuidesView`, generated from `frontend/guides.js` |
 | Settings, Style memory, Saved outfits | restyled, unchanged behaviour |
 | Help, Privacy, Terms, Community, Forgot password | the website's own pages in an in-app browser sheet |
@@ -28,7 +29,7 @@ The native SwiftUI app was an independent re-implementation with its own tabs, p
 
 ## Not in the app yet (honest list)
 
-Garment cut-outs from a photo into the closet (needs the recognition model), the web's colour-vision and condition presets, a separate week-grid planner, and the Get-the-app page. See KNOWN_LIMITATIONS.md.
+A separate week-grid planner and the Get-the-app page. Cut-outs and outfit logging are built but only work once the server has a recognition model (none is configured today). See KNOWN_LIMITATIONS.md.
 
 ## Fixed configuration problems
 
@@ -40,7 +41,7 @@ Garment cut-outs from a photo into the closet (needs the recognition model), the
 
 ## Verification status (read this)
 
-Executed here: `tests/test_ios_contract.py` (7 checks, PASS). Reviewed by reading: source review, brace/paren balance of every Swift file, every referenced type exists, JSON shapes checked against the backend code.
+Executed here: `tests/test_ios_contract.py` (7 checks, PASS) and `scripts/validate_ios_project.py` (31 static checks, PASS: bracket balance of every Swift file, no duplicate type names, fonts/assets/xcconfig/privacy manifest, every `/api` path matches a backend route, CI YAML parses, no TODO/print). Reviewed by reading: source review, brace/paren balance of every Swift file, every referenced type exists, JSON shapes checked against the backend code.
 **Not verified (no macOS, Xcode or Swift compiler was available): compile, unit tests, simulator, device, Release archive, signed IPA.** Expect to fix a few small compiler errors on the first build.
 
 ## Build, test, archive (on your Mac)

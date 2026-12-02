@@ -1,6 +1,6 @@
-# OFTLY security audit (code review pass, 2026-12-01)
+# OFTLY security audit (code review + executed offline tests, 2026-12-02)
 
-Scope: backend (`backend/app`), web app, iOS app (`ios/`). Method: reading the code and the existing tests. **No penetration test, no dependency scan and no dynamic test was run in this pass** (the backend test suite could not run: see TESTING_GUIDE.md). Status labels: PASS = verified by an executed check, REVIEWED = read in code only, NOT TESTED, BLOCKED.
+Scope: backend (`backend/app`), web app, iOS app (`ios/`). Method: reading the code and the existing tests. **Executed in this pass:** 385 offline backend tests pass (incl. `test_security_30`, `test_security_middleware`, `test_integrity`, `test_backup_encryption`, `test_outfit_extract`, `test_outfit_log`; 23 importer tests need real httpx and were not runnable). **Not run:** HTTP-level suites (need FastAPI/argon2), penetration test, dependency scan. Status labels: PASS = verified by an executed check, REVIEWED = read in code only, NOT TESTED, BLOCKED.
 
 | # | Area | Finding | Severity | Status |
 |---|---|---|---|---|
@@ -19,8 +19,14 @@ Scope: backend (`backend/app`), web app, iOS app (`ios/`). Method: reading the c
 | 13 | iOS display preferences | Text size and appearance stored in UserDefaults, device-only, declared in the privacy manifest (reason CA92.1) | Info | PASS (manifest check executed) |
 | 14 | Weather | Opt-in, off by default; only a place name is sent by the server to Open-Meteo | Info | REVIEWED |
 | 15 | Product-link import | Server fetches third-party pages on the person's behalf, capped at 30 per 10 minutes. `importer.py` allows only globally routable addresses (IPv4-mapped IPv6 included), re-checks every redirect (redirects are not auto-followed) and pins the connection to the checked address. Read in code; its tests were not re-run | OK | REVIEWED |
-| 16 | Dependencies | No `pip-audit` / vulnerability scan run (no network to PyPI here) | Unknown | BLOCKED |
+| 16 | Dependencies | No `pip-audit` / vulnerability scan run (no network to PyPI here). Mitigation for the owner: `pip install pip-audit && pip-audit -r requirements.txt` | Unknown | BLOCKED |
 | 17 | `/media` Cache-Control | Server sends `private, max-age=3600`; older docs say no-store. Harmless but the privacy text should match | Low | REVIEWED |
 | 18 | Image EXIF / privacy on log photos | Existing log pipeline re-encodes; not re-tested | Low | NOT TESTED |
 
-No critical or high-severity issue was found by reading, but **this is not a substitute for a dynamic security test**. Item 16 (dependency scan) and a dynamic test on an isolated server must be done before public launch. Fixes made in this pass: none were needed in backend code; iOS changes were reviewed against the same list.
+| 19 | Dependency pinning | `requirements.txt` has lower bounds only (`fastapi>=0.110` ...), so builds are not reproducible and a vulnerable or breaking release could be pulled in. **Remediation (owner):** run pip-audit, then pin exact versions (and hashes) in a lock file. Not changed here because versions cannot be resolved without PyPI | Low | OPEN |
+| 20 | Account deletion (re-read 2026-12-02) | `DELETE /api/auth/account` requires the password, is throttled (5 per 15 min), deletes the account row (cascading sessions/reset tokens), then `purge_user_dir` removes the whole per-account folder (database, media, private originals) and verifies it; failure is logged as `account_deleted_residue`, never silent; cookies cleared; audit log keeps no id | OK | REVIEWED (tests NOT RE-RUN over HTTP) |
+| 21 | Auth boundary (re-read) | Pure-ASGI middleware authenticates every `/api/*` (except health/ready/config/engine/auth) and every `/media/*`, enforces CSRF for cookie sessions, binds the per-account data directory; static files are public and contain no user data | OK | REVIEWED |
+| 22 | iOS debug base override | `OFTLY_UI_BASE` environment override exists **only under `#if DEBUG`** and only accepts https or localhost, so a Release build cannot be redirected | Info | REVIEWED |
+| 23 | Accessibility settings storage | UserDefaults on device only, nothing sent to the server | Info | REVIEWED |
+
+No critical or high-severity issue was found by reading, but **this is not a substitute for a dynamic security test**. Item 16 (dependency scan) and a dynamic test on an isolated server must be done before public launch. Fixes made in this pass: none were needed in backend code. Findings 16 and 19 remain open for the owner. A dynamic test on an isolated server with real dependencies is still required before public launch.

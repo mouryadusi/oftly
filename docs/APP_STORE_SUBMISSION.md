@@ -43,3 +43,28 @@ Provide a demo account (email and password you create on the live server; do not
 | Sign in with Apple | Not applicable (no third-party login) |
 | Screenshots, metadata entry, demo account, age rating | NOT DONE (owner) |
 | TestFlight test | BLOCKED |
+
+## Icon and screenshot specifications (check Apple’s current sizes in App Store Connect before capture)
+- App icon: one 1024 × 1024 px PNG, no alpha, no rounded corners (the system rounds it). Present at `ios/OFTLY/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png`; checked by a static test (PASS). Looks on a real device: NOT TESTED.
+- Screenshots: capture from a Release or Debug build in the simulator or on a device. iPhone only (the app is iPhone-only). Provide the largest iPhone size class App Store Connect requires (currently 6.9"; the 6.5" set is accepted as the fallback). 2 to 10 screenshots, PNG or JPEG, no alpha, portrait. Use a demo account with realistic non-personal photos; show no real e-mail address.
+- Suggested capture order is the storyboard above, plus Accessibility (colour-vision presets) and Add from photos only if a recognition model is live (otherwise do **not** show cut-outs: the app would say “not available”).
+- Status: icon PASS (static); screenshots NOT DONE (no simulator here).
+
+## Privacy disclosures (App Privacy questionnaire + privacy policy)
+- Collected, linked to the user, not for tracking: e-mail, name, age range, photos, garment/outfit content, optional city. Purpose: app functionality. No third-party analytics or advertising SDK; no tracking; `NSPrivacyTracking` is false.
+- Accessibility settings stay on the device (UserDefaults, reason CA92.1 declared in `PrivacyInfo.xcprivacy`); they are not sent to the server and are not health data collected by OFTLY. The presets are named after conditions for convenience only; the privacy text must not imply diagnosis or medical use.
+- Server-side recognition (if the operator enables it) processes the photo on the operator’s own server; no third-party recognition API is called. Describe this accurately in the policy only once a model is actually configured.
+- The policy pages must load unauthenticated and be final before submission (NOT TESTED).
+
+## How a reviewer verifies account deletion
+1. Create a throw-away account in the app (age range required). 2. Add one item with a photo. 3. You > Settings > Delete my account, enter the password, confirm “Delete forever”. 4. The app returns to the sign-in screen. 5. Try to sign in again with the same e-mail and password: it must fail. 6. (Operator) confirm the folder `data/users/<id>` is gone; the server logs `account_deleted_residue` if anything was left. Automated version: `OFTLYAccountUITests.testAccountDeletionRemovesTheAccount` (disposable account; NOT TESTED).
+
+## TestFlight checklist
+- [ ] `xcodegen generate`, clean build, all unit tests pass on a Mac
+- [ ] `OFTLYAccountUITests` pass against a test server and test account
+- [ ] Build number incremented; archive Release; upload to App Store Connect; processing finished
+- [ ] Export compliance answered (HTTPS only; `ITSAppUsesNonExemptEncryption` false)
+- [ ] Internal testers: sign up, add item (hand and link), Style Me, Face-Off, Refresh, Discover, Collections, Planner/diary, Accessibility presets incl. colour vision, Settings export, sign out, account deletion
+- [ ] Device matrix: smallest and largest supported iPhone, light/dark, Dynamic Type at the largest sizes, VoiceOver, Reduce Motion
+- [ ] Privacy and support URLs load; demo account for review created and noted in App Review notes
+- [ ] No claim of AI recognition in the listing unless a model is live and evaluated (see `scripts/eval_recognition.py`)
