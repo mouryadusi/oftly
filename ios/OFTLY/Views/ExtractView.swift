@@ -11,6 +11,11 @@ struct ExtractView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var result: ExtractResult?
+    @State private var removed = Set<Int>()
+    @State private var editing: Garment?
+    @State private var adding = false
+    @State private var confirmUndo = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
@@ -52,27 +57,59 @@ struct ExtractView: View {
     }
 
     @ViewBuilder private func results(_ r: ExtractResult) -> some View {
+        let savedIds = r.photos.flatMap(\.items).filter { $0.status == "saved" }.compactMap(\.id).filter { !removed.contains($0) }
         VStack(alignment: .leading, spacing: 12) {
-            Text("\(r.saved) added · \(r.duplicates) already in your closet · \(r.failed) couldn’t be used").font(.oftlyHeading).foregroundStyle(Theme.ink)
+            Text(savedIds.isEmpty ? "No new items were added" : "We found these items in your outfit!").font(.oftlyHeading).foregroundStyle(Theme.ink)
+            Text("\(savedIds.count) added · \(r.duplicates) already in your closet · \(r.failed) couldn’t be used").font(.footnote).foregroundStyle(Theme.mute)
             ForEach(r.photos) { p in
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(p.filename.isEmpty ? "Photo" : p.filename).font(.footnote.weight(.semibold)).foregroundStyle(Theme.mute)
+                    if r.photos.count > 1 { Text(p.filename.isEmpty ? "Photo" : p.filename).font(.footnote.weight(.semibold)).foregroundStyle(Theme.mute) }
                     if let m = p.message, !m.isEmpty { Text(m).font(.footnote).foregroundStyle(p.items.isEmpty ? Theme.danger : Theme.mute) }
-                    ForEach(p.items, id: \.uid) { it in
+                    ForEach(p.items.filter { it in it.id.map { !removed.contains($0) } ?? true }, id: \.uid) { it in
                         HStack(spacing: 12) {
                             RemoteImage(path: it.imageUrl, label: it.name).frame(width: 56, height: 72).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(it.name).foregroundStyle(Theme.ink)
                                 Text(label(it)).font(.footnote).foregroundStyle(it.status == "failed" ? Theme.danger : Theme.mute)
-                                if let u = it.uncertain, !u.isEmpty { Text("Check: " + u.joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.mute) }
+                                if let u = it.uncertain, !u.isEmpty { Text("Please check: " + u.joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.rose) }
                             }
-                        }.accessibilityElement(children: .combine)
+                            Spacer(minLength: 4)
+                            if it.status == "saved", let id = it.id {
+                                Menu {
+                                    Button { Task { await edit(id) } } label: { Label("Correct category or colour", systemImage: "pencil") }
+                                    Button(role: .destructive) { Task { await remove(id) } } label: { Label("Not right, remove", systemImage: "trash") }
+                                } label: { Image(systemName: "ellipsis.circle").frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
+                                    .accessibilityLabel("Actions for \(it.name)")
+                            }
+                        }.accessibilityElement(children: .contain)
                     }
                 }.oftlyCard()
             }
-            if r.saved > 0 { Text("Review the new items in your closet and correct anything the recognition got wrong.").font(.footnote).foregroundStyle(Theme.mute) }
-            Button("Add more photos") { result = nil; images = []; jpegs = []; picks = [] }.buttonStyle(QuietButtonStyle()).frame(maxWidth: .infinity)
+            if !savedIds.isEmpty {
+                Text("Are these items correct?").font(.headline).foregroundStyle(Theme.ink).padding(.top, 4)
+                Text("The items are already in your closet. Correct or remove anything the recognition got wrong. Nothing here is certain, and colours in particular can be off in poor light.").font(.footnote).foregroundStyle(Theme.mute)
+                Button { dismiss() } label: { Text("Yes, all correct").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle())
+            }
+            Button { adding = true } label: { Label("Add a missing item", systemImage: "plus").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+            HStack {
+                Button("Add more photos") { result = nil; images = []; jpegs = []; picks = []; removed = [] }.buttonStyle(GhostButtonStyle())
+                Spacer()
+                if !savedIds.isEmpty { Button("Undo all", role: .destructive) { confirmUndo = true }.buttonStyle(GhostButtonStyle()) }
+            }
+            if let error { Text(error).font(.footnote).foregroundStyle(Theme.danger) }
         }
+        .sheet(item: $editing) { g in GarmentEditor(editing: g) { _ in } }
+        .sheet(isPresented: $adding) { GarmentEditor { _ in } }
+        .confirmationDialog("Remove all \(savedIds.count) items added from these photos?", isPresented: $confirmUndo, titleVisibility: .visible) {
+            Button("Remove them", role: .destructive) { Task { for id in savedIds { await remove(id) } } }
+        }
+    }
+
+    private func edit(_ id: Int) async {
+        do { editing = try await APIClient.shared.get("/api/items/\(id)") } catch { self.error = error.localizedDescription }
+    }
+    private func remove(_ id: Int) async {
+        do { try await APIClient.shared.send("DELETE", "/api/items/\(id)"); removed.insert(id); Haptics.warning() } catch { self.error = error.localizedDescription }
     }
 
     private func label(_ it: ExtractItem) -> String {
