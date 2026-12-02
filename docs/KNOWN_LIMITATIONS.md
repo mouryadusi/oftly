@@ -21,7 +21,7 @@ Labels: BLOCKED = needs external access; NOT DONE = work not done; DECISION = ch
 | Dynamic dynamic-type / VoiceOver / contrast audit | NOT TESTED | Labels and traits were added in code; no device or Accessibility Inspector pass. |
 | Dependency vulnerability scan, dynamic security test | BLOCKED / NOT TESTED | See SECURITY_AUDIT.md item 16. |
 | Account UI tests (add item, Discover, collections, log outfit, sign out, account deletion) | Written, NOT TESTED | `OFTLYAccountUITests` skips without test credentials; never executed. Element labels were taken from the source and may need small selector fixes on the first run. |
-| Networking/auth unit tests (URLProtocol stub) | NOT DONE | Decoding, accessibility and extract-result tests exist; request/CSRF/retry logic has no unit test. |
+| Networking unit tests | Written, NOT TESTED | `NetworkTests` covers CSRF, 401, retries, offline, error text. |
 | Unpinned Python dependencies | OPEN (Low) | `requirements.txt` uses `>=` ranges. Pin after `pip-audit` on your machine (SECURITY_AUDIT item 19). |
 | Importer tests (23) | BLOCKED here | They need real `httpx`; they failed only because a stand-in was used in the sandbox. Run on your machine. |
 | Apple Vision on-device category hints | NOT DONE | Considered and not built: unevaluated accuracy; suggestion-only would be needed. |

@@ -11,6 +11,7 @@
 | `tests/real_http/real_http_check.py` | NOT TESTED (needs the real server dependencies) |
 | iOS unit tests `ios/OFTLYTests` | NOT TESTED (needs Xcode) |
 | iOS UI tests `ios/OFTLYUITests` | NOT TESTED (needs Xcode); 3 smoke tests run without an account; `OFTLYAccountUITests` (add item, Discover, collections, log outfit, sign out, account deletion) skip without `OFTLY_UI_EMAIL/PASSWORD` (+ `OFTLY_UI_DELETE_EMAIL/PASSWORD` for the destructive deletion test) |
+| iOS `NetworkTests` (10, stub URLProtocol) |written, NOT TESTED |
 | iOS unit tests added this phase | `AccessibilityTests` (7), `ExtractResult` decoding: written, NOT TESTED |
 | Release build, archive, signing, TestFlight | BLOCKED (needs a Mac and your Apple account) |
 

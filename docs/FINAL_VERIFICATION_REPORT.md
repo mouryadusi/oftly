@@ -1,4 +1,4 @@
-# Final verification report (2026-12-02, branch `ios/web-parity`)
+# Final verification report (updated after the second mission brief, 2026-12-02, branch `ios/web-parity`)
 
 Labels: PASS = executed and passed here; FAIL = executed and failed; BLOCKED = cannot run here; NOT TESTED = written/reviewed but not executed; IN PROGRESS.
 **Not App Store submission-ready.** Mac-only steps have not been run and are not claimed.
@@ -22,3 +22,10 @@ Accessibility presets incl. protan/deutan/tritan/achroma palettes; garment cut-o
 
 ## Open for the owner
 Pin dependencies after `pip-audit`; configure and evaluate a recognition model (`scripts/eval_recognition.py`); compile and fix Swift errors on a Mac; run UI tests with test accounts; capture screenshots; confirm privacy/support pages; TestFlight.
+
+## Second pass (production-readiness mission)
+- Re-checked the environment: PyPI is denied by the egress proxy (see `docs/DEPENDENCY_AUDIT.md`); no Xcode. Real dependencies, pip-audit, pinning, compile, iOS tests, device/TestFlight remain **BLOCKED**; nothing was faked.
+- Added `OFTLYTests/NetworkTests.swift` (10 tests through a stub URLProtocol: CSRF header, 401 sign-out vs failed login, 3x retry on GET, no retry on non-idempotent POST, offline mapping, FastAPI error text, bad JSON, missing base URL). Required making `APIClient` injectable (`init(baseURL:protocolClasses:cookies:)`; app behaviour unchanged). **NOT TESTED** (needs Xcode).
+- Fixed a misleading config hint (`OFTLY_API_HOST` → `OFTLY_API_BASE`).
+- Re-read `weather.py`: it never invents data (returns `available: false` with a reason). Live weather NOT TESTED (no network to Open-Meteo).
+- Still not production-ready; not ready for TestFlight until a Mac build compiles and tests pass.
