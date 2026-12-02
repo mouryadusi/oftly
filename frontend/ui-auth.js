@@ -34,7 +34,7 @@ async function pageLogin(_, qs) {
 }
 async function pageRegister() {
   main.innerHTML = authShell("Create your <em>wardrobe.</em>", "Your clothes and photos stay private to your account.", `<form class="auth-form" id="rf" novalidate>
-    <label>Your name <small>(optional, used to greet you)</small><input name="display_name" autocomplete="given-name" maxlength="60"></label>
+    <label>First name <small>(used to greet you)</small><input name="display_name" autocomplete="given-name" maxlength="60" required></label>
     <label>Email<input name="email" type="email" autocomplete="username" inputmode="email" required maxlength="254"></label>
     ${pwField("password", "Password", "new-password", "At least 12 characters. A few random words make a strong, memorable password.")}
     ${OFTLY_CATS.genderField()}
@@ -47,10 +47,11 @@ async function pageRegister() {
     <p id="auth-err" class="err" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Create account</button></form>
     <p class="auth-links"><span>Already have an account? <a href="#/login">Sign in</a></span></p>`);
   wireAuth($("#rf"), async v => {
+    if (!(v.display_name || "").trim()) throw new Error("Please enter your first name.");
     if (!v.age_band) throw new Error("Please choose your age group.");
     if (v.age_band === "under_13") throw new Error("OFTLY is for people aged 13 and over.");
     if (!v.agree) throw new Error("Please confirm you’ve read the Privacy policy and Terms.");
-    SESSION = await api("/auth/register", { method: "POST", body: { email: v.email, password: v.password, display_name: v.display_name || "", invite: v.invite || "", age_band: v.age_band } });
+    SESSION = await api("/auth/register", { method: "POST", body: { email: v.email, password: v.password, display_name: v.display_name.trim(), invite: v.invite || "", age_band: v.age_band } });
     if (v.gender) { try { await OFTLY_CATS.applyGender(v.gender); } catch (e) { /* optional: the account is created either way */ } }
     await enterApp();
   });

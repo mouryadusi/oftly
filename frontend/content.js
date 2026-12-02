@@ -9,9 +9,9 @@
    - Do not add a support address, store link or feature that does not exist. Contact details come from the server setting
      OFTLY_SUPPORT_CONTACT; store links go in `app.stores` below only once the listing is live. */
 const OFTLY_CONTENT = {
-  version: "2.0.0",
-  updated: "6 November 2026",
-  legalStatus: "Draft. This describes how this version of OFTLY works. It has not yet been reviewed by a lawyer.",
+  version: "2.1.0",
+  updated: "2 December 2026",
+  legalStatus: "This page describes how this version of OFTLY works.",
 
   /* ------------------------------------------------------------------ HELP & SUPPORT */
   help: {
@@ -20,7 +20,7 @@ const OFTLY_CONTENT = {
     sections: [
       { id: "start", title: "Getting started", items: [
         { q: "What is OFTLY?", a: ["OFTLY is a private digital wardrobe and outfit planner. You add the clothes you own, and it suggests outfits made only from those clothes, with a plain-language explanation of why each one works. The aim is to wear more of what you already own."] },
-        { q: "How do I get started?", a: [{ list: ["Create an account (email and a password of at least 12 characters).", "Follow the short walkthrough, including the optional accessibility step.", "Add your clothes with [Add item](#/add): photograph or upload a garment, or enter it by hand.", "Open [Today](#/) and press Style me."] }] },
+        { q: "How do I get started?", a: [{ list: ["Create an account (your first name, email and a password of at least 12 characters).", "Follow the short walkthrough, including the optional accessibility step.", "Add your clothes with [Add item](#/add): photograph or upload a garment, or enter it by hand.", "Open [Today](#/) and press Style me."] }] },
         { q: "What do I need before Style Me can suggest an outfit?", a: ["A complete outfit needs available shoes plus either a top and a bottom, or a dress. Bags and accessories are added when you have them but are optional.", "If something is missing, Style Me tells you exactly what, and what is in the laundry, instead of showing an empty screen."] },
       ] },
       { id: "garments", title: "Adding and categorising garments", items: [
@@ -87,7 +87,7 @@ const OFTLY_CONTENT = {
       { id: "collect", title: "What OFTLY stores", body: [
         "Only what you enter or what the app needs to run it. There are no analytics, advertising, tracking pixels or third-party scripts, and the fonts are served by OFTLY itself.",
         { list: [
-          "Account: your email address, an optional display name, a random account ID, when you registered and last signed in, and a count of recent failed sign-ins. Your password is never stored; only a one-way Argon2id hash of it is.",
+          "Account: your email address, your first name (required, used for the greeting), a random account ID, when you registered and last signed in, and a count of recent failed sign-ins. Your password is never stored; only a one-way Argon2id hash of it is.",
           "Sessions: for each signed-in browser, a hash of its session token, the times it was created and last used, when it expires, and the browser's user-agent text.",
           "Wardrobe: for each garment, the name, category, colours, pattern, brand, product link, price, description, style, occasions, seasons, formality, favourite flag, status (available, laundry or retired) and notes that you enter.",
           "Photos: the garment photos you upload or take (see below). If you use Extract from an outfit photo, the original photo is kept privately in your account (never shown as a product image, never shared) and removed when the last item taken from it is deleted or when you delete all your data.",

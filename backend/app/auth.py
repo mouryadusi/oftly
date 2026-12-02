@@ -360,11 +360,14 @@ def register(body: Register, request: Request, response: Response):
     if body.age_band == "under_13":            # nothing about this person is stored
         audit("register_under_age", None, ip)
         raise HTTPException(403, "OFTLY is for people aged 13 and over.")
+    name = " ".join(body.display_name.split())          # first name is required: used for the greeting and saved on the account
+    if not name or any(ord(ch) < 32 for ch in name):
+        raise HTTPException(422, "Please enter your first name.")
     email = norm_email(body.email)
     problem = password_problem(body.password, email)
     if problem:
         raise HTTPException(422, problem)
-    uid, name = uuid.uuid4().hex, body.display_name.strip()
+    uid = uuid.uuid4().hex
     try:
         with acct() as c:
             c.execute("INSERT INTO users(id,email,pw_hash,display_name,created_at,age_band) VALUES(?,?,?,?,?,?)", (uid, email, _ph.hash(body.password), name, time.time(), body.age_band))

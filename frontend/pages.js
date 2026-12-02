@@ -19,7 +19,7 @@ const block = b => typeof b === "string" ? `<p>${inline(b)}</p>`
   : b.note ? `<p class="callout">${inline(b.note)}</p>` : "";
 const chipRow = items => `<div class="chips" role="group" aria-label="On this page">${items.map(s => `<button type="button" class="chip" data-goto="${esc(s.id)}">${esc(s.title)}</button>`).join("")}</div>`;
 const infoHead = (c, extra = "") => `<header><h1>${esc(c.title)}</h1><p class="hero-sub">${esc(c.lead)}</p>${extra}</header>`;
-const legalBanner = () => `<p class="legal" role="note"><b>Draft.</b> ${esc(OFTLY_CONTENT.legalStatus.replace(/^Draft\.\s*/, ""))} Version ${esc(OFTLY_CONTENT.version)}, updated ${esc(OFTLY_CONTENT.updated)}.</p>`;
+const legalBanner = () => `<p class="legal" role="note">${esc(OFTLY_CONTENT.legalStatus)} Version ${esc(OFTLY_CONTENT.version)}, updated ${esc(OFTLY_CONTENT.updated)}.</p>`;
 function wireGoto() {
   main.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { const t = document.getElementById(b.dataset.goto); if (!t) return;
     t.scrollIntoView({ behavior: FX.motionOff() ? "auto" : "smooth", block: "start" }); const h = t.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
