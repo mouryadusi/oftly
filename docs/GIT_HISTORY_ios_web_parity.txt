@@ -1,3 +1,6 @@
+9a64172 2026-12-02 docs: dependency audit (blocked, exact owner commands), second-pass verification notes
+dcadaf2 2026-12-02 iOS: injectable APIClient + network unit tests (CSRF, 401, retry rules, offline, error text); fix config hint
+dd8224f 2026-12-02 docs: final verification report, raw test outputs, simple view honoured, build 11
 4d202b7 2026-12-02 iOS: remove force unwraps in request building; MainActor on accessibility screen; doc env var note
 5c10b02 2026-12-02 docs: update production docs for accessibility, cut-outs, tests, security findings, release prep
 64657c4 2026-12-02 scripts: static iOS project validator (brackets, duplicates, resources, xcconfig, routes, CI, placeholders)
