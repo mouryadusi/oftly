@@ -1,0 +1,33 @@
+PASS  Swift sources found
+PASS  Swift bracket balance (every file)
+PASS  No duplicate top-level type names in the app target
+PASS  project.yml parses
+PASS  Targets OFTLY, OFTLYTests, OFTLYUITests
+PASS  Bundle ID is com.mouryadusi.oftly
+PASS  Development team set
+PASS  iPhone only, iOS 17
+PASS  OFTLY source folder exists with Swift files (OFTLY)
+PASS  OFTLYTests source folder exists with Swift files (OFTLYTests)
+PASS  OFTLYUITests source folder exists with Swift files (OFTLYUITests)
+PASS  Every UIAppFonts file exists
+PASS  Debug.xcconfig defines OFTLY_API_BASE, OFTLY_PRIVACY_URL, OFTLY_TERMS_URL, OFTLY_SUPPORT_URL, OFTLY_RESET_URL
+PASS  Release.xcconfig defines OFTLY_API_BASE, OFTLY_PRIVACY_URL, OFTLY_TERMS_URL, OFTLY_SUPPORT_URL, OFTLY_RESET_URL
+PASS  Release.xcconfig has no placeholders and uses https
+PASS  CFBundleShortVersionString comes from build settings
+PASS  CFBundleVersion comes from build settings
+PASS  NSCameraUsageDescription present
+PASS  No tracking / ATS exceptions in Info properties
+PASS  PrivacyInfo.xcprivacy is a valid plist, tracking off
+PASS  App icon 1024 file exists
+PASS  Asset LaunchBackground.colorset exists with Contents.json
+PASS  Asset LaunchLogo.imageset exists with Contents.json
+PASS  Asset AccentColor.colorset exists with Contents.json
+PASS  Fraunces licence shipped
+PASS  Font names used in code resolve to bundled files
+PASS  Info.plist parses
+PASS  Every /api path used by the app matches a backend route
+PASS  CI workflow parses and has jobs
+PASS  Workflow ios.yml parses
+PASS  No TODO/FIXME/placeholder/print in app sources
+
+31 passed, 0 failed.  (Static checks only: this is NOT a compile, test run or archive.)

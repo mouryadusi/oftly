@@ -4,6 +4,7 @@
 
 1. `brew install xcodegen && cd ios && xcodegen generate` (required; the committed Xcode project is stale).
 2. Build and test in Xcode; send any compiler errors back for fixing.
-3. Follow `docs/BUILD_AND_RELEASE.md`, then `docs/APP_STORE_SUBMISSION.md`.
+3. Read `docs/FINAL_VERIFICATION_REPORT.md` (what passed, failed, is blocked or untested).
+4. Follow `docs/BUILD_AND_RELEASE.md`, then `docs/APP_STORE_SUBMISSION.md`.
 
 No secrets, certificates, profiles or credentials are included. Nothing was pushed, deployed or submitted.

@@ -34,7 +34,7 @@ A separate week-grid planner and the Get-the-app page. Cut-outs and outfit loggi
 ## Fixed configuration problems
 
 - `Config/Release.xcconfig` pointed at a Supabase host and `YOUR_WEBSITE` placeholder URLs. It now points at https://oftly.onrender.com. `Legal` no longer falls back to apple.com; it falls back to the live website.
-- `Info.plist` hard-coded version 1.0 / build 1. It now reads `MARKETING_VERSION` (5.3.0) and `CURRENT_PROJECT_VERSION` (10). Raise the build number for every upload.
+- `Info.plist` hard-coded version 1.0 / build 1. It now reads `MARKETING_VERSION` (5.3.0) and `CURRENT_PROJECT_VERSION` (11). Raise the build number for every upload.
 - `build.log` and Xcode `xcuserdata` were committed; they are now ignored.
 - A decoding test lacked the `section` field the server always sends; fixed.
 - Bundle ID `com.mouryadusi.oftly`, team `22S2U95C2M` and automatic signing are unchanged.

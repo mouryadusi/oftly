@@ -12,7 +12,7 @@ settings:
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1"          # iPhone only
     MARKETING_VERSION: "5.3.0"
-    CURRENT_PROJECT_VERSION: "10"
+    CURRENT_PROJECT_VERSION: "11"
     DEVELOPMENT_TEAM: "22S2U95C2M"                 # REPLACE: owner's Apple Team ID (not a secret, but not ours to invent)
     CODE_SIGN_STYLE: Automatic
 targets:

@@ -1,0 +1,24 @@
+# Final verification report (2026-12-02, branch `ios/web-parity`)
+
+Labels: PASS = executed and passed here; FAIL = executed and failed; BLOCKED = cannot run here; NOT TESTED = written/reviewed but not executed; IN PROGRESS.
+**Not App Store submission-ready.** Mac-only steps have not been run and are not claimed.
+
+## PASS (executed in this environment)
+- Offline backend suite: 385 passed (engine, style-me, security_30, security_middleware, integrity, backup + encryption, outfit extract/log, journeys, wardrobe-50, iOS contract, route order …). Raw output: `docs/reports/backend_offline_2026-12-02.txt`.
+- `scripts/validate_ios_project.py`: 31/31 static checks (every Swift file bracket-balanced, no duplicate type names, fonts/assets/xcconfig/privacy manifest, bundle ID, versions, every `/api` path used by the app matches a backend route, workflow YAML parses, no TODO/print). Raw output: `docs/reports/validate_ios_2026-12-02.txt`. **This is not a compile.**
+- `tests/test_ios_contract.py`: 7/7.
+
+## FAIL
+- 23 tests in `tests/test_importer_extract.py` failed. Cause: the sandbox could not install `httpx`, so a throw-away stand-in (kept outside the repository) lacked `MockTransport`. Not a reproduced product defect; tests untouched; must be re-run with real httpx.
+
+## BLOCKED (needs a Mac, network access, or an Apple account)
+Swift compile, iOS unit tests, simulator/device runs, Release archive, signing, IPA, TestFlight; HTTP-level backend suites (FastAPI/argon2 not installable); dependency vulnerability scan (PyPI unreachable); a licensed recognition model (so real clothing recognition and garment cut-outs cannot produce output; accuracy is unmeasured).
+
+## NOT TESTED (written, not executed)
+All iOS code incl. accessibility presets, `ExtractView`, `AccessibilityTests`, `OFTLYAccountUITests` (Add item, Discover, Collections, Outfit logging, Logout, Account deletion), VoiceOver/Dynamic Type/colour-vision behaviour, screenshots, public legal pages.
+
+## Implemented this phase
+Accessibility presets incl. protan/deutan/tritan/achroma palettes; garment cut-out screen against `/api/extract` with honest “not available”; account UI tests; DEBUG-only test base override; static validator; force-unwrap removal; security findings 19–23; release docs (icon/screenshot specs, privacy disclosures, deletion verification, TestFlight checklist); build number 11.
+
+## Open for the owner
+Pin dependencies after `pip-audit`; configure and evaluate a recognition model (`scripts/eval_recognition.py`); compile and fix Swift errors on a Mac; run UI tests with test accounts; capture screenshots; confirm privacy/support pages; TestFlight.

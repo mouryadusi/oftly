@@ -38,8 +38,10 @@ struct TodayView: View {
                     ForecastCard(model: looks) { Task { await looks.load(occasion: occasion, reshuffle: true) } }
                     LooksList(model: looks)
                     Button("Show other outfits") { Task { await looks.load(occasion: occasion, reshuffle: true) } }.buttonStyle(QuietButtonStyle())
-                    if let ed = editorial { editorialModules(ed) }
-                    if let ins = insights { measured(ins) }
+                    if A11yGlobal.s["simple"] != "on" {      // "Simple view" hides the extra rails
+                        if let ed = editorial { editorialModules(ed) }
+                        if let ins = insights { measured(ins) }
+                    }
                 }
             }.padding(Theme.space)
         }
