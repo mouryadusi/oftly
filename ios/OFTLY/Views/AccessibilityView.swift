@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Accessibility presets and fine-tuning. Kept on this device only. Text size, bold, spacing, dimming and motion apply at once;
 /// colour changes (contrast, colour-vision palette, warm theme) are applied to the whole app when you leave this screen, and shown live in the preview.
+@MainActor
 struct AccessibilityView: View {
     @ObservedObject private var store = A11yStore.shared
     @State private var duration: TimeInterval = 0

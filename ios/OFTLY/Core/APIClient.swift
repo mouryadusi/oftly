@@ -122,9 +122,10 @@ final class APIClient {
     private func send(_ method: String, _ path: String, query: [String: String] = [:], body: Data? = nil, contentType: String = "application/json",
                       idempotencyKey: String? = nil, retry: Bool) async throws -> Data {
         guard let base = baseURL else { throw APIError.notConfigured }
-        var comps = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
+        guard var comps = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false) else { throw APIError.badResponse }
         if !query.isEmpty { comps.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
-        var req = URLRequest(url: comps.url!)
+        guard let url = comps.url else { throw APIError.badResponse }
+        var req = URLRequest(url: url)
         req.httpMethod = method
         if let body { req.httpBody = body; req.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         req.setValue("application/json", forHTTPHeaderField: "Accept")

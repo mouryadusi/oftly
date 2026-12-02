@@ -21,8 +21,8 @@ Never commit certificates, provisioning profiles, API keys or `.p8` files. Secre
 2. `bash scripts/test_offline.sh` (Python 3.11+, real httpx installed) for the backend.
 3. `bash scripts/ios_verify.sh` on a Mac: generates the project, builds and tests, then an unsigned Release build; read `ios/ios_verify_report.txt`.
 4. Optional account UI tests (test server, throw-away accounts only):
-   `OFTLY_UI_EMAIL=… OFTLY_UI_PASSWORD=… OFTLY_UI_BASE=https://your-test-server xcodebuild test -project ios/OFTLY.xcodeproj -scheme OFTLY -destination 'platform=iOS Simulator,name=iPhone 16' -only-testing:OFTLYUITests`.
-   (Environment variables reach the test runner when exported as `TEST_RUNNER_…` on recent Xcode, or set in the scheme’s Test action; if the tests skip, that is why.)
+   `TEST_RUNNER_OFTLY_UI_EMAIL=… TEST_RUNNER_OFTLY_UI_PASSWORD=… TEST_RUNNER_OFTLY_UI_BASE=https://your-test-server xcodebuild test -project ios/OFTLY.xcodeproj -scheme OFTLY -destination 'platform=iOS Simulator,name=iPhone 16' -only-testing:OFTLYUITests`.
+   (Xcode forwards only `TEST_RUNNER_`-prefixed variables to the UI-test runner, with the prefix removed; or set them in the scheme’s Test action. If the tests skip, that is why.)
 
 ## Release configuration facts
 Release: `https://oftly.onrender.com`, whole-module optimisation, testability off, no ATS exceptions, the `OFTLY_UI_BASE` override compiled out (`#if DEBUG`). Debug: `http://127.0.0.1:8000`.
