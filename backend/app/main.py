@@ -25,8 +25,16 @@ from .models import (SAFE_IMG, CalendarIn, CategoryIn, FeedbackIn, ItemIn, Outfi
 
 @asynccontextmanager
 async def lifespan(_):
-    with auth.acct():          # create the accounts database on first start
-        pass
+    import logging
+    log = logging.getLogger("oftly")
+    with auth.acct() as c:          # create the accounts database on first start
+        n = c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    st = config.storage_status()
+    log.warning("startup: storage=%s accounts=%d", st["state"], n)       # a sudden drop to 0 after a deploy means the data folder was not durable
+    if st["state"] == "unverified":
+        log.warning("The data folder %s is on a hosted platform but is not a mounted persistent disk or volume. Accounts and wardrobes WILL BE LOST "
+                    "on the next deploy or restart. Attach a persistent disk at that path (see docs/PRODUCTION_DEPLOYMENT.md), or set "
+                    "OFTLY_STORAGE_PERSISTENT=1 if it already is durable.", config.data_dir())
     yield
 
 DEBUG = config.flag("DEBUG")
@@ -134,7 +142,9 @@ def ready():
         probe.write_text("ok")
     except Exception:
         raise HTTPException(503, "Not ready")
-    return {"status": "ready"}
+    if not config.storage_ok():
+        raise HTTPException(503, "Storage is not durable")      # only when OFTLY_REQUIRE_PERSISTENT_STORAGE=1 and the folder is not a mount or confirmed
+    return {"status": "ready", "storage": config.storage_status()["state"]}
 
 @app.get("/api/categories")
 def categories():

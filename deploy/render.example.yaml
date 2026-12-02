@@ -1,0 +1,18 @@
+# EXAMPLE ONLY: not verified against Render's current blueprint schema and never applied. Check every key in Render's dashboard/docs before use.
+# Why this exists: without a persistent disk, a hosted container's filesystem is replaced on every deploy and restart, which deletes accounts.db and every
+# user's wardrobe and photos. On Render, persistent disks need a paid instance type (not the free plan). Alternatively use any host that gives you a durable volume.
+services:
+  - type: web
+    name: oftly
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/ready
+    disk:
+      name: oftly-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: OFTLY_DATA
+        value: /data
+      - key: OFTLY_REQUIRE_PERSISTENT_STORAGE   # /api/ready fails (so the deploy does not go live) if /data is not durable
+        value: "1"
