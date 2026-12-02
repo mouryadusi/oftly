@@ -12,23 +12,12 @@ struct TodayView: View {
     @State private var editorial: Editorial?
     @State private var error: String?
 
-    private var hour: Int { Calendar.current.component(.hour, from: Date()) }
-    private var part: (String, String) { hour >= 5 && hour < 12 ? ("Good", "morning") : hour >= 12 && hour < 17 ? ("Good", "afternoon") : ("Good", "evening") }
-    private var tagline: String {
-        switch hour {
-        case 5..<12: return "Already yours. Newly composed."
-        case 12..<17: return "Edit your closet, not your budget."
-        case 17..<22: return "Quiet confidence, composed from what you own."
-        default: return "Tomorrow, already decided."
-        }
-    }
     private var name: String { if case .signedIn(let u) = session.state { return u.displayName } else { return "" } }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                if name.isEmpty { MagHero(title: part.0, emphasis: part.1 + ".", text: tagline) }
-                else { MagHero(title: "\(part.0) \(part.1),", emphasis: name + ".", text: tagline) }
+                greeting
                 askBar
                 if let error { ErrorState(message: error) { Task { await loadAll() } }.frame(height: 180) }
                 if let ins = insights, ins.total == 0 { emptyWardrobe }
@@ -51,6 +40,13 @@ struct TodayView: View {
         .onChange(of: occasion) { _, o in Task { await looks.load(occasion: o) } }
         .refreshable { await loadAll(); await looks.load(occasion: occasion, reshuffle: true) }
         .task { await loadAll(); await looks.load(occasion: occasion) }
+    }
+
+    /// "Good Morning, Maya!" from the saved first name and the device's local time, then a friendly style question that changes day to day.
+    @ViewBuilder private var greeting: some View {
+        let n = AuthValidation.cleanName(name), p = Greeting.part(for: Date()).rawValue
+        if n.isEmpty { MagHero(title: "Good \(p)!", text: Greeting.question()) }
+        else { MagHero(title: "Good \(p),", emphasis: n + "!", text: Greeting.question()) }
     }
 
     private var askBar: some View {

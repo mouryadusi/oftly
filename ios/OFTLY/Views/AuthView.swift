@@ -8,12 +8,15 @@ struct AuthView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var name = ""
+    @State private var confirm = ""
+    @State private var showPassword = false
+    @State private var touched = Set<Field>()
     @State private var band: AgeBand?
     @State private var busy = false
     @State private var error: String?
     @State private var web: WebPage?
     @FocusState private var focus: Field?
-    enum Field { case name, email, password }
+    enum Field: Hashable { case name, email, password, confirm }
 
     var body: some View {
         ScrollView {
@@ -22,14 +25,35 @@ struct AuthView: View {
                 MagHero(title: creating ? "Create your" : "Welcome", emphasis: creating ? "wardrobe" : "back", text: "Edit your closet, not your budget.")
                 if let n = session.notice { Text(n).font(.footnote).foregroundStyle(Theme.mute) }
                 VStack(spacing: 12) {
-                    if creating { field("First name (optional)") { TextField("First name (optional)", text: $name).textContentType(.givenName).focused($focus, equals: .name) } }
+                    if creating {
+                        field("First name") { TextField("First name", text: $name).textContentType(.givenName).focused($focus, equals: .name).submitLabel(.next) }
+                        hint(.name, AuthValidation.firstName(name))
+                    }
                     field("Email") {
                         TextField("Email", text: $email).textContentType(.username).keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled().focused($focus, equals: .email)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().focused($focus, equals: .email).submitLabel(.next)
                     }
+                    if creating { hint(.email, AuthValidation.email(email)) }
                     field("Password") {
-                        SecureField(creating ? "Password (12 or more characters)" : "Password", text: $password)
-                            .textContentType(creating ? .newPassword : .password).focused($focus, equals: .password)
+                        HStack {
+                            Group {
+                                if showPassword { TextField(creating ? "Password (12 or more characters)" : "Password", text: $password).textInputAutocapitalization(.never).autocorrectionDisabled() }
+                                else { SecureField(creating ? "Password (12 or more characters)" : "Password", text: $password) }
+                            }.textContentType(creating ? .newPassword : .password).focused($focus, equals: .password)
+                            Button { showPassword.toggle() } label: { Image(systemName: showPassword ? "eye.slash" : "eye").frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
+                                .foregroundStyle(Theme.mute).accessibilityLabel(showPassword ? "Hide password" : "Show password")
+                        }
+                    }
+                    if creating {
+                        Text("At least 12 characters. A few random words make a strong, memorable password.").font(.footnote).foregroundStyle(Theme.mute).frame(maxWidth: .infinity, alignment: .leading)
+                        hint(.password, AuthValidation.password(password, email: email))
+                        field("Confirm password") {
+                            Group {
+                                if showPassword { TextField("Confirm password", text: $confirm).textInputAutocapitalization(.never).autocorrectionDisabled() }
+                                else { SecureField("Confirm password", text: $confirm) }
+                            }.textContentType(.newPassword).focused($focus, equals: .confirm)
+                        }
+                        hint(.confirm, AuthValidation.confirm(password, confirm))
                     }
                     if creating {
                         VStack(alignment: .leading, spacing: 6) {
@@ -45,7 +69,7 @@ struct AuthView: View {
                 if let error { Text(error).foregroundStyle(Theme.danger).accessibilityLabel("Error: \(error)") }
                 Button(action: submit) { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text(creating ? "Create account" : "Sign in") } }.frame(maxWidth: .infinity) }
                     .buttonStyle(PrimaryButtonStyle()).disabled(busy || !valid)
-                Button(creating ? "I already have an account" : "Create an account") { creating.toggle(); error = nil }
+                Button(creating ? "I already have an account" : "Create an account") { creating.toggle(); error = nil; touched = []; confirm = "" }
                     .buttonStyle(QuietButtonStyle()).frame(maxWidth: .infinity)
                 if !creating { Button("Forgot your password?") { web = WebPage(url: Legal.resetURL) }.buttonStyle(GhostButtonStyle()).frame(maxWidth: .infinity) }
                 HStack(spacing: 16) {
@@ -61,6 +85,7 @@ struct AuthView: View {
         .sheet(item: $web) { SafariView(url: $0.url).ignoresSafeArea() }
         .sheet(isPresented: $showA11y) { NavigationStack { AccessibilityView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showA11y = false } } } } }
         .onSubmit { if valid { submit() } }
+        .onChange(of: focus) { old, _ in if let old { touched.insert(old) } }
     }
 
     private func field<C: View>(_ label: String, @ViewBuilder _ c: () -> C) -> some View {
@@ -70,16 +95,31 @@ struct AuthView: View {
             .accessibilityLabel(label)
     }
 
+    /// Inline message shown once a field has been visited (or a submit was attempted), never while the person is still on their first keystroke.
+    @ViewBuilder private func hint(_ f: Field, _ message: String?) -> some View {
+        if touched.contains(f), let message {
+            Text(message).font(.footnote).foregroundStyle(Theme.danger).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel("Problem: \(message)")
+        }
+    }
+
+    private var problems: [(Field, String)] {
+        guard creating else { return [] }
+        return [(Field.name, AuthValidation.firstName(name)), (.email, AuthValidation.email(email)), (.password, AuthValidation.password(password, email: email)), (.confirm, AuthValidation.confirm(password, confirm))]
+            .compactMap { f, m in m.map { (f, $0) } }
+    }
     private var valid: Bool { !email.isEmpty && !password.isEmpty && (!creating || (band != nil && band != .under13)) }
 
     private func submit() {
+        if let first = problems.first {                    // stop before the network: say exactly what to fix
+            touched = Set(problems.map(\.0)); error = first.1; focus = first.0; return
+        }
         focus = nil; busy = true; error = nil
         Task {
             defer { busy = false }
             do {
-                if creating { try await session.register(email: email, password: password, name: name, band: band ?? .adult) }
+                if creating { try await session.register(email: email.trimmingCharacters(in: .whitespaces), password: password, name: AuthValidation.cleanName(name), band: band ?? .adult) }
                 else { try await session.signIn(email: email, password: password) }
-                password = ""
+                password = ""; confirm = ""
             } catch { self.error = (error as? LocalizedError)?.errorDescription ?? "Something went wrong." }
         }
     }
