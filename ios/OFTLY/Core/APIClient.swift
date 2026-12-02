@@ -14,7 +14,7 @@ enum APIError: Error, LocalizedError {
         case .unauthorised: return "Please sign in again."
         case .server(_, let message): return message
         case .badResponse: return "Something went wrong reading the server's reply. Please try again."
-        case .notConfigured: return "This build has no server address set. Set OFTLY_API_HOST in Config/Release.xcconfig."
+        case .notConfigured: return "This build has no server address set. Set OFTLY_API_BASE in Config/Release.xcconfig."
         }
     }
 }
@@ -26,6 +26,7 @@ final class APIClient {
     static let shared = APIClient()
     let baseURL: URL?
     private let session: URLSession
+    private let cookies: HTTPCookieStorage
     private let decoder: JSONDecoder = {
         let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase; return d
     }()
@@ -35,20 +36,27 @@ final class APIClient {
     /// Called on the main actor when the server says the session is no longer valid.
     var onUnauthorised: (@MainActor () -> Void)?
 
-    init() {
+    convenience init() {
         var host = (Bundle.main.object(forInfoDictionaryKey: "OFTLYAPIBase") as? String) ?? ""
         #if DEBUG
         // UI tests only: point a Debug build at a throw-away test server. Compiled out of Release, so a shipped app cannot be redirected.
         if let o = ProcessInfo.processInfo.environment["OFTLY_UI_BASE"], o.hasPrefix("https://") || o.hasPrefix("http://localhost") || o.hasPrefix("http://127.0.0.1") { host = o }
         #endif
         let valid = !host.isEmpty && !host.contains("REPLACE_WITH")
-        baseURL = valid ? URL(string: host) : nil
+        self.init(baseURL: valid ? URL(string: host) : nil)
+    }
+
+    /// Designated initialiser. Unit tests pass a stub URLProtocol and a private cookie jar; the app uses the defaults.
+    init(baseURL: URL?, protocolClasses: [AnyClass] = [], cookies: HTTPCookieStorage = .shared) {
+        self.baseURL = baseURL
+        self.cookies = cookies
         let cfg = URLSessionConfiguration.default
-        cfg.httpCookieStorage = HTTPCookieStorage.shared
+        cfg.httpCookieStorage = cookies
         cfg.httpCookieAcceptPolicy = .always
         cfg.waitsForConnectivity = false
         cfg.timeoutIntervalForRequest = 30
         cfg.requestCachePolicy = .reloadIgnoringLocalCacheData      // the server sends Cache-Control: no-store
+        if !protocolClasses.isEmpty { cfg.protocolClasses = protocolClasses }
         session = URLSession(configuration: cfg)
     }
 
@@ -115,7 +123,7 @@ final class APIClient {
 
     private func csrfToken() -> String? {
         guard let base = baseURL else { return nil }
-        return HTTPCookieStorage.shared.cookies(for: base)?.first { $0.name == "oftly_csrf" }?.value
+        return cookies.cookies(for: base)?.first { $0.name == "oftly_csrf" }?.value
     }
 
     @discardableResult
