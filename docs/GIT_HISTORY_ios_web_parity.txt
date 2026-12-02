@@ -1,3 +1,6 @@
+afeb162 2026-12-02 tests: use real routes in NetworkTests (fixes iOS contract regression); refresh test evidence and report
+bfb021f 2026-12-02 scripts: wheelhouse builder and offline backend installer; dependency inventory
+a5006bb 2026-12-02 docs: refresh commit list
 9a64172 2026-12-02 docs: dependency audit (blocked, exact owner commands), second-pass verification notes
 dcadaf2 2026-12-02 iOS: injectable APIClient + network unit tests (CSRF, 401, retry rules, offline, error text); fix config hint
 dd8224f 2026-12-02 docs: final verification report, raw test outputs, simple view honoured, build 11
