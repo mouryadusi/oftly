@@ -275,7 +275,7 @@ struct CollectionDetailView: View {
                 } else if error == nil { ProgressView() }
             }.padding(Theme.space)
         }
-        .background(Theme.paper).navigationTitle(col?.name ?? "LookCollection").navigationBarTitleDisplayMode(.inline)
+        .background(Theme.paper).navigationTitle(col?.name ?? "Collection").navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button("Rename") { newName = col?.name ?? ""; renaming = true }; Button("Delete", role: .destructive) { confirmDelete = true } } label: { Image(systemName: "ellipsis.circle") } } }
         .alert("Rename collection", isPresented: $renaming) {
             TextField("Name", text: $newName); Button("Save") { Task { await rename() } }; Button("Cancel", role: .cancel) {}

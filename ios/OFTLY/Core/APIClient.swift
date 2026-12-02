@@ -36,7 +36,11 @@ final class APIClient {
     var onUnauthorised: (@MainActor () -> Void)?
 
     init() {
-        let host = (Bundle.main.object(forInfoDictionaryKey: "OFTLYAPIBase") as? String) ?? ""
+        var host = (Bundle.main.object(forInfoDictionaryKey: "OFTLYAPIBase") as? String) ?? ""
+        #if DEBUG
+        // UI tests only: point a Debug build at a throw-away test server. Compiled out of Release, so a shipped app cannot be redirected.
+        if let o = ProcessInfo.processInfo.environment["OFTLY_UI_BASE"], o.hasPrefix("https://") || o.hasPrefix("http://localhost") || o.hasPrefix("http://127.0.0.1") { host = o }
+        #endif
         let valid = !host.isEmpty && !host.contains("REPLACE_WITH")
         baseURL = valid ? URL(string: host) : nil
         let cfg = URLSessionConfiguration.default
