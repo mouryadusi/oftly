@@ -30,3 +30,7 @@ Scope: backend (`backend/app`), web app, iOS app (`ios/`). Method: reading the c
 | 23 | Accessibility settings storage | UserDefaults on device only, nothing sent to the server | Info | REVIEWED |
 
 No critical or high-severity issue was found by reading, but **this is not a substitute for a dynamic security test**. Item 16 (dependency scan) and a dynamic test on an isolated server must be done before public launch. Fixes made in this pass: none were needed in backend code. Findings 16 and 19 remain open for the owner. A dynamic test on an isolated server with real dependencies is still required before public launch.
+
+| 24 | Session persistence (2026-12-03) | Session cookie mirrored into the iOS Keychain (`AfterFirstUnlockThisDeviceOnly`), cleared on sign-out/401/deletion; never the password; only a 401 signs out | Info | REVIEWED (NOT TESTED) |
+| 25 | Storage durability | Non-durable data folder on a hosted platform is now logged loudly; optional readiness gate | Medium (operational) | MITIGATED, owner must verify disk |
+| 26 | First name validation | Server-side, control characters rejected, whitespace normalised | Info | DONE (HTTP tests NOT RUN here) |

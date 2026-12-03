@@ -25,3 +25,8 @@ Labels: BLOCKED = needs external access; NOT DONE = work not done; DECISION = ch
 | Unpinned Python dependencies | OPEN (Low) | `requirements.txt` uses `>=` ranges. Pin after `pip-audit` on your machine (SECURITY_AUDIT item 19). |
 | Importer tests (23) | BLOCKED here | They need real `httpx`; they failed only because a stand-in was used in the sandbox. Run on your machine. |
 | Apple Vision on-device category hints | NOT DONE | Considered and not built: unevaluated accuracy; suggestion-only would be needed. |
+
+| Sign in with Apple / Google / phone OTP / email verification | BLOCKED | Owner accounts needed; see AUTH_PROVIDERS.md |
+| Persistent storage on the live host | UNKNOWN | Check the hosting disk; see DEPLOYMENT.md §5 |
+| Colour accuracy on real photos | NOT MEASURED | scripts/eval_colour.py |
+| Legal pages | Needs counsel review | Draft banner removed; not lawyer-reviewed |

@@ -35,3 +35,6 @@ Pin dependencies after `pip-audit`; configure and evaluate a recognition model (
 - Environment re-checked: still no Xcode; PyPI still denied; `fastapi`, `httpx`, `argon2-cffi` still missing (inventory in `docs/DEPENDENCY_AUDIT.md`). Added `scripts/make_wheelhouse.sh` and `scripts/install_backend_offline.sh` so an owner can supply wheels and have the full suite run; **neither script has been run end to end** (the installer was only checked to refuse without a wheelhouse).
 - No other phase could be completed beyond what is listed above; HTTP/auth/CSRF/deletion/media/upload tests, importer rerun, `NetworkTests`, compile, iOS tests, device, pip-audit, TestFlight: BLOCKED/NOT TESTED as before.
 - Verdict: **development build**. Not a release candidate in the sense of the brief (nothing was compiled or run on iOS), not ready for TestFlight, not ready for App Store submission.
+
+## Fourth pass (repair mission) — see docs/REPAIR_MISSION_REPORT.md
+Offline backend: **449+ passed, 3 skipped, 23 failed (same importer tests, httpx stand-in)**; raw output `docs/reports/backend_offline_2026-12-03.txt`. Static iOS: 31/31 (not a compile). New written-but-unrun iOS tests: SessionVault (4), tolerant decoding (2), network (now 15), auth validation/greeting (9), upload colour report (1). Still **development build**; nothing compiled; not ready for TestFlight or App Store.

@@ -1,9 +1,10 @@
-........................................................................ [ 17%]
-.............................FFFFFFFFF.FFFFFF.FF.FFFFFF................. [ 35%]
-.............sss........................................................ [ 52%]
-........................................................................ [ 70%]
-........................................................................ [ 87%]
-...................................................                      [100%]
+........................................................................ [ 15%]
+.............................FFFFFFFFF.FFFFFF.FF.FFFFFF................. [ 30%]
+.............sss........................................................ [ 45%]
+........................................................................ [ 60%]
+........................................................................ [ 75%]
+........................................................................ [ 90%]
+...........................................                              [100%]
 =================================== FAILURES ===================================
 _______________ test_connection_is_pinned_to_the_checked_address _______________
 
@@ -14,14 +15,14 @@ net = <class 'test_importer_extract.Net'>
 >       raw, final, _ = importer.fetch("https://shop.example/p", 100000)
                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/test_importer_extract.py:235: 
+tests/test_importer_extract.py:236: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 backend/app/importer.py:98: in fetch
     with client.stream("GET", pinned, headers=h, extensions={"sni_hostname": sni}) as r:
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <httpx.Client object at 0x7efd13371c80>
+self = <httpx.Client object at 0x7fb5575a62b0>
 a = ('GET', 'https://93.184.216.34/p')
 k = {'headers': {'User-Agent': 'OFTLYWardrobe/0.5 (personal wardrobe app; reads public product pages on request)', 'Accept...plication/xhtml+xml', 'Accept-Language': 'en', 'Host': 'shop.example'}, 'extensions': {'sni_hostname': 'shop.example'}}
 
@@ -40,7 +41,7 @@ net = <class 'test_importer_extract.Net'>
 >       assert r["ok"] is False and "public internet" in r["error"] and len(net.seen) == 1
 E       AssertionError: assert (False is False and 'public internet' in 'Could not reach the website (network error).')
 
-tests/test_importer_extract.py:244: AssertionError
+tests/test_importer_extract.py:245: AssertionError
 ____________________ test_redirect_to_other_scheme_and_loop ____________________
 
 net = <class 'test_importer_extract.Net'>
@@ -50,7 +51,7 @@ net = <class 'test_importer_extract.Net'>
 >       assert "http://" in importer.import_product("https://shop.example/p")["error"]
 E       AssertionError: assert 'http://' in 'Could not reach the website (network error).'
 
-tests/test_importer_extract.py:249: AssertionError
+tests/test_importer_extract.py:250: AssertionError
 ______________ test_http_errors_have_honest_messages[401-sign-in] ______________
 
 net = <class 'test_importer_extract.Net'>, status = 401, words = 'sign-in'
@@ -61,7 +62,7 @@ net = <class 'test_importer_extract.Net'>, status = 401, words = 'sign-in'
 >       assert words in importer.import_product("https://shop.example/p")["error"]
 E       AssertionError: assert 'sign-in' in 'Could not reach the website (network error).'
 
-tests/test_importer_extract.py:257: AssertionError
+tests/test_importer_extract.py:258: AssertionError
 __________ test_http_errors_have_honest_messages[403-bot protection] ___________
 
 net = <class 'test_importer_extract.Net'>, status = 403
@@ -73,7 +74,7 @@ words = 'bot protection'
 >       assert words in importer.import_product("https://shop.example/p")["error"]
 E       AssertionError: assert 'bot protection' in 'Could not reach the website (network error).'
 
-tests/test_importer_extract.py:257: AssertionError
+tests/test_importer_extract.py:258: AssertionError
 _____________ test_http_errors_have_honest_messages[404-not found] _____________
 
 net = <class 'test_importer_extract.Net'>, status = 404, words = 'not found'
@@ -84,7 +85,7 @@ net = <class 'test_importer_extract.Net'>, status = 404, words = 'not found'
 >       assert words in importer.import_product("https://shop.example/p")["error"]
 E       AssertionError: assert 'not found' in 'Could not reach the website (network error).'
 
-tests/test_importer_extract.py:257: AssertionError
+tests/test_importer_extract.py:258: AssertionError
 _____________ test_http_errors_have_honest_messages[429-limiting] ______________
 
 net = <class 'test_importer_extract.Net'>, status = 429, words = 'limiting'
@@ -95,7 +96,7 @@ net = <class 'test_importer_extract.Net'>, status = 429, words = 'limiting'
 >       assert words in importer.import_product("https://shop.example/p")["error"]
 E       AssertionError: assert 'limiting' in 'Could not reach the website (network error).'
 
-tests/test_importer_extract.py:257: AssertionError
+tests/test_importer_extract.py:258: AssertionError
 ______________ test_http_errors_have_honest_messages[503-problem] ______________
 
 net = <class 'test_importer_extract.Net'>, status = 503, words = 'problem'
@@ -106,7 +107,7 @@ net = <class 'test_importer_extract.Net'>, status = 503, words = 'problem'
 >       assert words in importer.import_product("https://shop.example/p")["error"]
 E       AssertionError: assert 'problem' in 'Could not reach the website (network error).'
 
-tests/test_importer_extract.py:257: AssertionError
+tests/test_importer_extract.py:258: AssertionError
 ____________________ test_non_html_and_oversize_are_refused ____________________
 
 net = <class 'test_importer_extract.Net'>
@@ -116,7 +117,7 @@ net = <class 'test_importer_extract.Net'>
 >       assert "web page" in importer.import_product("https://shop.example/p")["error"]
 E       AssertionError: assert 'web page' in 'Could not reach the website (network error).'
 
-tests/test_importer_extract.py:262: AssertionError
+tests/test_importer_extract.py:263: AssertionError
 ____________________________ test_charset_decoding _____________________________
 
 net = <class 'test_importer_extract.Net'>
@@ -128,7 +129,7 @@ net = <class 'test_importer_extract.Net'>
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E       KeyError: 'name'
 
-tests/test_importer_extract.py:277: KeyError
+tests/test_importer_extract.py:278: KeyError
 ____________ test_full_import_fills_fields_and_stores_a_valid_image ____________
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -143,7 +144,7 @@ net = <class 'test_importer_extract.Net'>, account = None
 >       assert r["ok"] and r["status"] == "complete" and r["image"] and (config.media_dir() / r["image"]).exists()
 E       assert (False)
 
-tests/test_importer_extract.py:304: AssertionError
+tests/test_importer_extract.py:305: AssertionError
 _______________ test_import_with_no_image_is_partial_and_says_so _______________
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -154,7 +155,7 @@ net = <class 'test_importer_extract.Net'>, account = None
 >       assert r["ok"] and r["status"] == "partial" and r["image"] is None and any("No usable product image" in w for w in r["warnings"])
 E       assert (False)
 
-tests/test_importer_extract.py:313: AssertionError
+tests/test_importer_extract.py:314: AssertionError
 _________________ test_image_that_is_not_an_image_is_rejected __________________
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -167,7 +168,7 @@ net = <class 'test_importer_extract.Net'>, account = None
 >       assert r["ok"] and r["image"] is None
 E       assert (False)
 
-tests/test_importer_extract.py:321: AssertionError
+tests/test_importer_extract.py:322: AssertionError
 _________________ test_bot_wall_page_is_reported_as_protected __________________
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -178,7 +179,7 @@ net = <class 'test_importer_extract.Net'>, account = None
 >       assert r["ok"] is False and "bypass" in r["error"]
 E       AssertionError: assert (False is False and 'bypass' in 'Could not reach the website (network error).')
 
-tests/test_importer_extract.py:327: AssertionError
+tests/test_importer_extract.py:328: AssertionError
 ______________ test_empty_page_fails_honestly_not_with_a_success _______________
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -189,11 +190,11 @@ net = <class 'test_importer_extract.Net'>, account = None
 >       assert r["ok"] is False and "manually" in r["error"] and r["status"] == "failed"
 E       AssertionError: assert (False is False and 'manually' in 'Could not reach the website (network error).')
 
-tests/test_importer_extract.py:333: AssertionError
+tests/test_importer_extract.py:334: AssertionError
 ___ test_provider_suggestions_are_separate_and_failures_do_not_break_import ____
 
 net = <class 'test_importer_extract.Net'>, account = None
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd13392eb0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fb55d2cc2f0>
 
     def test_provider_suggestions_are_separate_and_failures_do_not_break_import(net, account, monkeypatch):
         from app import intelligence
@@ -215,7 +216,7 @@ E
 E         Right contains one more item: {'field': 'category', 'value': 'shirts', 'confidence': 0.8, 'source': 'image model', ...}
 E         Use -v to get more diff)
 
-tests/test_importer_extract.py:354: AssertionError
+tests/test_importer_extract.py:355: AssertionError
 _ test_second_import_of_same_link_is_served_from_cache_and_failures_are_not_cached _
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -233,7 +234,7 @@ net = <class 'test_importer_extract.Net'>, account = None
 >       assert a["ok"] and b["ok"] and b.get("cached") and len(calls) == n
 E       assert (False)
 
-tests/test_importer_extract.py:371: AssertionError
+tests/test_importer_extract.py:372: AssertionError
 _ test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><body>Hello</body></html>] _
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -254,7 +255,7 @@ E       AssertionError: assert (False is False and 'failed' == 'failed'
 E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
-tests/test_importer_extract.py:404: AssertionError
+tests/test_importer_extract.py:405: AssertionError
 _ test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>Our story | Acme</title></head><body><h1>Our story</h1><p>We love people.</p></body></html>] _
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -275,7 +276,7 @@ E       AssertionError: assert (False is False and 'failed' == 'failed'
 E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
-tests/test_importer_extract.py:404: AssertionError
+tests/test_importer_extract.py:405: AssertionError
 _ test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>Acme</title><meta property="og:image" content="https://shop.example/logo.png"></head><body><h1>Welcome</h1></body></html>] _
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -296,7 +297,7 @@ E       AssertionError: assert (False is False and 'failed' == 'failed'
 E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
-tests/test_importer_extract.py:404: AssertionError
+tests/test_importer_extract.py:405: AssertionError
 _ test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>404 Page not found</title></head><body><h1>Page not found</h1></body></html>] _
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -317,7 +318,7 @@ E       AssertionError: assert (False is False and 'failed' == 'failed'
 E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
-tests/test_importer_extract.py:404: AssertionError
+tests/test_importer_extract.py:405: AssertionError
 _ test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>Acme - Fashion Store</title><meta property="og:title" content="Acme - Fashion Store"><meta property="og:image" content="https://shop.example/logo.png"></head><body><h1>New season</h1></body></html>] _
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -338,7 +339,7 @@ E       AssertionError: assert (False is False and 'failed' == 'failed'
 E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
-tests/test_importer_extract.py:404: AssertionError
+tests/test_importer_extract.py:405: AssertionError
 __________________ test_partial_import_lists_what_is_missing ___________________
 
 net = <class 'test_importer_extract.Net'>, account = None
@@ -349,7 +350,7 @@ net = <class 'test_importer_extract.Net'>, account = None
 >       assert r["ok"] and r["status"] == "partial" and "photo" in r["missing"] and any("enter the missing ones manually" in w for w in r["warnings"])
 E       assert (False)
 
-tests/test_importer_extract.py:412: AssertionError
+tests/test_importer_extract.py:413: AssertionError
 =============================== warnings summary ===============================
 tests/test_outfit_extract.py: 53 warnings
 tests/test_outfit_log.py: 137 warnings
@@ -358,13 +359,8 @@ tests/test_outfit_log.py: 137 warnings
 
 tests/test_outfit_extract.py: 35 warnings
 tests/test_outfit_log.py: 102 warnings
-  /home/claude/oftly-ios/backend/app/outfit_extract.py:187: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  /home/claude/oftly-ios/backend/app/outfit_extract.py:181: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
     fill = sum(1 for p in mask.crop(box).resize((64, 64)).getdata() if p) / 4096
-
-tests/test_outfit_extract.py: 31 warnings
-tests/test_outfit_log.py: 101 warnings
-  /home/claude/oftly-ios/backend/app/outfit_extract.py:112: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
-    px = [p[:3] for p in small.getdata() if p[3] > 200]
 
 tests/test_outfit_extract.py::test_B_six_items_with_correct_categories_and_pixels
 tests/test_outfit_extract.py::test_B_six_items_with_correct_categories_and_pixels
@@ -400,4 +396,4 @@ FAILED tests/test_importer_extract.py::test_pages_without_product_information_fa
 FAILED tests/test_importer_extract.py::test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>404 Page not found</title></head><body><h1>Page not found</h1></body></html>]
 FAILED tests/test_importer_extract.py::test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>Acme - Fashion Store</title><meta property="og:title" content="Acme - Fashion Store"><meta property="og:image" content="https://shop.example/logo.png"></head><body><h1>New season</h1></body></html>]
 FAILED tests/test_importer_extract.py::test_partial_import_lists_what_is_missing
-23 failed, 385 passed, 3 skipped, 465 warnings in 21.95s
+23 failed, 449 passed, 3 skipped, 333 warnings in 27.38s
