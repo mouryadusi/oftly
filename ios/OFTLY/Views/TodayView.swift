@@ -39,7 +39,7 @@ struct TodayView: View {
         .navigationDestination(item: $askText) { AskView(initial: $0) }
         .onChange(of: occasion) { _, o in Task { await looks.load(occasion: o) } }
         .refreshable { await loadAll(); await looks.load(occasion: occasion, reshuffle: true) }
-        .task { await loadAll(); await looks.load(occasion: occasion) }
+        .task { async let a: Void = loadAll(); async let b: Void = looks.load(occasion: occasion); _ = await (a, b) }
     }
 
     /// "Good Morning, Maya!" from the saved first name and the device's local time, then a friendly style question that changes day to day.
@@ -183,13 +183,12 @@ struct TodayView: View {
         }
     }
 
+    /// The three requests are independent, so they run together (they used to run one after another, which tripled the wait on a cold server).
     private func loadAll() async {
-        do {
-            insights = try await APIClient.shared.get("/api/insights")
-            error = nil
-        } catch { self.error = error.localizedDescription }
-        // Editorial rails are extras: if they fail the outfits still show.
-        editorial = try? await APIClient.shared.get("/api/editorial")
+        async let ed: Editorial? = try? await APIClient.shared.get("/api/editorial")      // an extra: if it fails the outfits still show
+        do { insights = try await APIClient.shared.get("/api/insights"); error = nil }
+        catch { self.error = error.localizedDescription }                               // the real reason: offline, server starting, slow ...
+        editorial = await ed
     }
 }
 
