@@ -110,7 +110,10 @@ struct NewGarment: Encodable {
 struct Suggestion: Decodable { let category: String; let confidence: Double }
 struct RecAttribute: Decodable { let name: String; let label: String; let confidence: Double }
 struct RecognitionInfo: Decodable { let available: Bool; let suggestion: Suggestion?; let attributes: [RecAttribute]? }
-struct UploadResult: Decodable { let image: String; let suggestedColor: String?; let recognition: RecognitionInfo? }
+struct ColourAlternative: Decodable { let name: String; let share: Double }
+/// How sure the server is about the colour it suggested. `uncertain` means the person must be asked, not told.
+struct ColourReport: Decodable { let name: String; let confidence: Double; let uncertain: Bool; let reason: String?; let alternatives: [ColourAlternative]? }
+struct UploadResult: Decodable { let image: String; let suggestedColor: String?; let colour: ColourReport?; let recognition: RecognitionInfo? }
 
 struct GarmentPatch: Encodable {
     var name: String?; var category: String?; var primaryColor: String?; var brand: String?; var material: String?

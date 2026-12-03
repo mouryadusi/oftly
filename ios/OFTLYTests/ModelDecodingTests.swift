@@ -115,3 +115,11 @@ extension ModelDecodingTests {
         XCTAssertEqual(r.saved, 1); XCTAssertEqual(r.photos.first?.items.count, 2); XCTAssertNil(r.photos.first?.items.last?.id)
     }
 }
+
+extension ModelDecodingTests {
+    func testUploadResultCarriesColourUncertainty() throws {
+        let j = #"{"image":"a.jpg","image_url":"/media/a.jpg","suggested_color":"navy","colour":{"name":"navy","confidence":0.41,"share":0.5,"alternatives":[{"name":"blue","share":0.4}],"uncertain":true,"reason":"it could be navy or blue","method":"background removed"},"recognition":{"available":false}}"#
+        let r = try decoder.decode(UploadResult.self, from: Data(j.utf8))
+        XCTAssertEqual(r.colour?.uncertain, true); XCTAssertEqual(r.colour?.alternatives?.first?.name, "blue")
+    }
+}

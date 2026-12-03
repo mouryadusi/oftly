@@ -217,6 +217,8 @@ struct GarmentEditor: View {
     let onSaved: (Garment?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var cats: [Category] = []
+    @State private var colourNote: String?
+    @State private var colourChoices: [String] = []
     @State private var g = NewGarment(name: "", category: "")
     @State private var picked: PhotosPickerItem?
     @State private var preview: UIImage?
@@ -263,6 +265,14 @@ struct GarmentEditor: View {
                         Button("Suggested by the recognition model: \(c.label). Use it") { g.category = c.id }
                     }
                     TextField("Main colour", text: $g.primaryColor).textInputAutocapitalization(.never)
+                    if let note = colourNote {
+                        Text(note).font(.footnote).foregroundStyle(Theme.rose)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack { ForEach(colourChoices, id: \.self) { c in
+                                Button(c.capitalized) { g.primaryColor = c; colourNote = nil }.buttonStyle(QuietButtonStyle()).accessibilityLabel("Set colour to \(c)")
+                            } }
+                        }
+                    }
                     TextField("Brand (optional)", text: $g.brand)
                     TextField("Fabric (optional)", text: $g.material)
                     Stepper("Formality: \(g.formality) of 5", value: $g.formality, in: 1...5)
@@ -306,6 +316,10 @@ struct GarmentEditor: View {
             let up: UploadResult = try await APIClient.shared.upload("/api/uploads", jpeg: jpeg)
             g.image = up.image
             if g.primaryColor.isEmpty, let c = up.suggestedColor { g.primaryColor = c }
+            if let c = up.colour, c.uncertain {
+                colourChoices = ([c.name] + (c.alternatives ?? []).map(\.name)).filter { !$0.isEmpty }
+                colourNote = "We’re not sure about the colour" + ((c.reason ?? "").isEmpty ? "." : " (\(c.reason!)). Please check it.")
+            } else { colourChoices = []; colourNote = nil }
             if let r = up.recognition, r.available {
                 suggestion = r.suggestion
                 recognitionNote = r.suggestion == nil ? "The recognition model could not tell what this is. Choose the category yourself." : "The category above is only a suggestion. You confirm it."
