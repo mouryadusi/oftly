@@ -304,7 +304,11 @@ async def upload(file: UploadFile = File(...)):
         raise HTTPException(413, "Photo limit reached. Delete some photos first.")
     name, color = await read_upload(file)
     rec = recognise.classify((media_dir() / name).read_bytes())          # {"available": false, ...} when no model is configured; a suggestion only, never applied silently
-    return {"image": name, "image_url": f"/media/{name}", "suggested_color": color, "recognition": rec}
+    from . import colour
+    from PIL import Image
+    with Image.open(media_dir() / name) as im:
+        report = colour.analyse(im)                      # confidence + alternatives: the app asks the person when this says uncertain
+    return {"image": name, "image_url": f"/media/{name}", "suggested_color": report["name"] or color, "colour": report, "recognition": rec}
 
 @app.get("/api/extract/status")
 def extract_status():

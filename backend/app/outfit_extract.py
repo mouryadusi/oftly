@@ -107,18 +107,12 @@ def validate_rgba(img: Image.Image):
 
 
 def palette_of(img: Image.Image):
-    """Primary + secondary colour names and the primary's share of the opaque pixels (opaque pixels only: the background never counts)."""
-    small = img.copy(); small.thumbnail((96, 96))
-    px = [p[:3] for p in small.getdata() if p[3] > 200]
-    if not px:
+    """Primary + secondary colour names and the primary's share of the opaque pixels (the cut-out's alpha is the garment mask: the background never counts)."""
+    from . import colour
+    r = colour.analyse(img.convert("RGBA"))
+    if not r["name"]:
         return "", [], 0.0
-    strip = Image.new("RGB", (len(px), 1)); strip.putdata(px)
-    q = strip.quantize(colors=5, method=Image.Quantize.MEDIANCUT)
-    pal = q.getpalette(); share = {}
-    for n, idx in q.getcolors():
-        name = images.nearest_name(tuple(pal[idx * 3: idx * 3 + 3])); share[name] = share.get(name, 0) + n
-    order = sorted(share, key=lambda k: -share[k]); tot = sum(share.values())
-    return order[0], [k for k in order[1:] if share[k] / tot >= 0.2], share[order[0]] / tot
+    return r["name"], [a["name"] for a in r["alternatives"] if a["share"] >= 0.2], r["share"]
 
 
 # ------------------------------------------------------------------ segmentation

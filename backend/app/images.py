@@ -25,19 +25,9 @@ def nearest_name(rgb):
     return min(PALETTE, key=lambda n: sum((a - b) ** 2 for a, b in zip(PALETTE[n], rgb)))
 
 def dominant_color(img):
-    """Most common non-background colour, mapped to the nearest named colour. A *suggestion* only."""
-    im = img.convert("RGB")
-    im.thumbnail((96, 96))
-    raw = im.tobytes()
-    px = [tuple(raw[i:i + 3]) for i in range(0, len(raw), 3)]
-    fg = [p for p in px if not all(v > 235 for v in p)]
-    use = fg if len(fg) > len(px) * 0.15 else px
-    strip = Image.new("RGB", (len(use), 1))
-    strip.putdata(use)
-    q = strip.quantize(colors=4, method=Image.Quantize.MEDIANCUT)
-    pal = q.getpalette()
-    _, idx = max(q.getcolors())
-    return nearest_name(tuple(pal[idx * 3: idx * 3 + 3]))
+    """Name of the garment's colour (see colour.py: garment region, perceptual comparison). A *suggestion* only; use colour.analyse for confidence."""
+    from . import colour
+    return colour.analyse(img)["name"] or "grey"
 
 def save_upload(data: bytes):
     """Validate and re-encode an image as JPEG. Returns (filename, suggested_colour)."""
