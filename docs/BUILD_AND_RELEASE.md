@@ -1,10 +1,12 @@
+> Archive/export/upload: use **[TESTFLIGHT_RUNBOOK.md](TESTFLIGHT_RUNBOOK.md)** and `scripts/testflight_release.sh`; they include `ios/ExportOptions.plist` and the artifact plist check.
+
 # Build, sign and release (on a Mac)
 
 Status of every step: **NOT TESTED / BLOCKED** here. This list is what you run.
 
 1. Prerequisites: Xcode 16 or newer, Homebrew, your Apple Developer membership. Bundle ID `com.mouryadusi.oftly`, team `22S2U95C2M`, automatic signing (already in `ios/project.yml`).
 2. Generate the project (required after any change that adds files): `brew install xcodegen && cd ios && xcodegen generate`. The committed `.xcodeproj` is stale until you do.
-3. Open `ios/OFTLY.xcodeproj`. Select the `OFTLY` scheme and an iPhone simulator. Build. Fix compiler errors (expected on first build: the new Swift was never compiled).
+3. Run `bash ios/make_project.sh` (the Xcode project is generated, not committed), then open `ios/OFTLY.xcodeproj`. Select the `OFTLY` scheme and an iPhone simulator. Build. Fix compiler errors (expected on first build: the new Swift was never compiled).
 4. Product > Test (unit tests and the UI smoke tests).
 5. Run on a real iPhone against the live site: sign in, walk every tab, add an item, log a look, delete test data.
 6. Versions: `MARKETING_VERSION` 5.3.0, `CURRENT_PROJECT_VERSION` 11 in `ios/project.yml`. Increase the build number for every upload.
