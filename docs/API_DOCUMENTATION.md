@@ -10,6 +10,10 @@ Public routes (no session): `/api/auth/config`, `/api/auth/forgot`, `/api/auth/l
 |---|---|---|---|---|---|---|
 | DELETE | `/api/auth/account` | session | 204 | `delete_account` | body |  |
 | POST | `/api/auth/age` | session | 200 | `set_age` | body | One-time age confirmation for accounts created before the age option existed. A confirmed band cannot be changed here. |
+| POST | `/api/auth/apple` | session | 200 | `sign_in` | body |  |
+| POST | `/api/auth/apple/delete-account` | session | 204 | `delete_with_apple` | body | Account deletion for people who have no password: proves control of the linked Apple identity instead. Same erasure as the password route. |
+| POST | `/api/auth/apple/link` | session | 200 | `link` | body | A signed-in person adds Apple to their existing account (proves they control both). |
+| GET | `/api/auth/apple/nonce` | session | 200 | `nonce` | - |  |
 | GET | `/api/auth/config` | public | 200 | `public_config` | - |  |
 | POST | `/api/auth/forgot` | public | 202 | `forgot` | body |  |
 | POST | `/api/auth/login` | public | 200 | `login` | body |  |

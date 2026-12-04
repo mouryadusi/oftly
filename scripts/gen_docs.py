@@ -55,6 +55,8 @@ ENV = {
     "EVAL_MAX_ECE": ("0.15", "Maximum expected calibration error."),
     "ALLOW_THIRD_PARTY_AI_DEV": ("unset", "DEVELOPMENT ONLY: 1 lets scripts/gemini_dev_probe.py send your own non-personal test photos to Gemini. Never set on a server."),
     "GEMINI_MODEL": ("unset", "Gemini model name for the development probe (no default)."),
+    "APPLE_SIGNIN": ("unset", "1 turns on Sign in with Apple (native iOS flow). Off by default so the app never shows a button that cannot work. Needs the Apple Developer steps in docs/APPLE_SIGN_IN.md."),
+    "APPLE_AUDIENCE": ("com.mouryadusi.oftly", "The app's bundle identifier; the Apple identity token must be issued for it. Not a secret."),
     "SEGMENTER_MODEL": ("unset", "Path to an ONNX clothing-segmentation model you supply and are licensed to use. Required for outfit extraction and photo logging."),
     "SEGMENTER_LABELS": ("unset", "JSON file describing the segmentation model (labels, groups, input size, normalisation)."),
 }

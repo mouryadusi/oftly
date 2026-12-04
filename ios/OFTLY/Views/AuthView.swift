@@ -71,6 +71,7 @@ struct AuthView: View {
                     .buttonStyle(PrimaryButtonStyle()).disabled(busy || !valid)
                 Button(creating ? "I already have an account" : "Create an account") { creating.toggle(); error = nil; touched = []; confirm = "" }
                     .buttonStyle(QuietButtonStyle()).frame(maxWidth: .infinity)
+                AppleSignInSection()
                 if !creating { Button("Forgot your password?") { web = WebPage(url: Legal.resetURL) }.buttonStyle(GhostButtonStyle()).frame(maxWidth: .infinity) }
                 HStack(spacing: 16) {
                     Button("Privacy") { web = WebPage(url: Legal.privacyURL) }

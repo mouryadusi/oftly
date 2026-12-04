@@ -31,6 +31,10 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: OFTLY/Info.plist
+    entitlements:
+      path: OFTLY/OFTLY.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]      # Sign in with Apple. The App ID must have the capability enabled (docs/APPLE_SIGN_IN.md)
     info:
       path: OFTLY/Info.plist
       properties:

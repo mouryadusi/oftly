@@ -6,6 +6,7 @@ struct User: Decodable, Equatable {
     let displayName: String
     let ageBand: String?
     let ageNeeded: Bool
+    let appleLinked: Bool?          // nil from an older server; true when Sign in with Apple is linked (deletion can then be confirmed with Apple)
 }
 
 enum AgeBand: String, CaseIterable, Identifiable {

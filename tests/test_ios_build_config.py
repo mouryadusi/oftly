@@ -78,3 +78,18 @@ def test_xcconfig_urls_are_real_https_urls():
     for name in ("Debug", "Release"):
         t = (ROOT / "ios" / "Config" / f"{name}.xcconfig").read_text()
         assert "OFTLY_API_BASE" in t and "YOUR_" not in t and "REPLACE" not in t
+
+
+def test_apple_signin_entitlement_is_declared_in_spec_and_file():
+    spec = yaml.safe_load((ROOT / "ios" / "project.yml").read_text())
+    ent = spec["targets"]["OFTLY"]["entitlements"]
+    assert ent["properties"]["com.apple.developer.applesignin"] == ["Default"]
+    on_disk = plistlib.loads((ROOT / "ios" / ent["path"]).read_bytes())
+    assert on_disk == {"com.apple.developer.applesignin": ["Default"]}
+
+
+def test_no_apple_secret_or_private_key_in_the_app_or_repo():
+    for p in list((ROOT / "ios").rglob("*.swift")) + list((ROOT / "backend").rglob("*.py")):
+        t = p.read_text()
+        assert "BEGIN PRIVATE KEY" not in t and "BEGIN EC PRIVATE KEY" not in t and not re.search(r"AuthKey_[A-Z0-9]{10}", t), p
+    assert not list(ROOT.rglob("*.p8"))

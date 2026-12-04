@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var message: String?
     @State private var confirmWipe = false
     @State private var deleting = false
+    @State private var deletingApple = false
     @State private var password = ""
 
     var body: some View {
@@ -26,7 +27,7 @@ struct SettingsView: View {
                 if let message { Section { Text(message).foregroundStyle(Theme.mute) } }
                 Section {
                     Button("Sign out") { Task { await session.signOut() } }
-                    Button("Delete my account", role: .destructive) { deleting = true }
+                    Button("Delete my account", role: .destructive) { if session.user?.appleLinked == true { deletingApple = true } else { deleting = true } }
                 } footer: { Text("Deleting your account removes your wardrobe, photos, outfits and sign-in from OFTLY straight away. It can't be undone.") }
             }
             .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
@@ -35,6 +36,7 @@ struct SettingsView: View {
             .confirmationDialog("Delete all garments, outfits, photos and history? Your account stays.", isPresented: $confirmWipe, titleVisibility: .visible) {
                 Button("Delete wardrobe data", role: .destructive) { Task { do { try await APIClient.shared.send("DELETE", "/api/data", query: ["confirm": "true"]); message = "Wardrobe data deleted." } catch { message = error.localizedDescription } } }
             }
+            .sheet(isPresented: $deletingApple) { AppleDeleteSheet(usePassword: { deleting = true }) }
             .alert("Delete your account", isPresented: $deleting) {
                 SecureField("Your password", text: $password)
                 Button("Delete forever", role: .destructive) { let p = password; password = ""; Task { do { try await session.deleteAccount(password: p) } catch { message = error.localizedDescription } } }

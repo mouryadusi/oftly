@@ -1,10 +1,11 @@
-........................................................................ [ 14%]
-.............................FFFFFFFFF.FFFFFF.FF.FFFFFF................. [ 28%]
-.............sss........................................................ [ 42%]
-........................................................................ [ 57%]
-........................................................................ [ 71%]
-........................................................................ [ 85%]
-.......................................................................  [100%]
+........................................................................ [ 13%]
+.............................FFFFFFFFF.FFFFFF.FF.FFFFFF................. [ 26%]
+.............sss........................................................ [ 40%]
+........................................................................ [ 53%]
+........................................................................ [ 67%]
+........................................................................ [ 80%]
+........................................................................ [ 94%]
+...............................                                          [100%]
 =================================== FAILURES ===================================
 _______________ test_connection_is_pinned_to_the_checked_address _______________
 
@@ -22,7 +23,7 @@ backend/app/importer.py:98: in fetch
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <httpx.Client object at 0x7f571a78c310>
+self = <httpx.Client object at 0x7f0551041020>
 a = ('GET', 'https://93.184.216.34/p')
 k = {'headers': {'User-Agent': 'OFTLYWardrobe/0.5 (personal wardrobe app; reads public product pages on request)', 'Accept...plication/xhtml+xml', 'Accept-Language': 'en', 'Host': 'shop.example'}, 'extensions': {'sni_hostname': 'shop.example'}}
 
@@ -194,7 +195,7 @@ tests/test_importer_extract.py:334: AssertionError
 ___ test_provider_suggestions_are_separate_and_failures_do_not_break_import ____
 
 net = <class 'test_importer_extract.Net'>, account = None
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f57205fd4e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f055926a970>
 
     def test_provider_suggestions_are_separate_and_failures_do_not_break_import(net, account, monkeypatch):
         from app import intelligence
@@ -398,4 +399,4 @@ FAILED tests/test_importer_extract.py::test_pages_without_product_information_fa
 FAILED tests/test_importer_extract.py::test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>404 Page not found</title></head><body><h1>Page not found</h1></body></html>]
 FAILED tests/test_importer_extract.py::test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>Acme - Fashion Store</title><meta property="og:title" content="Acme - Fashion Store"><meta property="og:image" content="https://shop.example/logo.png"></head><body><h1>New season</h1></body></html>]
 FAILED tests/test_importer_extract.py::test_partial_import_lists_what_is_missing
-23 failed, 477 passed, 3 skipped, 369 warnings in 32.03s
+23 failed, 509 passed, 3 skipped, 369 warnings in 31.31s

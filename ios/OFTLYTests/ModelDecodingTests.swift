@@ -148,3 +148,18 @@ extension ModelDecodingTests {
         XCTAssertEqual(b.evaluation?.claimsAllowed, false)
     }
 }
+
+extension ModelDecodingTests {
+    func testAppleNonceHashMatchesKnownSHA256Vector() {
+        XCTAssertEqual(AppleNonce.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
+
+    func testUserDecodesWithAndWithoutAppleLinked() throws {
+        let old = try decoder.decode(User.self, from: Data(#"{"id":"1","email":"a@b.co","display_name":"A","age_band":"18_plus","age_needed":false}"#.utf8))
+        XCTAssertNil(old.appleLinked)
+        let new = try decoder.decode(User.self, from: Data(#"{"id":"1","email":"a@b.co","display_name":"A","age_band":"18_plus","age_needed":false,"apple_linked":true}"#.utf8))
+        XCTAssertEqual(new.appleLinked, true)
+        let cfg = try decoder.decode(AuthConfig.self, from: Data(#"{"apple_signin":true,"invite_required":false,"demo_enabled":false}"#.utf8))
+        XCTAssertEqual(cfg.appleSignin, true)
+    }
+}

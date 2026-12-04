@@ -6,7 +6,8 @@ final class Session: ObservableObject {
     enum State: Equatable { case loading, signedOut, unreachable(String), needsAge(User), signedIn(User) }
     @Published var state: State = .loading
     @Published var notice: String?
-    private let api = APIClient.shared
+    var user: User? { switch state { case .signedIn(let u), .needsAge(let u): return u; default: return nil } }
+    let api = APIClient.shared
 
     init() { api.onUnauthorised = { [weak self] in self?.sessionEnded() } }
 
@@ -48,7 +49,7 @@ final class Session: ObservableObject {
         clearLocal()
     }
 
-    private func apply(_ u: User) {
+    func apply(_ u: User) {
         state = u.ageNeeded ? .needsAge(u) : .signedIn(u)
         if let base = api.baseURL { SessionVault.save(base: base) }
     }
@@ -56,7 +57,7 @@ final class Session: ObservableObject {
         switch state { case .signedIn, .needsAge: break; default: return }      // a 401 while launching or signing in is not "your session ended"
         notice = "Your session ended. Please sign in again."; clearLocal()
     }
-    private func clearLocal() {
+    func clearLocal() {
         HTTPCookieStorage.shared.cookies?.filter { SessionVault.names.contains($0.name) }.forEach { HTTPCookieStorage.shared.deleteCookie($0) }
         SessionVault.clear()
         ImageCache.shared.removeAll()

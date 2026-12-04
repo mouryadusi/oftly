@@ -41,7 +41,7 @@ DUMMY_HASH = _ph.hash("not-a-real-password-for-timing")
 SESSION_COOKIE, CSRF_COOKIE, CSRF_HEADER = "oftly_session", "oftly_csrf", "x-csrf-token"
 IDLE_TTL, ABS_TTL, RESET_TTL, TOUCH_EVERY = 7 * 86400, 30 * 86400, 30 * 60, 300
 SAFE = {"GET", "HEAD", "OPTIONS"}
-PRE_SESSION = {"/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset"}   # no session yet, so no CSRF token yet
+PRE_SESSION = {"/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset", "/api/auth/apple"}   # no session yet, so no CSRF token yet
 COMMON = set("""password password1 password123 123456789012 qwertyuiop12 iloveyou1234 welcome12345 letmein12345 admin1234567 changeme1234
 passw0rd12345 1234567890123 abcdefghijkl qwertyuiopas oftly1234567 wardrobe1234 fashion12345 monkey123456 dragon123456 football1234""".split())
 
@@ -54,6 +54,9 @@ CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, user_id TEXT NO
   created_at REAL NOT NULL, last_seen REAL NOT NULL, expires_at REAL NOT NULL, ua TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS idx_sess_user ON sessions(user_id);
 CREATE TABLE IF NOT EXISTS resets(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at REAL NOT NULL, used INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS apple_identities(sub TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_apple_user ON apple_identities(user_id);
+CREATE TABLE IF NOT EXISTS apple_nonces(h TEXT PRIMARY KEY, expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, user_id TEXT, event TEXT, ip TEXT);
 """
 _init_done: set = set()
@@ -341,7 +344,9 @@ def need_user(request: Request) -> dict:
 
 def public_user(u) -> dict:
     band = u["age_band"] if "age_band" in u.keys() else None
-    return {"id": u["id"], "email": u["email"], "display_name": u["display_name"] or "", "age_band": band, "age_needed": band is None}
+    with acct() as c:
+        linked = c.execute("SELECT 1 FROM apple_identities WHERE user_id=?", (u["id"],)).fetchone() is not None
+    return {"id": u["id"], "email": u["email"], "display_name": u["display_name"] or "", "age_band": band, "age_needed": band is None, "apple_linked": linked}
 
 
 def invite_ok(code: str) -> bool:
@@ -530,8 +535,13 @@ def delete_account(body: PwOnly, request: Request, response: Response):
         row = c.execute("SELECT pw_hash FROM users WHERE id=?", (u["id"],)).fetchone()
     if not verify(row["pw_hash"], body.password):
         raise HTTPException(403, "Password is incorrect.")
+    erase_account(u, request, response)
+
+
+def erase_account(u, request: Request, response: Response):
+    """Explicit, authorised deletion (password route or Apple route): the account row, sessions, wardrobe, outfits, preferences and every photo."""
     with acct() as c:
-        c.execute("DELETE FROM users WHERE id=?", (u["id"],))          # cascades to sessions and reset tokens
+        c.execute("DELETE FROM users WHERE id=?", (u["id"],))          # cascades to sessions, reset tokens and Apple identities
     clean = config.purge_user_dir(u["id"])                              # wardrobe, outfits, preferences and every photo; verified
     clear_cookies(response)
     audit("account_deleted" if clean else "account_deleted_residue", None, client_ip(request))   # the id is deliberately not kept
@@ -541,4 +551,5 @@ def delete_account(body: PwOnly, request: Request, response: Response):
 def public_config():
     return {"demo_enabled": config.demo_enabled(), "invite_required": bool(str(config.env("INVITE_CODES", "")).strip()),
             "recovery_available": str(config.env("MAIL", "none")).lower() != "none",
+            "apple_signin": str(config.env("APPLE_SIGNIN", "")).strip() == "1",
             "support_contact": config.support_contact()}
