@@ -15,6 +15,7 @@ struct ExtractView: View {
     @State private var drafts: [ExtractDraft] = []
     @State private var categories: [Category] = []
     @State private var confirmed: ConfirmResult?
+    @State private var outfitSaved = false
     @State private var editingDraft: String?
     @State private var adding = false
     @Environment(\.dismiss) private var dismiss
@@ -72,6 +73,11 @@ struct ExtractView: View {
                 Text(done.saved > 0 ? "Added \(done.saved) item\(done.saved == 1 ? "" : "s") to your closet" : "Nothing was added").font(.oftlyHeading).foregroundStyle(Theme.ink)
                 if done.failed > 0 {
                     Text(done.results.filter { $0.status != "saved" }.compactMap(\.reason).joined(separator: " ")).font(.footnote).foregroundStyle(Theme.danger)
+                }
+                if done.savedIds.count >= 2 {
+                    // The garments stay separate closet items; this also records that they were worn together, as a saved outfit that points at them.
+                    Button { Task { await saveOutfit(done.savedIds) } } label: { Text(outfitSaved ? "Outfit saved" : "Also save these as one outfit").frame(maxWidth: .infinity) }
+                        .buttonStyle(QuietButtonStyle()).disabled(outfitSaved || busy)
                 }
                 Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle())
             } else {
@@ -138,6 +144,14 @@ struct ExtractView: View {
             let out: ConfirmResult = try await APIClient.shared.post("/api/extract/confirm", body: body)
             if !rest.isEmpty { try? await APIClient.shared.send("POST", "/api/extract/discard", body: DiscardBody(tokens: rest)) }
             drafts = []; confirmed = out; Haptics.success()
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func saveOutfit(_ ids: [Int]) async {
+        busy = true; error = nil; defer { busy = false }
+        do {
+            let _: SavedOutfit = try await APIClient.shared.post("/api/outfits", body: OutfitSave(name: "From my outfit photo", itemIds: ids, reason: "Worn together in one photo."), idempotent: true)
+            outfitSaved = true; Haptics.success()
         } catch { self.error = error.localizedDescription }
     }
 

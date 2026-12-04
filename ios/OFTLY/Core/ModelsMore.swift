@@ -161,5 +161,6 @@ struct ExtractDraft: Identifiable, Equatable {
 struct ConfirmEntry: Encodable { let token: String; let name: String; let category: String; let primaryColor: String }
 struct ConfirmBody: Encodable { let items: [ConfirmEntry] }
 struct DiscardBody: Encodable { let tokens: [String] }
-struct ConfirmOutcome: Decodable { let token: String; let status: String; let reason: String? }
+struct ConfirmOutcome: Decodable { let token: String; let status: String; let reason: String?; let item: Garment? }
+extension ConfirmResult { var savedIds: [Int] { results.filter { $0.status == "saved" }.compactMap { $0.item?.id } } }
 struct ConfirmResult: Decodable { let results: [ConfirmOutcome]; let saved: Int; let failed: Int }

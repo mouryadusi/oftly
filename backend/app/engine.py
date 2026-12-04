@@ -15,7 +15,51 @@ NEUTRAL = {"black", "white", "grey", "gray", "beige", "cream", "navy", "brown", 
 HUE = {"red": 0, "burgundy": 350, "pink": 330, "orange": 30, "gold": 48, "yellow": 55, "olive": 75,
        "green": 120, "teal": 175, "light blue": 200, "blue": 220, "purple": 280, "maroon": 350, "mustard": 48}
 OCC_FORMALITY = {"casual": 2, "college": 2, "brunch": 2, "travel": 2, "date": 3, "party": 3, "work": 4, "office": 4,
-                 "formal": 5, "wedding": 5}
+                 "formal": 5, "wedding": 5, "gym": 1, "traditional": 4, "business meeting": 5}      # kept in step with OCCASIONS below (tests enforce it)
+# Occasion profiles: a formality target plus which garment categories suit it and which do not. Rules of thumb that are easy to read and change here, not fashion law.
+# `avoid` is a hard filter ONLY while the wardrobe still allows a complete outfit without those pieces; otherwise they stay and the person is told why.
+# There is no activewear category yet, so "gym" is approximated with T-shirts, shorts and sneakers and says so.
+_LOUD_CASUAL = {"tshirts", "jeans_shorts", "sneakers", "sandals"}
+OCCASIONS = {
+    "casual":   {"label": "Casual", "formality": 2, "prefer": {"tshirts", "jeans_shorts", "sneakers", "sandals", "shirts"}, "avoid": {"formal_shoes", "heels"}},
+    "college":  {"label": "College", "formality": 2, "prefer": {"tshirts", "shirts", "pants", "jeans_shorts", "sneakers", "jackets"}, "avoid": {"formal_shoes", "heels", "traditional"}},
+    "brunch":   {"label": "Brunch", "formality": 2, "prefer": {"shirts", "dresses", "flats", "sneakers", "sandals"}, "avoid": set()},
+    "travel":   {"label": "Travel", "formality": 2, "prefer": {"tshirts", "pants", "jeans_shorts", "sneakers", "jackets"}, "avoid": {"heels", "formal_shoes"}},
+    "gym":      {"label": "Gym", "formality": 1, "prefer": {"tshirts", "jeans_shorts", "sneakers"},
+                 "avoid": {"formal_shoes", "heels", "boots", "sandals", "flats", "dresses", "skirts", "traditional", "tops_blouses", "shirts", "jackets", "coats"},
+                 "note": "OFTLY has no activewear category yet, so Gym looks are built from T-shirts, shorts and sneakers."},
+    "date":     {"label": "Date", "formality": 3, "prefer": {"shirts", "dresses", "boots", "jackets", "heels", "flats", "skirts"}, "avoid": set()},
+    "party":    {"label": "Party", "formality": 3, "prefer": {"dresses", "heels", "shirts", "skirts", "boots", "jackets"}, "avoid": set()},
+    "work":     {"label": "Work", "formality": 4, "prefer": {"shirts", "pants", "formal_shoes", "jackets", "coats", "tops_blouses", "skirts", "dresses"}, "avoid": _LOUD_CASUAL | {"traditional"}},
+    "office":   {"label": "Office", "formality": 4, "prefer": {"shirts", "pants", "formal_shoes", "jackets", "coats", "tops_blouses", "skirts", "dresses"}, "avoid": _LOUD_CASUAL | {"traditional"}},
+    "traditional": {"label": "Traditional", "formality": 4, "prefer": {"traditional", "formal_shoes", "flats", "sandals"}, "avoid": {"sneakers", "tshirts", "jeans_shorts"}},
+    "formal":   {"label": "Formal", "formality": 5, "prefer": {"shirts", "pants", "formal_shoes", "jackets", "dresses", "heels", "skirts"}, "avoid": _LOUD_CASUAL},
+    "business meeting": {"label": "Business meeting", "formality": 5, "prefer": {"shirts", "pants", "formal_shoes", "jackets", "coats", "skirts", "dresses"}, "avoid": _LOUD_CASUAL | {"traditional"}},
+    "wedding":  {"label": "Wedding", "formality": 5, "prefer": {"dresses", "traditional", "formal_shoes", "heels", "jackets", "shirts", "pants"}, "avoid": _LOUD_CASUAL},
+}
+OCC_ALIASES = {"business": "business meeting", "business_meeting": "business meeting", "business-meeting": "business meeting", "meeting": "business meeting"}
+
+
+def occasion_key(occ):
+    o = " ".join((occ or "").lower().replace("_", " ").replace("-", " ").split())
+    return OCC_ALIASES.get(o, OCC_ALIASES.get(o.replace(" ", "_"), o)) if o else ""
+
+
+def occasion_profile(occ):
+    return OCCASIONS.get(occasion_key(occ))
+
+
+def occasion_fit(items, profile):
+    """0..1: how well the garments' categories suit the occasion (core pieces only; a bag or watch is neutral). Preferred 1.0, neutral 0.6, avoided 0.0."""
+    vals = []
+    for i in items:
+        if i.get("slot") not in ("top", "bottom", "dress", "shoes", "outer"):
+            continue
+        c = i.get("category")
+        vals.append(0.0 if c in profile["avoid"] else 1.0 if c in profile["prefer"] else 0.6)
+    return sum(vals) / len(vals) if vals else None
+
+
 PLAIN = {"", "solid", "plain", "none"}
 WEIGHTS = {"color": 40, "formality": 20, "occasion": 15, "season": 10, "preference": 10, "freshness": 5}
 
@@ -124,7 +168,8 @@ def _fresh(i, today):
 def score_outfit(items, ctx):
     items = sort_items(items)
     today = ctx.get("today") or date.today()
-    occ = (ctx.get("occasion") or "").lower() or None
+    occ = occasion_key(ctx.get("occasion")) or None
+    profile = OCCASIONS.get(occ)
     season = (ctx.get("season") or "").lower() or None
     prefs = ctx.get("prefs") or {}
     fav_c = {x.lower() for x in prefs.get("favorite_colors", [])}
@@ -132,8 +177,11 @@ def score_outfit(items, ctx):
     parts = {"color": color_score(items),
              "formality": formality_score(items, OCC_FORMALITY.get(occ)),
              "freshness": sum(_fresh(i, today) for i in items) / len(items)}
-    if (v := _match(items, "occasions", occ)) is not None:
-        parts["occasion"] = v
+    tag = _match(items, "occasions", occ)
+    fit = occasion_fit(items, profile) if profile else None
+    vals = [v for v in (tag, fit) if v is not None]
+    if vals:
+        parts["occasion"] = sum(vals) / len(vals)
     if ctx.get("climate"):
         parts["season"] = climate_fit(items, ctx["climate"])          # destination weather -> item climate tags
     elif (v := _match(items, "seasons", season)) is not None:         # legacy explicit season (API only; not in the UI)
@@ -282,7 +330,7 @@ def layer_wanted(ctx, outfit):
         return False
     if climate in COLD_BANDS or (not climate and season in COLD_BANDS):
         return True
-    return OCC_FORMALITY.get((ctx.get("occasion") or "").lower(), 0) >= 4
+    return OCC_FORMALITY.get(occasion_key(ctx.get("occasion")), 0) >= 4
 
 
 def _add_layer(outfit, outers, ctx, forced=None):
@@ -362,6 +410,16 @@ def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None, a
             return [], f"OFTLY does not combine {anchor_item.get('category_label') or anchor_item['category']} into outfits yet, so it cannot style around {anchor_item['name']}."
     rng = random.Random(seed)
     avail = [i for i in items if i["status"] == "available"]
+    profile, occ_note = occasion_profile(ctx.get("occasion")), ""
+    if profile and profile["avoid"] and anchor_item is None:
+        suited = [i for i in avail if i.get("category") not in profile["avoid"]]
+        have = {i.get("slot") for i in suited}
+        if "shoes" in have and ("dress" in have or {"top", "bottom"} <= have):
+            avail = suited                                   # the occasion decides which pieces may be used, when enough suitable ones exist
+        else:
+            occ_note = f"Your wardrobe has few pieces suited to {profile['label']}, so these are the closest options. Add suitable pieces for better looks."
+    if profile and profile.get("note"):
+        occ_note = (occ_note + " " + profile["note"]).strip()
     by = {}
     for i in avail:
         by.setdefault(i["slot"], []).append(i)
@@ -437,6 +495,11 @@ def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None, a
         msg = "You've seen every combination available. Add more items or change the occasion for fresh ideas."
     elif len(chosen) < count:
         msg = f"Only {len(chosen)} distinct outfit(s) are possible with your current wardrobe. Add more items for variety."
+    if chosen and profile and not occ_note:
+        fits = [occasion_fit([i for i in avail if i["id"] in o["item_ids"]], profile) for o in chosen]
+        if fits and max(f for f in fits if f is not None) < 0.55:
+            occ_note = f"None of your pieces are a strong match for {profile['label']}; these are the closest."
+    msg = (msg + " " + occ_note).strip() if occ_note else msg
     return chosen, msg
 
 def alternatives(items, current_ids, replace_id, ctx, limit=8):

@@ -1,6 +1,7 @@
 import SwiftUI
 
-let occasionOptions = ["", "casual", "college", "work", "party", "date", "formal", "travel", "wedding"]
+/// The server (engine.OCCASIONS) has a profile for each of these; a test keeps the two lists in step.
+let occasionOptions = ["", "casual", "college", "work", "office", "formal", "party", "wedding", "date", "travel", "gym", "traditional", "business meeting"]
 
 /// Outfit suggestions from the person's own wardrobe (rule-based, not a language model; the screens never call it AI).
 /// One model drives Today, "Style around this piece" and Ask the stylist, so they behave identically.
@@ -20,9 +21,14 @@ final class LooksModel: ObservableObject {
     let source: Source
     init(_ source: Source) { self.source = source }
 
+    /// Every load gets a number. Only the newest one may change the screen, so switching occasion and then pressing Refresh can never let a slower,
+    /// older answer (for the previous occasion) overwrite the new one, and `loading` only turns off when the newest request finishes.
+    private var generation = 0
+
     func load(occasion: String = "", reshuffle: Bool = false) async {
         if reshuffle { seed = Int.random(in: 1...10_000) }
-        loading = true; defer { loading = false }
+        generation += 1; let mine = generation
+        loading = true; defer { if mine == generation { loading = false } }
         do {
             switch source {
             case .generate(let anchor):
@@ -32,14 +38,19 @@ final class LooksModel: ObservableObject {
                 if !destination.isEmpty { q["destination"] = destination }
                 if day > 0 { q["day"] = String(day) }
                 let r: LooksResponse = try await APIClient.shared.get("/api/outfits/generate", query: q)
+                guard mine == generation, !Task.isCancelled else { return }
                 looks = r.outfits; weather = r.weather
                 message = r.outfits.isEmpty ? (r.message ?? "Add a top, bottom and shoes to your wardrobe and OFTLY can suggest outfits.") : nil
             case .ask(let text):
                 let r: StylistResponse = try await APIClient.shared.post("/api/stylist", body: StylistBody(text: text))
+                guard mine == generation, !Task.isCancelled else { return }
                 looks = r.outfits; understood = r.understood ?? []
                 message = r.outfits.isEmpty ? (r.message ?? "Nothing matched. Try naming an occasion or one of your own pieces.") : nil
             }
-        } catch { message = error.localizedDescription; looks = [] }
+        } catch {
+            guard mine == generation, !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }       // a superseded or cancelled request is not an error to show
+            message = error.localizedDescription; looks = []
+        }
     }
 
     private func create(_ look: Look) async throws -> SavedOutfit {
