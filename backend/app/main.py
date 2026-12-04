@@ -315,7 +315,7 @@ def extract_status():
     return outfit_extract.status()
 
 @app.post("/api/extract")
-async def extract_outfits(files: list[UploadFile] = File(...)):
+async def extract_outfits(files: list[UploadFile] = File(...), stage: bool = Query(False)):
     """One or more outfit photos -> each analysed on its own -> every identified item saved to the closet (see outfit_extract.py)."""
     auth.throttle(f"extract:{config.current_uid()}", 12, 60)
     if not files or len(files) > 6:
@@ -329,10 +329,38 @@ async def extract_outfits(files: list[UploadFile] = File(...)):
         if len(data) > outfit_extract.MAX_PHOTO_BYTES:
             photos.append({"filename": f.filename or "", "status": "failed", "message": "Photo is larger than 8 MB.", "stages": [], "items": []})
         else:
-            photos.append(await run_in_threadpool(outfit_extract.extract_photo, data, f.filename or ""))
+            photos.append(await run_in_threadpool(outfit_extract.extract_photo, data, f.filename or "", stage))
     items = [i for p in photos for i in p["items"]]
-    return {"photos": photos, "saved": sum(i["status"] == "saved" for i in items), "duplicates": sum(i["status"] == "duplicate" for i in items),
+    return {"photos": photos, "staged": sum(i["status"] == "staged" for i in items), "saved": sum(i["status"] == "saved" for i in items), "duplicates": sum(i["status"] == "duplicate" for i in items),
             "failed": sum(i["status"] == "failed" for i in items) + sum(1 for p in photos if p["status"] in ("failed", "nothing") and not p["items"])}
+
+class StagedEntry(BaseModel):
+    token: str = Field(max_length=64)
+    name: Optional[str] = Field(None, max_length=120)
+    category: Optional[str] = Field(None, max_length=40)
+    primary_color: Optional[str] = Field(None, max_length=40)
+
+
+class ConfirmIn(BaseModel):
+    items: list[StagedEntry] = Field(max_length=40)
+
+
+class DiscardIn(BaseModel):
+    tokens: list[str] = Field(max_length=40)
+
+
+@app.post("/api/extract/confirm")
+def extract_confirm(body: ConfirmIn):
+    """Review flow: only the drafts the person confirmed (with any corrections) become closet items."""
+    auth.throttle(f"extract-confirm:{config.current_uid()}", 30, 60)
+    res = outfit_extract.confirm_staged([e.model_dump() for e in body.items])
+    return {"results": res, "saved": sum(r["status"] == "saved" for r in res), "failed": sum(r["status"] == "failed" for r in res)}
+
+
+@app.post("/api/extract/discard")
+def extract_discard(body: DiscardIn):
+    return {"discarded": outfit_extract.discard_staged(body.tokens)}
+
 
 @app.get("/api/recognition/status")
 def recognition_status():

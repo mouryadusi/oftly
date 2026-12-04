@@ -42,7 +42,9 @@ Public routes (no session): `/api/auth/config`, `/api/auth/forgot`, `/api/auth/l
 | GET | `/api/engine` | public | 200 | `engine_info` | - |  |
 | GET | `/api/export` | session | 200 | `export_json` | - | Everything OFTLY holds about the signed-in person, as JSON: account details (never the password hash), wardrobe, outfits, diary, photo logs, preferences. |
 | GET | `/api/export/backup` | session | 200 | `backup_zip` | - | ZIP with a consistent copy of the database and all photos. |
-| POST | `/api/extract` | session | 200 | `extract_outfits` | files | One or more outfit photos -> each analysed on its own -> every identified item saved to the closet (see outfit_extract.py). |
+| POST | `/api/extract` | session | 200 | `extract_outfits` | files, stage | One or more outfit photos -> each analysed on its own -> every identified item saved to the closet (see outfit_extract.py). |
+| POST | `/api/extract/confirm` | session | 200 | `extract_confirm` | body | Review flow: only the drafts the person confirmed (with any corrections) become closet items. |
+| POST | `/api/extract/discard` | session | 200 | `extract_discard` | body |  |
 | GET | `/api/extract/status` | session | 200 | `extract_status` | - |  |
 | POST | `/api/faceoff/compare` | session | 200 | `faceoff_compare` | m |  |
 | GET | `/api/faceoff/pair` | session | 200 | `faceoff_pair` | seed | Two different looks from the person's own wardrobe to compare. Needs at least two distinct outfits. |

@@ -123,3 +123,19 @@ extension ModelDecodingTests {
         XCTAssertEqual(r.colour?.uncertain, true); XCTAssertEqual(r.colour?.alternatives?.first?.name, "blue")
     }
 }
+
+extension ModelDecodingTests {
+    func testStagedDetectionsBecomeDraftsAndOtherStatusesDoNot() throws {
+        let j = #"{"photos":[{"filename":"a.jpg","status":"staged","message":"2 items found","items":[{"status":"staged","id":null,"name":"Navy shirt","category":"shirts","group_label":"TOPS","image_url":"/media/x.png","confidence":0.7,"uncertain":["Brand and material could not be identified."],"reason":"","stage_token":"0123456789abcdef0123456789abcdef","primary_color":"navy"},{"status":"duplicate","id":4,"name":"Trousers","category":"pants","group_label":"PANTS","image_url":null,"confidence":null,"uncertain":[],"reason":"Already in your closet"}]}],"staged":1,"saved":0,"duplicates":1,"failed":0}"#
+        let r = try decoder.decode(ExtractResult.self, from: Data(j.utf8))
+        let drafts = r.photos.flatMap(\.items).compactMap(ExtractDraft.init)
+        XCTAssertEqual(r.staged, 1); XCTAssertEqual(r.saved, 0)
+        XCTAssertEqual(drafts.count, 1); XCTAssertEqual(drafts.first?.colour, "navy"); XCTAssertTrue(drafts.first?.included ?? false)
+    }
+
+    func testConfirmBodyEncodesSnakeCase() throws {
+        let e = JSONEncoder(); e.keyEncodingStrategy = .convertToSnakeCase
+        let s = String(data: try e.encode(ConfirmBody(items: [ConfirmEntry(token: "t", name: "n", category: "pants", primaryColor: "navy")])), encoding: .utf8) ?? ""
+        XCTAssertTrue(s.contains("\"primary_color\":\"navy\""))
+    }
+}

@@ -38,3 +38,6 @@ Pin dependencies after `pip-audit`; configure and evaluate a recognition model (
 
 ## Fourth pass (repair mission) — see docs/REPAIR_MISSION_REPORT.md
 Offline backend: **449+ passed, 3 skipped, 23 failed (same importer tests, httpx stand-in)**; raw output `docs/reports/backend_offline_2026-12-03.txt`. Static iOS: 31/31 (not a compile). New written-but-unrun iOS tests: SessionVault (4), tolerant decoding (2), network (now 15), auth validation/greeting (9), upload colour report (1). Still **development build**; nothing compiled; not ready for TestFlight or App Store.
+
+## Fifth pass (2026-12-04)
+Environment re-probed: no Xcode/xcodegen, PyPI still 403, live site unreachable from here, so those blockers are unchanged and nothing about them is claimed. Change made: outfit detections are drafts until confirmed (see EXTRACTOR.md). Offline backend: **455 passed, 3 skipped, 23 failed** (same importer tests, httpx stand-in); `docs/reports/backend_offline_2026-12-04.txt`. iOS static check 31/31 (not a compile). Verdict unchanged: **development build**.

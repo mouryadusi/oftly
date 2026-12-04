@@ -131,10 +131,33 @@ struct WeatherOptIn: Encodable { let useWeather: Bool }
 struct ExtractItem: Decodable, Identifiable {
     let status: String; let id: Int?; let name: String; let category: String; let groupLabel: String?
     let imageUrl: String?; let confidence: Double?; let uncertain: [String]?; let reason: String?
-    var uid: String { "\(id ?? -1)-\(name)-\(status)" }
+    /// Present while the item is only a draft (status "staged"): it is not in the closet until the person confirms it.
+    let stageToken: String?; let primaryColor: String?
+    var uid: String { "\(stageToken ?? "\(id ?? -1)")-\(name)-\(status)" }
 }
 struct ExtractPhoto: Decodable, Identifiable {
     let filename: String; let status: String; let message: String?; let items: [ExtractItem]
     var id: String { filename + status + String(items.count) }
 }
-struct ExtractResult: Decodable { let photos: [ExtractPhoto]; let saved: Int; let duplicates: Int; let failed: Int }
+struct ExtractResult: Decodable { let photos: [ExtractPhoto]; let staged: Int?; let saved: Int; let duplicates: Int; let failed: Int }
+
+/// A detected garment waiting for the person's decision (POST /api/extract?stage=true, then /api/extract/confirm or /discard).
+struct ExtractDraft: Identifiable, Equatable {
+    let token: String
+    var name: String
+    var category: String
+    var colour: String
+    let imageUrl: String?
+    let uncertain: [String]
+    var included = true
+    var id: String { token }
+    init?(_ it: ExtractItem) {
+        guard it.status == "staged", let t = it.stageToken else { return nil }
+        token = t; name = it.name; category = it.category; colour = it.primaryColor ?? ""; imageUrl = it.imageUrl; uncertain = it.uncertain ?? []
+    }
+}
+struct ConfirmEntry: Encodable { let token: String; let name: String; let category: String; let primaryColor: String }
+struct ConfirmBody: Encodable { let items: [ConfirmEntry] }
+struct DiscardBody: Encodable { let tokens: [String] }
+struct ConfirmOutcome: Decodable { let token: String; let status: String; let reason: String? }
+struct ConfirmResult: Decodable { let results: [ConfirmOutcome]; let saved: Int; let failed: Int }

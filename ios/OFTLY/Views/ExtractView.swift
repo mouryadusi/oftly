@@ -1,7 +1,8 @@
 import SwiftUI
 import PhotosUI
 
-/// Pull individual garments out of outfit photos. The server cuts each item out, removes the background and saves it to the closet.
+/// Pull individual garments out of outfit photos. The server cuts each item out and removes the background as an UNSAVED draft;
+/// the person reviews, corrects or switches off each one, and only the confirmed items are added to the closet.
 /// Requires an operator-configured recognition model; without one this screen says so and does nothing.
 struct ExtractView: View {
     @State private var status: ExtractStatus?
@@ -11,16 +12,17 @@ struct ExtractView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var result: ExtractResult?
-    @State private var removed = Set<Int>()
-    @State private var editing: Garment?
+    @State private var drafts: [ExtractDraft] = []
+    @State private var categories: [Category] = []
+    @State private var confirmed: ConfirmResult?
+    @State private var editingDraft: String?
     @State private var adding = false
-    @State private var confirmUndo = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                MagHero(title: "Add from", emphasis: "photos", text: "Pick up to six outfit photos. OFTLY cuts out each garment and adds it to your closet.")
+                MagHero(title: "Add from", emphasis: "photos", text: "Pick up to six outfit photos. OFTLY finds each garment, then you check them before anything is added to your closet.")
                 if let s = status, !s.available {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(s.reason ?? "Garment cut-outs are not available on this server.").foregroundStyle(Theme.danger)
@@ -33,7 +35,11 @@ struct ExtractView: View {
         }
         .background(Theme.paper)
         .navigationTitle("Add from photos").navigationBarTitleDisplayMode(.inline)
-        .task { status = try? await APIClient.shared.get("/api/extract/status") }
+        .task {
+            status = try? await APIClient.shared.get("/api/extract/status")
+            categories = (try? await APIClient.shared.get("/api/categories")) ?? []
+        }
+        .onDisappear { let t = drafts.map(\.token); if !t.isEmpty { Task { try? await APIClient.shared.send("POST", "/api/extract/discard", body: DiscardBody(tokens: t)) } } }
         .onChange(of: picks) { _, items in Task { await load(items) } }
     }
 
@@ -50,66 +56,92 @@ struct ExtractView: View {
             }
             PhotosPicker(selection: $picks, maxSelectionCount: 6, matching: .images) { Label(images.isEmpty ? "Choose photos" : "Change photos", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
             Text("JPEG or PNG, up to 8 MB each. Show the whole outfit in good light. Photos stay private to your account.").font(.footnote).foregroundStyle(Theme.mute)
-            Button { Task { await run() } } label: { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text("Cut out and add to closet") } }.frame(maxWidth: .infinity) }
+            Button { Task { await run() } } label: { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text("Find garments") } }.frame(maxWidth: .infinity) }
                 .buttonStyle(PrimaryButtonStyle()).disabled(jpegs.isEmpty || busy || !(status?.available ?? false))
-            if busy { Text("Finding garments, removing backgrounds, checking for duplicates…").font(.footnote).foregroundStyle(Theme.mute) }
+            if busy { Text("Finding garments and removing backgrounds…").font(.footnote).foregroundStyle(Theme.mute) }
         }.oftlyCard()
     }
 
     @ViewBuilder private func results(_ r: ExtractResult) -> some View {
-        let savedIds = r.photos.flatMap(\.items).filter { $0.status == "saved" }.compactMap(\.id).filter { !removed.contains($0) }
+        let chosen = drafts.filter(\.included)
         VStack(alignment: .leading, spacing: 12) {
-            Text(savedIds.isEmpty ? "No new items were added" : "We found these items in your outfit!").font(.oftlyHeading).foregroundStyle(Theme.ink)
-            Text("\(savedIds.count) added · \(r.duplicates) already in your closet · \(r.failed) couldn’t be used").font(.footnote).foregroundStyle(Theme.mute)
-            ForEach(r.photos) { p in
-                VStack(alignment: .leading, spacing: 8) {
-                    if r.photos.count > 1 { Text(p.filename.isEmpty ? "Photo" : p.filename).font(.footnote.weight(.semibold)).foregroundStyle(Theme.mute) }
-                    if let m = p.message, !m.isEmpty { Text(m).font(.footnote).foregroundStyle(p.items.isEmpty ? Theme.danger : Theme.mute) }
-                    ForEach(p.items.filter { it in it.id.map { !removed.contains($0) } ?? true }, id: \.uid) { it in
+            if let done = confirmed {
+                Text(done.saved > 0 ? "Added \(done.saved) item\(done.saved == 1 ? "" : "s") to your closet" : "Nothing was added").font(.oftlyHeading).foregroundStyle(Theme.ink)
+                if done.failed > 0 {
+                    Text(done.results.filter { $0.status != "saved" }.compactMap(\.reason).joined(separator: " ")).font(.footnote).foregroundStyle(Theme.danger)
+                }
+                Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle())
+            } else {
+                Text(drafts.isEmpty ? "No items to add" : "We found these items in your outfit!").font(.oftlyHeading).foregroundStyle(Theme.ink)
+                Text("Nothing is in your closet yet. \(drafts.count) found · \(r.duplicates) already in your closet · \(r.failed) couldn’t be used").font(.footnote).foregroundStyle(Theme.mute)
+                ForEach(r.photos) { p in
+                    if let m = p.message, !m.isEmpty, drafts.isEmpty || !p.items.contains(where: { $0.status == "staged" }) {
+                        Text(m).font(.footnote).foregroundStyle(Theme.danger)
+                    }
+                    ForEach(p.items.filter { $0.status != "staged" }, id: \.uid) { it in
                         HStack(spacing: 12) {
-                            RemoteImage(path: it.imageUrl, label: it.name).frame(width: 56, height: 72).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            RemoteImage(path: it.imageUrl, label: it.name).frame(width: 40, height: 52).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(it.name).foregroundStyle(Theme.ink)
                                 Text(label(it)).font(.footnote).foregroundStyle(it.status == "failed" ? Theme.danger : Theme.mute)
-                                if let u = it.uncertain, !u.isEmpty { Text("Please check: " + u.joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.rose) }
                             }
-                            Spacer(minLength: 4)
-                            if it.status == "saved", let id = it.id {
-                                Menu {
-                                    Button { Task { await edit(id) } } label: { Label("Correct category or colour", systemImage: "pencil") }
-                                    Button(role: .destructive) { Task { await remove(id) } } label: { Label("Not right, remove", systemImage: "trash") }
-                                } label: { Image(systemName: "ellipsis.circle").frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
-                                    .accessibilityLabel("Actions for \(it.name)")
-                            }
-                        }.accessibilityElement(children: .contain)
+                        }.oftlyCard()
                     }
-                }.oftlyCard()
-            }
-            if !savedIds.isEmpty {
-                Text("Are these items correct?").font(.headline).foregroundStyle(Theme.ink).padding(.top, 4)
-                Text("The items are already in your closet. Correct or remove anything the recognition got wrong. Nothing here is certain, and colours in particular can be off in poor light.").font(.footnote).foregroundStyle(Theme.mute)
-                Button { dismiss() } label: { Text("Yes, all correct").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle())
-            }
-            Button { adding = true } label: { Label("Add a missing item", systemImage: "plus").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
-            HStack {
-                Button("Add more photos") { result = nil; images = []; jpegs = []; picks = []; removed = [] }.buttonStyle(GhostButtonStyle())
-                Spacer()
-                if !savedIds.isEmpty { Button("Undo all", role: .destructive) { confirmUndo = true }.buttonStyle(GhostButtonStyle()) }
+                }
+                ForEach($drafts) { $d in
+                    HStack(spacing: 12) {
+                        Toggle("", isOn: $d.included).labelsHidden().accessibilityLabel("Add \(d.name) to my closet")
+                        RemoteImage(path: d.imageUrl, label: d.name).frame(width: 56, height: 72).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(d.name).foregroundStyle(d.included ? Theme.ink : Theme.mute)
+                            Text(categoryLabel(d.category) + (d.colour.isEmpty ? "" : " · " + d.colour)).font(.footnote).foregroundStyle(Theme.mute)
+                            if !d.uncertain.isEmpty { Text("Please check: " + d.uncertain.joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.rose) }
+                        }
+                        Spacer(minLength: 4)
+                        Button { editingDraft = d.token } label: { Image(systemName: "pencil").frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
+                            .accessibilityLabel("Correct \(d.name)")
+                    }.oftlyCard().opacity(d.included ? 1 : 0.55)
+                }
+                if !drafts.isEmpty {
+                    Text("Are these items correct?").font(.headline).foregroundStyle(Theme.ink).padding(.top, 4)
+                    Text("Switch off anything that is wrong, or tap the pencil to fix its name, category or colour. Recognition is never certain, and colours in particular can be off in poor light.").font(.footnote).foregroundStyle(Theme.mute)
+                    Button { Task { await confirm() } } label: { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text(chosen.count == drafts.count ? "Yes, add all \(chosen.count)" : "Add \(chosen.count) selected") } }.frame(maxWidth: .infinity) }
+                        .buttonStyle(PrimaryButtonStyle()).disabled(chosen.isEmpty || busy)
+                }
+                Button { adding = true } label: { Label("Add a missing item by hand", systemImage: "plus").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+                HStack {
+                    Button("Start over") { Task { await discardAll(); result = nil; images = []; jpegs = []; picks = [] } }.buttonStyle(GhostButtonStyle())
+                    Spacer()
+                    if !drafts.isEmpty { Button("Discard all", role: .destructive) { Task { await discardAll(); dismiss() } }.buttonStyle(GhostButtonStyle()) }
+                }
             }
             if let error { Text(error).font(.footnote).foregroundStyle(Theme.danger) }
         }
-        .sheet(item: $editing) { g in GarmentEditor(editing: g) { _ in } }
         .sheet(isPresented: $adding) { GarmentEditor { _ in } }
-        .confirmationDialog("Remove all \(savedIds.count) items added from these photos?", isPresented: $confirmUndo, titleVisibility: .visible) {
-            Button("Remove them", role: .destructive) { Task { for id in savedIds { await remove(id) } } }
+        .sheet(isPresented: Binding(get: { editingDraft != nil }, set: { if !$0 { editingDraft = nil } })) {
+            if let t = editingDraft, let i = drafts.firstIndex(where: { $0.token == t }) {
+                DraftEditor(draft: $drafts[i], categories: categories)
+            }
         }
     }
 
-    private func edit(_ id: Int) async {
-        do { editing = try await APIClient.shared.get("/api/items/\(id)") } catch { self.error = error.localizedDescription }
+    private func categoryLabel(_ id: String) -> String { categories.first { $0.id == id }?.label ?? id.replacingOccurrences(of: "_", with: " ").capitalized }
+
+    private func confirm() async {
+        busy = true; error = nil; defer { busy = false }
+        let body = ConfirmBody(items: drafts.filter(\.included).map { ConfirmEntry(token: $0.token, name: $0.name, category: $0.category, primaryColor: $0.colour) })
+        do {
+            let rest = drafts.filter { !$0.included }.map(\.token)
+            let out: ConfirmResult = try await APIClient.shared.post("/api/extract/confirm", body: body)
+            if !rest.isEmpty { try? await APIClient.shared.send("POST", "/api/extract/discard", body: DiscardBody(tokens: rest)) }
+            drafts = []; confirmed = out; Haptics.success()
+        } catch { self.error = error.localizedDescription }
     }
-    private func remove(_ id: Int) async {
-        do { try await APIClient.shared.send("DELETE", "/api/items/\(id)"); removed.insert(id); Haptics.warning() } catch { self.error = error.localizedDescription }
+
+    /// Unconfirmed drafts never reach the closet; this also frees their temporary files straight away (the server removes stragglers after a day).
+    private func discardAll() async {
+        let tokens = drafts.map(\.token); drafts = []
+        if !tokens.isEmpty { try? await APIClient.shared.send("POST", "/api/extract/discard", body: DiscardBody(tokens: tokens)) }
     }
 
     private func label(_ it: ExtractItem) -> String {
@@ -134,7 +166,29 @@ struct ExtractView: View {
 
     private func run() async {
         busy = true; error = nil; defer { busy = false }
-        do { result = try await APIClient.shared.uploadMany("/api/extract", jpegs: jpegs); Haptics.success() }
+        do { result = try await APIClient.shared.uploadMany("/api/extract", query: ["stage": "true"], jpegs: jpegs)
+            drafts = result?.photos.flatMap(\.items).compactMap(ExtractDraft.init) ?? []; confirmed = nil; Haptics.success() }
         catch { self.error = error.localizedDescription }
+    }
+}
+
+
+/// Fix a detected item before it is added: name, category and colour.
+struct DraftEditor: View {
+    @Binding var draft: ExtractDraft
+    let categories: [Category]
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Name") { TextField("Name", text: $draft.name) }
+                Section("Category") {
+                    Picker("Category", selection: $draft.category) { ForEach(categories) { Text($0.label).tag($0.id) } }
+                }
+                Section("Colour") { TextField("e.g. navy, camel, charcoal", text: $draft.colour).textInputAutocapitalization(.never) }
+            }
+            .navigationTitle("Correct item").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty) } }
+        }
     }
 }

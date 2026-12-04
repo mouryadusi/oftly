@@ -171,3 +171,57 @@ def test_deleting_all_items_removes_private_original(acct):
     with db.conn() as c:
         c.execute("DELETE FROM items WHERE id=?", (it["id"],)); extract.drop_source_if_unused(c, it["source_image"])
     assert not list(config.private_dir().glob("*.jpg"))
+
+
+# ---- review flow: nothing is saved until the person confirms ----
+def test_staged_detections_are_not_in_the_closet_until_confirmed(acct):
+    r = extract.extract_photo(photo(["shirt", "pants", "shoe"]), "a.jpg", stage=True)
+    assert r["status"] == "staged" and [i["status"] for i in r["items"]] == ["staged"] * 3
+    assert closet() == []                                              # no wardrobe rows at all
+    assert all(i["stage_token"] and i["image_url"].startswith("/media/") for i in r["items"])
+    assert all((config.media_dir() / i["image_url"].split("/")[-1]).exists() for i in r["items"])
+
+
+def test_confirm_saves_only_chosen_items_with_corrections(acct):
+    r = extract.extract_photo(photo(["shirt", "pants", "shoe"]), "a.jpg", stage=True)
+    shirt, pants, shoe = r["items"]
+    out = extract.confirm_staged([{"token": shirt["stage_token"], "name": "Navy oxford shirt", "primary_color": "navy"},
+                                  {"token": pants["stage_token"], "category": "jeans_shorts"}])
+    assert [o["status"] for o in out] == ["saved", "saved"]
+    got = {i["name"]: i for i in closet()}
+    assert len(got) == 2 and got["Navy oxford shirt"]["primary_color"] == "navy"
+    assert any(i["category"] == "jeans_shorts" for i in got.values())
+    extract.discard_staged([shoe["stage_token"]])                      # the unconfirmed one disappears completely
+    assert len(closet()) == 2 and not any(config.private_dir().glob("stage_*.json"))
+    assert not (config.media_dir() / shoe["image_url"].split("/")[-1]).exists()
+
+
+def test_confirm_twice_or_with_garbage_token_fails_cleanly(acct):
+    r = extract.extract_photo(photo(["shirt"]), "a.jpg", stage=True); t = r["items"][0]["stage_token"]
+    assert extract.confirm_staged([{"token": t}])[0]["status"] == "saved"
+    again = extract.confirm_staged([{"token": t}, {"token": "../../etc/passwd"}, {"token": "x" * 32}, {"token": None}])
+    assert [a["status"] for a in again] == ["failed"] * 4 and len(closet()) == 1
+
+
+def test_a_draft_cannot_be_confirmed_from_another_account(acct):
+    r = extract.extract_photo(photo(["shirt"]), "a.jpg", stage=True); t = r["items"][0]["stage_token"]
+    tok = config.set_user(uuid.uuid4().hex)
+    try:
+        assert extract.confirm_staged([{"token": t}])[0]["status"] == "failed" and closet() == []
+    finally:
+        config._uid.reset(tok)
+    assert extract.confirm_staged([{"token": t}])[0]["status"] == "saved"
+
+
+def test_stale_drafts_are_purged_and_private_original_removed(acct):
+    r = extract.extract_photo(photo(["shirt"]), "a.jpg", stage=True)
+    assert extract.purge_stale(max_age=3600) == 0 and len(list(config.private_dir().glob("stage_*.json"))) == 1
+    assert extract.purge_stale(max_age=-1) == 1
+    assert not list(config.private_dir().iterdir()) and closet() == []
+
+
+def test_staging_the_same_photo_twice_then_confirming_creates_no_duplicates_in_closet(acct):
+    data = photo(["shirt", "pants"])
+    a = extract.extract_photo(data, "a.jpg", stage=True); extract.confirm_staged([{"token": i["stage_token"]} for i in a["items"]])
+    b = extract.extract_photo(data, "a.jpg", stage=True)
+    assert b["status"] == "duplicate" and len(closet()) == 2

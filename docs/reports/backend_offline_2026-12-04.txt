@@ -1,10 +1,10 @@
-........................................................................ [ 15%]
-.............................FFFFFFFFF.FFFFFF.FF.FFFFFF................. [ 30%]
-.............sss........................................................ [ 45%]
-........................................................................ [ 60%]
-........................................................................ [ 75%]
-........................................................................ [ 90%]
-...........................................                              [100%]
+........................................................................ [ 14%]
+.............................FFFFFFFFF.FFFFFF.FF.FFFFFF................. [ 29%]
+.............sss........................................................ [ 44%]
+........................................................................ [ 59%]
+........................................................................ [ 74%]
+........................................................................ [ 89%]
+.................................................                        [100%]
 =================================== FAILURES ===================================
 _______________ test_connection_is_pinned_to_the_checked_address _______________
 
@@ -22,7 +22,7 @@ backend/app/importer.py:98: in fetch
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <httpx.Client object at 0x7fb5575a62b0>
+self = <httpx.Client object at 0x7f04085c2570>
 a = ('GET', 'https://93.184.216.34/p')
 k = {'headers': {'User-Agent': 'OFTLYWardrobe/0.5 (personal wardrobe app; reads public product pages on request)', 'Accept...plication/xhtml+xml', 'Accept-Language': 'en', 'Host': 'shop.example'}, 'extensions': {'sni_hostname': 'shop.example'}}
 
@@ -194,7 +194,7 @@ tests/test_importer_extract.py:334: AssertionError
 ___ test_provider_suggestions_are_separate_and_failures_do_not_break_import ____
 
 net = <class 'test_importer_extract.Net'>, account = None
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fb55d2cc2f0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f040dccc4b0>
 
     def test_provider_suggestions_are_separate_and_failures_do_not_break_import(net, account, monkeypatch):
         from app import intelligence
@@ -352,12 +352,12 @@ E       assert (False)
 
 tests/test_importer_extract.py:413: AssertionError
 =============================== warnings summary ===============================
-tests/test_outfit_extract.py: 53 warnings
+tests/test_outfit_extract.py: 71 warnings
 tests/test_outfit_log.py: 137 warnings
   /home/claude/oftly-ios/backend/app/outfit_extract.py:83: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
     px = list(g.getdata())
 
-tests/test_outfit_extract.py: 35 warnings
+tests/test_outfit_extract.py: 46 warnings
 tests/test_outfit_log.py: 102 warnings
   /home/claude/oftly-ios/backend/app/outfit_extract.py:181: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
     fill = sum(1 for p in mask.crop(box).resize((64, 64)).getdata() if p) / 4096
@@ -396,4 +396,4 @@ FAILED tests/test_importer_extract.py::test_pages_without_product_information_fa
 FAILED tests/test_importer_extract.py::test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>404 Page not found</title></head><body><h1>Page not found</h1></body></html>]
 FAILED tests/test_importer_extract.py::test_pages_without_product_information_fail_and_ask_for_manual_entry[<html><head><title>Acme - Fashion Store</title><meta property="og:title" content="Acme - Fashion Store"><meta property="og:image" content="https://shop.example/logo.png"></head><body><h1>New season</h1></body></html>]
 FAILED tests/test_importer_extract.py::test_partial_import_lists_what_is_missing
-23 failed, 449 passed, 3 skipped, 333 warnings in 27.38s
+23 failed, 455 passed, 3 skipped, 362 warnings in 30.26s
