@@ -29,6 +29,9 @@ struct ExtractView: View {
                         Text("Nothing is added until a recognition model is set up on the server. You can still add items by hand or from a product link.").font(.footnote).foregroundStyle(Theme.mute)
                     }.oftlyCard()
                 }
+                if let s = status, s.available, !(s.evaluation?.claimsAllowed ?? false) {
+                    Text("Garment recognition is experimental and has not been accuracy-tested yet. Check every item before it is added.").font(.footnote).foregroundStyle(Theme.mute).oftlyCard()
+                }
                 if let error { Text(error).foregroundStyle(Theme.danger).accessibilityLabel("Error: \(error)") }
                 if let r = result { results(r) } else { picker }
             }.padding(Theme.space)

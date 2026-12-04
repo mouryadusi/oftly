@@ -23,3 +23,7 @@ Labels: DONE = implemented, with the evidence named; PARTIAL; BLOCKED = needs ow
 | 20 | First name mandatory | **DONE** | Server 422 "Please enter your first name." (3 new tests + justified updates to 3 existing tests that registered without a name), web form, iOS form |
 
 Backend offline suite at this commit: see `docs/reports/`. Remaining owner actions are in `docs/FINAL_VERIFICATION_REPORT.md`.
+
+
+## 2026-12-04 addendum: AI architecture
+Self-hosted detector+segmenter slot, measurement harness and claims gate added; Gemini restricted to a development probe. Details, licence reads and decisions: `docs/AI_LICENCES_AND_EVALUATION.md`. Recognition remains BLOCKED on real weights and a labelled evaluation set; no accuracy has been measured.

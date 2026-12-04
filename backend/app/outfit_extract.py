@@ -21,7 +21,7 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
 
-from . import config, db, images, service
+from . import config, db, detector_provider, images, service
 from .models import ItemIn
 
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
@@ -73,8 +73,12 @@ def reset_cache():
 
 
 def status():
+    from . import recog_claims
     sess, cfg, err = _load()
-    return {"available": sess is not None, "reason": "" if sess else err}
+    prov = detector_provider.configured()
+    ok = sess is not None or prov is not None
+    reason = "" if ok else (detector_provider.error() or err)
+    return {"available": ok, "reason": reason, "engine": "detector+segmenter" if prov else "segmentation" if sess else "none", "evaluation": recog_claims.summary(prov.identity if prov else ("onnx-segmenter:" + Path(os.environ.get("OFTLY_SEGMENTER_MODEL", "")).name if sess else None))}
 
 
 # ------------------------------------------------------------------ image helpers
@@ -136,36 +140,46 @@ def analyse(data: bytes):
     stages = []
     def stage(name, t0, ok=True, note=""):
         stages.append({"stage": name, "ok": ok, "ms": round((time.time() - t0) * 1000), "note": note})
-    if not sess:
-        return [], stages, err
+    prov = detector_provider.configured()
+    if not sess and not prov:
+        return [], stages, detector_provider.error() or err
     t0 = time.time()
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB"); img.thumbnail((WORK_SIDE, WORK_SIDE))
     stage("Analysing outfit", t0, note=f"{img.size[0]}x{img.size[1]} px")
     t0 = time.time()
-    try:
-        lab, conf = _segment(img, sess, cfg)
-    except Exception as e:
-        stage("Identifying clothing items", t0, False, f"{type(e).__name__}: {e}"[:160])
-        return [], stages, "The segmentation model failed on this photo."
-    labels, groups = cfg["labels"], cfg["groups"]
-    by_key = {}
-    for lname, g in groups.items():
-        by_key.setdefault(g["key"], {"g": g, "idx": []})["idx"].append(labels.index(lname))
-    found = []
-    minf = float(cfg.get("min_area_frac", 0.004))
-    for key, v in by_key.items():
-        m = np.isin(lab, v["idx"])
-        frac = float(m.mean())
-        if frac <= 0:
-            continue
-        cand = {"key": key, "name": v["g"]["name"], "category": v["g"]["category"], "frac": frac, "uncertain": [], "rejected": ""}
-        cand["confidence"] = round(float(conf[m].mean()), 3)
-        if frac < minf:
-            if frac >= minf / 4:
-                cand["rejected"] = "Seen in the photo but too small to extract cleanly."
-                found.append((cand, None))
-            continue
-        found.append((cand, m))
+    if prov:
+        try:
+            found = prov.find(img)
+        except Exception as e:
+            stage("Identifying clothing items", t0, False, f"{type(e).__name__}"[:160])
+            return [], stages, "The detection model failed on this photo."
+    else:
+        t0 = time.time()
+        try:
+            lab, conf = _segment(img, sess, cfg)
+        except Exception as e:
+            stage("Identifying clothing items", t0, False, f"{type(e).__name__}: {e}"[:160])
+            return [], stages, "The segmentation model failed on this photo."
+        labels, groups = cfg["labels"], cfg["groups"]
+        by_key = {}
+        for lname, g in groups.items():
+            by_key.setdefault(g["key"], {"g": g, "idx": []})["idx"].append(labels.index(lname))
+        found = []
+        minf = float(cfg.get("min_area_frac", 0.004))
+        for key, v in by_key.items():
+            m = np.isin(lab, v["idx"])
+            frac = float(m.mean())
+            if frac <= 0:
+                continue
+            cand = {"key": key, "name": v["g"]["name"], "category": v["g"]["category"], "frac": frac, "uncertain": [], "rejected": ""}
+            cand["confidence"] = round(float(conf[m].mean()), 3)
+            if frac < minf:
+                if frac >= minf / 4:
+                    cand["rejected"] = "Seen in the photo but too small to extract cleanly."
+                    found.append((cand, None))
+                continue
+            found.append((cand, m))
+
     stage("Identifying clothing items", t0, note=f"{len(found)} found")
     t0 = time.time(); out = []
     for cand, m in found:
@@ -176,6 +190,7 @@ def analyse(data: bytes):
         if not box:
             cand["rejected"] = "The item's outline was empty after cleaning."; out.append(cand); continue
         W, H = img.size
+        cand.setdefault("box_frac", [round(box[0] / W, 4), round(box[1] / H, 4), round(box[2] / W, 4), round(box[3] / H, 4)])
         if box[0] <= 1 or box[1] <= 1 or box[2] >= W - 1 or box[3] >= H - 1:
             cand["uncertain"].append("Cut by the photo's edge: only the visible part is shown.")
         fill = sum(1 for p in mask.crop(box).resize((64, 64)).getdata() if p) / 4096

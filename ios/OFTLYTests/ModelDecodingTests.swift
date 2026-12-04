@@ -139,3 +139,12 @@ extension ModelDecodingTests {
         XCTAssertTrue(s.contains("\"primary_color\":\"navy\""))
     }
 }
+
+extension ModelDecodingTests {
+    func testExtractStatusEvaluationIsOptional() throws {
+        let a = try decoder.decode(ExtractStatus.self, from: Data(#"{"available":true,"reason":"","engine":"detector+segmenter","evaluation":null}"#.utf8))
+        XCTAssertNil(a.evaluation)
+        let b = try decoder.decode(ExtractStatus.self, from: Data(#"{"available":true,"reason":"","engine":"none","evaluation":{"measured":true,"claims_allowed":false,"images":10}}"#.utf8))
+        XCTAssertEqual(b.evaluation?.claimsAllowed, false)
+    }
+}

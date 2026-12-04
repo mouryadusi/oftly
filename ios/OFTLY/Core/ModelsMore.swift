@@ -98,7 +98,9 @@ struct ImportResult: Decodable {
 }
 
 // MARK: Photo outfit log
-struct ExtractStatus: Decodable { let available: Bool; let reason: String? }
+struct ExtractEvaluation: Decodable { let measured: Bool; let claimsAllowed: Bool }
+/// `evaluation` is nil until the operator has measured the model on labelled photos and the result passed the server's thresholds.
+struct ExtractStatus: Decodable { let available: Bool; let reason: String?; let engine: String?; let evaluation: ExtractEvaluation? }
 struct LogCandidate: Decodable, Identifiable { let id: Int; let name: String; let imageUrl: String? }
 struct LogMatchRef: Decodable { let id: Int; let name: String }
 struct LogEntry: Decodable, Identifiable {
