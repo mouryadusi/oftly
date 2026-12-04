@@ -41,3 +41,6 @@ Offline backend: **449+ passed, 3 skipped, 23 failed (same importer tests, httpx
 
 ## Fifth pass (2026-12-04)
 Environment re-probed: no Xcode/xcodegen, PyPI still 403, live site unreachable from here, so those blockers are unchanged and nothing about them is claimed. Change made: outfit detections are drafts until confirmed (see EXTRACTOR.md). Offline backend: **455 passed, 3 skipped, 23 failed** (same importer tests, httpx stand-in); `docs/reports/backend_offline_2026-12-04.txt`. iOS static check 31/31 (not a compile). Verdict unchanged: **development build**.
+
+## Sixth pass (2026-12-05): see docs/MISSION_STATUS_2026-12-05.md
+Offline backend **541 passed, 3 skipped, 23 failed** (same importer tests, httpx stand-in); `docs/reports/backend_offline_2026-12-05.txt`. Static iOS 31/31 (not a compile). New this pass: iPad-orientation root cause and verifier, regeneration script and runbook, Sign in with Apple (server verification tested), occasion profiles, Supabase SQL/adapter (unrun against Supabase). Verdict unchanged: **development build**.

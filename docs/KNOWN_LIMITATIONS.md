@@ -30,3 +30,9 @@ Labels: BLOCKED = needs external access; NOT DONE = work not done; DECISION = ch
 | Persistent storage on the live host | UNKNOWN | Check the hosting disk; see DEPLOYMENT.md §5 |
 | Colour accuracy on real photos | NOT MEASURED | scripts/eval_colour.py |
 | Legal pages | Needs counsel review | Draft banner removed; not lawyer-reviewed |
+| Xcode project is generated, not committed | By design | Run `bash ios/make_project.sh` first |
+| Archive, export, IPA plist, upload, Apple validation | NOT TESTED | Needs your Mac; `docs/TESTFLIGHT_RUNBOOK.md` |
+| iPad | Not supported (iPhone-only) | Layouts unverified; switching on needs the four orientations (prepared) and testing |
+| Sign in with Apple | Implemented, unverified, off by default | Needs capability + `OFTLY_APPLE_SIGNIN=1`; token revocation on deletion not implemented |
+| Supabase | SQL/adapter only; app not migrated | `docs/SUPABASE.md` |
+| Premium redesign, logo, animations, stylist actions | NOT DONE | Needs a device to judge |
