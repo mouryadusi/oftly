@@ -8,9 +8,9 @@ struct TodayView: View {
     @State private var occasion = ""
     @State private var ask = ""
     @State private var askText: String?
-    @State private var insights: Insights?
-    @State private var editorial: Editorial?
-    @State private var error: String?
+    /// Home's pieces load independently: today's picks (LooksModel), insights and the editorial rails. One failing never blanks or banners the others.
+    @StateObject private var insights = Loader<Insights>("insights") { try await APIClient.shared.get("/api/insights") }
+    @StateObject private var editorial = Loader<Editorial>("editorial") { try await APIClient.shared.get("/api/editorial") }
 
     private var name: String { if case .signedIn(let u) = session.state { return u.displayName } else { return "" } }
 
@@ -19,8 +19,7 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 22) {
                 greeting
                 askBar
-                if let error { ErrorState(message: error) { Task { await loadAll() } }.frame(height: 180) }
-                if let ins = insights, ins.total == 0 { emptyWardrobe }
+                if let ins = insights.value, ins.total == 0 { emptyWardrobe }
                 else {
                     SectionTitle("Today’s pick")
                     OccasionChips(selection: $occasion)
@@ -28,8 +27,10 @@ struct TodayView: View {
                     LooksList(model: looks)
                     Button("Show other outfits") { Task { await looks.load(occasion: occasion, reshuffle: true) } }.buttonStyle(QuietButtonStyle())
                     if A11yGlobal.s["simple"] != "on" {      // "Simple view" hides the extra rails
-                        if let ed = editorial { editorialModules(ed) }
-                        if let ins = insights { measured(ins) }
+                        if let ed = editorial.value { editorialModules(ed) }
+                        if let ins = insights.value { measured(ins) }
+                        else if let f = insights.failure { SectionNotice(title: "Your wardrobe insights didn’t load", failure: f) { insights.retry() } }
+                        else if insights.loading { Skeleton(height: 120) }
                     }
                 }
             }.padding(Theme.space)
@@ -38,7 +39,7 @@ struct TodayView: View {
         .oftlyChrome(onAdd: onAdd)
         .navigationDestination(item: $askText) { AskView(initial: $0) }
         .onChange(of: occasion) { _, o in Task { await looks.load(occasion: o) } }
-        .refreshable { await loadAll(); await looks.load(occasion: occasion, reshuffle: true) }
+        .refreshable { async let a: Void = loadAll(); async let b: Void = looks.load(occasion: occasion, reshuffle: true); _ = await (a, b) }
         .task { async let a: Void = loadAll(); async let b: Void = looks.load(occasion: occasion); _ = await (a, b) }
     }
 
@@ -183,12 +184,9 @@ struct TodayView: View {
         }
     }
 
-    /// The three requests are independent, so they run together (they used to run one after another, which tripled the wait on a cold server).
+    /// Insights and editorial are independent of each other and of today's picks, so they run together and fail separately.
     private func loadAll() async {
-        async let ed: Editorial? = try? await APIClient.shared.get("/api/editorial")      // an extra: if it fails the outfits still show
-        do { insights = try await APIClient.shared.get("/api/insights"); error = nil }
-        catch { self.error = error.localizedDescription }                               // the real reason: offline, server starting, slow ...
-        editorial = await ed
+        async let a: Void = insights.load(); async let b: Void = editorial.load(); _ = await (a, b)
     }
 }
 

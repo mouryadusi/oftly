@@ -5,6 +5,8 @@ import XCTest
 final class StubProtocol: URLProtocol {
     static var handler: ((URLRequest) throws -> (Int, Data))?
     static var seen: [URLRequest] = []
+    /// Extra response headers for the next replies (for example X-OFTLY-Auth). Empty by default, so existing tests are unchanged.
+    static var extraHeaders: [String: String] = [:]
     static let lock = NSLock()
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -13,7 +15,7 @@ final class StubProtocol: URLProtocol {
         do {
             guard let h = Self.handler else { throw URLError(.badServerResponse) }
             let (code, data) = try h(request)
-            let resp = HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+            let resp = HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"].merging(Self.extraHeaders) { _, new in new })!
             client?.urlProtocol(self, didReceive: resp, cacheStoragePolicy: .notAllowed); client?.urlProtocol(self, didLoad: data); client?.urlProtocolDidFinishLoading(self)
         } catch { client?.urlProtocol(self, didFailWithError: error) }
     }
@@ -28,7 +30,7 @@ final class NetworkTests: XCTestCase {
     private struct Body: Encodable { let aField: String }
 
     override func setUp() {
-        StubProtocol.handler = nil; StubProtocol.seen = []
+        StubProtocol.handler = nil; StubProtocol.seen = []; StubProtocol.extraHeaders = [:]; Diagnostics.shared.clear()
         HTTPCookieStorage.shared.cookies(for: base)?.forEach { HTTPCookieStorage.shared.deleteCookie($0) }
     }
     private func client() -> APIClient { APIClient(baseURL: base, protocolClasses: [StubProtocol.self]) }
@@ -128,5 +130,63 @@ final class NetworkTests: XCTestCase {
         do { let _: Ping = try await c.get("/api/summary"); XCTFail("should throw") }
         catch { guard case .notConfigured? = error as? APIError else { return XCTFail("wrong error \(error)") } }
         XCTAssertTrue(StubProtocol.seen.isEmpty)
+    }
+
+    // MARK: which 401s sign the person out
+
+    func testA401TaggedSessionInvalidSignsOut() async {
+        StubProtocol.extraHeaders = ["X-OFTLY-Auth": "session-invalid"]
+        StubProtocol.handler = { _ in (401, Data(#"{"detail":"Please sign in."}"#.utf8)) }
+        let c = client(); let exp = expectation(description: "signed out")
+        c.onUnauthorised = { exp.fulfill() }
+        do { let _: Ping = try await c.get("/api/insights"); XCTFail("should throw") } catch {}
+        await fulfillment(of: [exp], timeout: 2)
+    }
+
+    func testARejected401DoesNotSignOutAndKeepsTheServersMessage() async {
+        StubProtocol.extraHeaders = ["X-OFTLY-Auth": "rejected"]
+        StubProtocol.handler = { _ in (401, Data(#"{"detail":"Apple sign-in could not be verified. Please try again."}"#.utf8)) }
+        let c = client(); let called = CalledFlag()
+        c.onUnauthorised = { called.value = true }
+        do { let _: EmptyResponse = try await c.post("/api/auth/apple/link", body: Body(aField: "x")); XCTFail("should throw") }
+        catch { guard case .server(let status, let message)? = error as? APIError else { return XCTFail("wrong error \(error)") }
+                XCTAssertEqual(status, 401); XCTAssertTrue(message.contains("Apple sign-in")) }
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertFalse(called.value, "a refused request is not an expired session")
+    }
+
+    func testServerErrorsAndTimeoutsNeverSignOut() async {
+        let c = client(); let called = CalledFlag()
+        c.onUnauthorised = { called.value = true }
+        for code in [500, 502, 503, 504, 429] {
+            StubProtocol.handler = { _ in (code, Data("{}".utf8)) }
+            do { let _: Ping = try await c.post("/api/faceoffs", body: Body(aField: "x")); XCTFail("should throw") } catch {}
+        }
+        StubProtocol.handler = { _ in throw URLError(.timedOut) }
+        do { let _: Ping = try await c.post("/api/faceoffs", body: Body(aField: "x")); XCTFail("should throw") } catch { XCTAssertEqual((error as? APIError)?.isTransient, true) }
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertFalse(called.value)
+    }
+
+    func testConcurrentRequestsAllFailSafelyAndOnlyOneSignOutIsNeeded() async {
+        StubProtocol.extraHeaders = ["X-OFTLY-Auth": "session-invalid"]
+        StubProtocol.handler = { _ in (401, Data(#"{"detail":"Please sign in."}"#.utf8)) }
+        let c = client()
+        await withTaskGroup(of: Bool.self) { g in
+            for _ in 0..<8 { g.addTask { do { let _: Ping = try await c.get("/api/insights"); return false } catch { return (error as? APIError).map { if case .unauthorised = $0 { return true } else { return false } } ?? false } } }
+            var all = true; for await ok in g { all = all && ok }
+            XCTAssertTrue(all)
+        }
+    }
+
+    // MARK: diagnostics never keep identifiers or values
+
+    func testDiagnosticsScrubQueryAndIdsAndNameTheFailingField() async {
+        XCTAssertEqual(Diagnostics.scrub("/api/items/42/wear?date=2026-01-01&email=a@b.c"), "/api/items/:id/wear")
+        StubProtocol.handler = { _ in (200, Data(#"{"some_value": "not a number"}"#.utf8)) }
+        do { let _: Ping = try await client().get("/api/insights?private=secret"); XCTFail("should throw") } catch { XCTAssertEqual((error as? APIError)?.errorDescription, APIError.badResponse.errorDescription) }
+        let report = Diagnostics.shared.report
+        XCTAssertTrue(report.contains("/api/insights") && (report.contains("someValue") || report.contains("some_value")), report)
+        XCTAssertFalse(report.contains("secret") || report.contains("not a number"), "no values in the report")
     }
 }

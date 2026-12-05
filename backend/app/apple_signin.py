@@ -161,7 +161,7 @@ def _verified(body, request, event):
         return claims, check_nonce(body.nonce, claims)
     except AppleError as e:
         auth.audit(f"{event}_failed:{str(e)[:40]}", None, ip)
-        raise HTTPException(401, "Apple sign-in could not be verified. Please try again.")
+        raise HTTPException(401, "Apple sign-in could not be verified. Please try again.", headers={"X-OFTLY-Auth": "rejected"})
 
 
 # ---------------------------------------------------------------- endpoints

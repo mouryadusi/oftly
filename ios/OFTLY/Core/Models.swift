@@ -162,8 +162,26 @@ struct Look: Decodable, Identifiable {
     let reason: String
     let style: StyleInfo?
     let verdict: Verdict?
+
+    private enum K: String, CodingKey { case itemIds, items, score, reason, style, verdict }
+    /// An outfit needs its pieces; everything else about it is an extra. A missing score, reason, style or verdict never rejects the outfit.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        items = c.softList(.items)
+        let ids: [Int] = c.soft(.itemIds) ?? items.map(\.id)
+        guard !items.isEmpty, !ids.isEmpty else { throw DecodingError.dataCorruptedError(forKey: .items, in: c, debugDescription: "outfit has no usable pieces") }
+        itemIds = ids; score = c.soft(.score) ?? 0; reason = c.soft(.reason) ?? ""; style = c.soft(.style); verdict = c.soft(.verdict)
+    }
 }
-struct LooksResponse: Decodable { let outfits: [Look]; let message: String?; let weather: Weather? }
+struct LooksResponse: Decodable {
+    let outfits: [Look]; let message: String?; let weather: Weather?
+    private enum K: String, CodingKey { case outfits, message, weather }
+    /// One malformed outfit is skipped, a missing or malformed forecast is "no forecast"; the rest of the answer still shows.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        outfits = c.softList(.outfits); message = c.soft(.message); weather = c.soft(.weather)
+    }
+}
 
 struct OutfitSave: Encodable { let name: String; let itemIds: [Int]; let reason: String }
 struct SavedOutfit: Decodable, Identifiable { let id: Int; let name: String? }

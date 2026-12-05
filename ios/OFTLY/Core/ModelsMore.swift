@@ -27,6 +27,15 @@ struct Insights: Decodable {
     let unlock: InsightUnlock?
     let gaps: [InsightGap]?
     let duplicates: [InsightDuplicate]?
+
+    private enum K: String, CodingKey { case total, worn30d, neverWorn, dormant60d, dormant90d, colours, neutralShare, costPerWear, unlock, gaps, duplicates }
+    /// Tolerant: every field is optional on the wire. A server that is a version behind (or a null) shows zeros and hides that module instead of failing Home.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        total = c.soft(.total) ?? 0; worn30d = c.soft(.worn30d) ?? 0; neverWorn = c.soft(.neverWorn) ?? 0; dormant60d = c.soft(.dormant60d) ?? 0
+        dormant90d = c.soft(.dormant90d); neutralShare = c.soft(.neutralShare); unlock = c.soft(.unlock)
+        colours = c.softList(.colours); costPerWear = c.softList(.costPerWear); gaps = c.softList(.gaps); duplicates = c.softList(.duplicates)
+    }
 }
 
 struct VersatilePiece: Decodable, Identifiable { let id: Int; let name: String; let imageUrl: String?; let note: String }
@@ -41,6 +50,12 @@ struct Editorial: Decodable {
     let coloursToTry: [ColourToTry]
     let onePieceWays: OnePieceWays?
     let weekEdit: [WeekEditOutfit]
+
+    private enum K: String, CodingKey { case versatile, coloursToTry, onePieceWays, weekEdit }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        versatile = c.softList(.versatile); coloursToTry = c.softList(.coloursToTry); onePieceWays = c.soft(.onePieceWays); weekEdit = c.softList(.weekEdit)
+    }
 }
 
 struct StylistResponse: Decodable { let outfits: [Look]; let message: String?; let understood: [String]?; let notUnderstood: [String]? }

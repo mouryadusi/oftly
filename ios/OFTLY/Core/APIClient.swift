@@ -77,12 +77,12 @@ final class APIClient {
     // MARK: requests
 
     func get<T: Decodable>(_ path: String, query: [String: String] = [:]) async throws -> T {
-        try await decodeBody(try await send("GET", path, query: query, retry: true))
+        try await decodeBody(try await send("GET", path, query: query, retry: true), path: path)
     }
 
     func post<T: Decodable, B: Encodable>(_ path: String, body: B, idempotent: Bool = false) async throws -> T {
         let key = idempotent ? UUID().uuidString : nil
-        return try await decodeBody(try await send("POST", path, body: try encoder.encode(body), idempotencyKey: key, retry: idempotent))
+        return try await decodeBody(try await send("POST", path, body: try encoder.encode(body), idempotencyKey: key, retry: idempotent), path: path)
     }
 
     func send<B: Encodable>(_ method: String, _ path: String, body: B) async throws {
@@ -94,11 +94,11 @@ final class APIClient {
     }
 
     func put<T: Decodable, B: Encodable>(_ path: String, body: B) async throws -> T {
-        try await decodeBody(try await send("PUT", path, body: try encoder.encode(body), retry: false))
+        try await decodeBody(try await send("PUT", path, body: try encoder.encode(body), retry: false), path: path)
     }
 
     func patch<T: Decodable, B: Encodable>(_ path: String, body: B) async throws -> T {
-        try await decodeBody(try await send("PATCH", path, body: try encoder.encode(body), retry: false))
+        try await decodeBody(try await send("PATCH", path, body: try encoder.encode(body), retry: false), path: path)
     }
 
     /// Downloads a file (export). Returns a temporary file URL the caller can hand to a share sheet.
@@ -116,7 +116,7 @@ final class APIClient {
         for (k, v) in fields { body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(k)\"\r\n\r\n\(v)\r\n") }
         body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
         body.append(jpeg); body.append("\r\n--\(boundary)--\r\n")
-        return try await decodeBody(try await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)", retry: false))
+        return try await decodeBody(try await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)", retry: false), path: path)
     }
 
     /// Multipart upload of several JPEGs under the repeated form field `files` (outfit cut-outs, up to 6 per request).
@@ -128,7 +128,7 @@ final class APIClient {
             body.append(j); body.append("\r\n")
         }
         body.append("--\(boundary)--\r\n")
-        return try await decodeBody(try await send("POST", path, query: query, body: body, contentType: "multipart/form-data; boundary=\(boundary)", retry: false))
+        return try await decodeBody(try await send("POST", path, query: query, body: body, contentType: "multipart/form-data; boundary=\(boundary)", retry: false), path: path)
     }
 
     func imageData(_ path: String) async throws -> Data { try await send("GET", path, retry: true) }
@@ -168,24 +168,36 @@ final class APIClient {
                     if Self.looksLikeHTML(data, http) { lastError = APIError.starting; if retry { continue }; throw lastError }
                     return data
                 case 401:
-                    if !path.hasPrefix("/api/auth/login") && !path.hasPrefix("/api/auth/register") { await MainActor.run { onUnauthorised?() } }
+                    // Only a 401 that says the SESSION is invalid signs the person out. A 401 the server tags as "rejected" (wrong password, an Apple token that did not
+                    // verify) is just an error message. A 401 with no tag (an older server) is treated as a lost session, which fails safe.
+                    let lost = Self.isSessionLoss(http)
+                    Diagnostics.shared.record(method, path, kind: "401", detail: lost ? "session invalid" : "request rejected")
+                    if lost && !path.hasPrefix("/api/auth/login") && !path.hasPrefix("/api/auth/register") { await MainActor.run { onUnauthorised?() } }
+                    if !lost { throw APIError.server(status: 401, message: Self.message(data) ?? "That request was refused.") }
                     throw APIError.unauthorised
                 case 502, 503, 504:
+                    Diagnostics.shared.record(method, path, kind: "\(http.statusCode)", detail: "server starting or unavailable")
                     lastError = APIError.starting
                     if retry { continue }
                     throw lastError
                 case 500..., 429:
+                    Diagnostics.shared.record(method, path, kind: "\(http.statusCode)", detail: "server error")
                     lastError = APIError.server(status: http.statusCode, message: Self.message(data) ?? "The server is busy. Please try again shortly.")
                     if retry { continue }
                     throw lastError
                 default:
+                    Diagnostics.shared.record(method, path, kind: "\(http.statusCode)")
                     throw APIError.server(status: http.statusCode, message: Self.message(data) ?? "Request failed (\(http.statusCode)).")
                 }
+            } catch let e as URLError where e.code == .cancelled {
+                throw CancellationError()          // the view went away or a newer request superseded this one: not a failure, never shown as one
             } catch let e as URLError where e.code == .timedOut {
+                Diagnostics.shared.record(method, path, kind: "timeout")
                 lastError = APIError.slow
                 if retry { continue }
                 throw APIError.slow
             } catch let e as URLError where [.notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .dataNotAllowed].contains(e.code) {
+                Diagnostics.shared.record(method, path, kind: "offline")
                 lastError = APIError.offline
                 if retry { continue }
                 throw APIError.offline
@@ -194,12 +206,14 @@ final class APIClient {
         throw lastError
     }
 
-    private func decodeBody<T: Decodable>(_ data: Data) throws -> T {
+    private func decodeBody<T: Decodable>(_ data: Data, path: String = "") throws -> T {
         if T.self == EmptyResponse.self { return EmptyResponse() as! T }
         do { return try decoder.decode(T.self, from: data) }
         catch {
-            // Say exactly which field failed (key path and expected type only; the log never contains values).
-            Self.log.error("decode \(String(describing: T.self), privacy: .public) failed: \(Self.describe(error), privacy: .public)")
+            // Say exactly which endpoint and field failed (route, key path and expected type only; the log never contains values).
+            let why = Self.describe(error)
+            Self.log.error("decode \(String(describing: T.self), privacy: .public) from \(Diagnostics.scrub(path), privacy: .public) failed: \(why, privacy: .public)")
+            Diagnostics.shared.record("GET", path, kind: "decode \(String(describing: T.self))", detail: why)
             throw APIError.badResponse
         }
     }
@@ -215,6 +229,12 @@ final class APIClient {
         case .dataCorrupted(let c): return "corrupt data at \(path(c))"
         @unknown default: return "unknown decoding error"
         }
+    }
+
+    /// True when a 401 means the session itself is gone. Tag "rejected" = refused for another reason; no tag = assume the session is gone.
+    static func isSessionLoss(_ http: HTTPURLResponse) -> Bool {
+        guard let tag = http.value(forHTTPHeaderField: "X-OFTLY-Auth")?.lowercased() else { return true }
+        return tag == "session-invalid"
     }
 
     static func looksLikeHTML(_ data: Data, _ http: HTTPURLResponse) -> Bool {

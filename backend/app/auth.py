@@ -39,6 +39,9 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 _ph = PasswordHasher()
 DUMMY_HASH = _ph.hash("not-a-real-password-for-timing")
 SESSION_COOKIE, CSRF_COOKIE, CSRF_HEADER = "oftly_session", "oftly_csrf", "x-csrf-token"
+# Every 401 says which kind it is. "session-invalid" = the cookie is unknown/expired/revoked (the app signs out); "rejected" = this request was refused for another reason,
+# such as a wrong password or an Apple token that did not verify (the app stays signed in and shows the message). A 401 with no header is treated as session-invalid by the app.
+AUTH_HEADER = "X-OFTLY-Auth"
 IDLE_TTL, ABS_TTL, RESET_TTL, TOUCH_EVERY = 7 * 86400, 30 * 86400, 30 * 60, 300
 SAFE = {"GET", "HEAD", "OPTIONS"}
 PRE_SESSION = {"/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset", "/api/auth/apple"}   # no session yet, so no CSRF token yet
@@ -285,7 +288,7 @@ class AuthGuard:
         token, csrf_cookie, via_cookie = _token_from_scope(h)
         user = resolve_session(token) if token else None
         if protected and not user:
-            return await JSONResponse({"detail": "Please sign in."}, status_code=401, headers={"Cache-Control": "no-store"})(scope, receive, send)
+            return await JSONResponse({"detail": "Please sign in."}, status_code=401, headers={"Cache-Control": "no-store", AUTH_HEADER: "session-invalid"})(scope, receive, send)
         if user:
             scope["oftly_user"], scope["oftly_token"] = dict(user), token
         # CSRF double-submit for cookie-authenticated, state-changing calls (bearer tokens are not auto-sent by browsers, so exempt)
@@ -338,7 +341,7 @@ class PwOnly(BaseModel):
 def need_user(request: Request) -> dict:
     u = request.scope.get("oftly_user")
     if not u:
-        raise HTTPException(401, "Please sign in.")
+        raise HTTPException(401, "Please sign in.", headers={AUTH_HEADER: "session-invalid"})
     return u
 
 
@@ -400,7 +403,7 @@ def login(body: Creds, request: Request, response: Response):
         email = norm_email(body.email)
     except HTTPException:
         verify(DUMMY_HASH, body.password)
-        raise HTTPException(401, "Email or password is incorrect.")
+        raise HTTPException(401, "Email or password is incorrect.", headers={AUTH_HEADER: "rejected"})
     throttle(f"login:acct:{email}", 8, 900)
     with acct() as c:
         u = c.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
@@ -416,7 +419,7 @@ def login(body: Creds, request: Request, response: Response):
         audit("login_failed", u["id"] if u else None, ip)
         if locked:
             raise HTTPException(429, "Too many failed attempts. Try again in a few minutes, or reset your password.", headers={"Retry-After": "900"})
-        raise HTTPException(401, "Email or password is incorrect.")
+        raise HTTPException(401, "Email or password is incorrect.", headers={AUTH_HEADER: "rejected"})
     with acct() as c:
         c.execute("UPDATE users SET failed_count=0, locked_until=0, last_login=? WHERE id=?", (now, u["id"]))
         if _ph.check_needs_rehash(u["pw_hash"]):

@@ -12,6 +12,8 @@ final class LooksModel: ObservableObject {
     @Published var loading = false
     @Published var message: String?
     @Published var notice: String?
+    /// Set only when the request itself failed (offline, server starting, bad reply). "No outfit possible" is a `message`, not a failure.
+    @Published var failure: SectionFailure?
     @Published var understood: [String] = []
     @Published var saved: Set<String> = []
     @Published var weather: Weather?
@@ -41,19 +43,23 @@ final class LooksModel: ObservableObject {
                 if day > 0 { q["day"] = String(day) }
                 let r: LooksResponse = try await APIClient.shared.get("/api/outfits/generate", query: q)
                 guard mine == generation, !Task.isCancelled else { return }
-                looks = r.outfits; weather = r.weather
+                looks = r.outfits; weather = r.weather; failure = nil
                 message = r.outfits.isEmpty ? (r.message ?? "Add a top, bottom and shoes to your wardrobe and OFTLY can suggest outfits.") : nil
             case .ask(let text):
                 let r: StylistResponse = try await APIClient.shared.post("/api/stylist", body: StylistBody(text: text))
                 guard mine == generation, !Task.isCancelled else { return }
-                looks = r.outfits; understood = r.understood ?? []
+                looks = r.outfits; understood = r.understood ?? []; failure = nil
                 message = r.outfits.isEmpty ? (r.message ?? "Nothing matched. Try naming an occasion or one of your own pieces.") : nil
             }
         } catch {
-            guard mine == generation, !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }       // a superseded or cancelled request is not an error to show
-            message = error.localizedDescription; looks = []
+            guard mine == generation, !Task.isCancelled, !SectionFailure.isCancellation(error) else { return }       // a superseded or cancelled request is not an error to show
+            let f = SectionFailure(error)
+            if !f.needsSignIn { failure = f }          // the last good outfits stay on screen; the notice offers "Try again"
         }
     }
+
+    /// Re-runs the most recent request (same occasion), for the "Try again" button.
+    func reload() { Task { await load(occasion: occasionNow) } }
 
     /// Other owned pieces for one slot of this look, best first (server: POST /api/outfits/alternatives).
     func options(for look: Look, slot: String) async -> [SwapOption] {
@@ -108,10 +114,12 @@ struct LooksList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let n = model.notice { Text(n).font(.footnote).foregroundStyle(Theme.mute) }
-            if model.loading && model.looks.isEmpty { VStack(spacing: 14) { Skeleton(height: 200); Skeleton(height: 120) } }
+            if model.loading && model.looks.isEmpty && model.failure == nil { VStack(spacing: 14) { Skeleton(height: 200); Skeleton(height: 120) } }
+            else if let f = model.failure, model.looks.isEmpty { SectionNotice(title: "Your outfits didn’t load", failure: f) { model.reload() } }
             else if let m = model.message, model.looks.isEmpty {
                 VStack(alignment: .leading, spacing: 8) { Text("Nothing to style yet").font(.oftlySubheading); Text(m).foregroundStyle(Theme.mute) }.oftlyCard()
             }
+            if let f = model.failure, !model.looks.isEmpty { SectionNotice(title: "Couldn’t refresh your outfits", failure: f) { model.reload() } }
             ForEach(Array(model.looks.enumerated()), id: \.element.id) { index, look in
                 LookCard(look: look, saved: model.saved.contains(look.id),
                          onSave: { await model.save(look) }, onWear: { await model.wear(look) },
