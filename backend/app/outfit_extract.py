@@ -311,7 +311,7 @@ def extract_photo(data: bytes, filename="", stage=False):
                        "pattern": "solid" if share >= 0.75 else "patterned", "created": time.time()}
                 (config.private_dir() / f"stage_{token}.json").write_text(json.dumps(rec))
                 v = _view({"name": name, "category": cat, "image_url": f"/media/{png}"}, "staged", "", cd["confidence"], notes)
-                v["stage_token"] = token; v["primary_color"] = primary
+                v["stage_token"] = token; v["primary_color"] = primary; v["box"] = cd.get("box_frac")
                 known.append((cat, cdh)); saved += 1
                 res["items"].append(v)
             except Exception as e:

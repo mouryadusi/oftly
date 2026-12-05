@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field, ValidationError
 import mimetypes
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 from starlette.concurrency import run_in_threadpool
-from . import verdict, apple_signin, idempotency, outfit_extract, outfit_log, seclog, recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
+from . import batch_extract, verdict, apple_signin, idempotency, outfit_extract, outfit_log, seclog, recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
 from .service import FIELDS, LIST_F, PREF_DEFAULTS, build_ctx, insert_item, load_items, load_prefs, public, style_me
 from . import service
 from .config import ROOT, media_dir
@@ -361,6 +361,48 @@ def extract_confirm(body: ConfirmIn):
 @app.post("/api/extract/discard")
 def extract_discard(body: DiscardIn):
     return {"discarded": outfit_extract.discard_staged(body.tokens)}
+
+
+def _batch(fn, *a, **k):
+    try:
+        return fn(*a, **k)
+    except batch_extract.JobError as e:
+        raise HTTPException(e.status, e.message)
+
+
+class BatchConfirmIn(BaseModel):
+    items: list[StagedEntry] = Field(max_length=120)
+    allow_duplicates: bool = False
+
+
+@app.post("/api/extract/jobs", status_code=202)
+async def extract_job_create(files: list[UploadFile] = File(...)):
+    """Batch recognition: up to 20 photos in ONE request become one background job. Returns at once; poll GET /api/extract/jobs/{id}. Nothing is saved to the closet."""
+    auth.throttle(f"extract-job:{config.current_uid()}", 6, 600)
+    photos = []
+    for f in files[:batch_extract.MAX_PHOTOS + 1]:
+        data = await f.read(outfit_extract.MAX_PHOTO_BYTES + 1)
+        if len(data) > outfit_extract.MAX_PHOTO_BYTES:
+            raise HTTPException(413, f"{(f.filename or 'A photo')[:60]} is larger than 8 MB.")
+        photos.append((f.filename or "", data))
+    return await run_in_threadpool(_batch, batch_extract.create_job, photos)
+
+
+@app.get("/api/extract/jobs/{job_id}")
+def extract_job_status(job_id: str):
+    return _batch(batch_extract.status, job_id)
+
+
+@app.post("/api/extract/jobs/{job_id}/confirm")
+def extract_job_confirm(job_id: str, body: BatchConfirmIn):
+    """ADD ALL TO CLOSET: the confirmed drafts (with any corrections) become closet items in one call. Safe to repeat: nothing is created twice."""
+    auth.throttle(f"extract-job-confirm:{config.current_uid()}", 30, 60)
+    return _batch(batch_extract.confirm, job_id, [e.model_dump() for e in body.items], body.allow_duplicates)
+
+
+@app.delete("/api/extract/jobs/{job_id}")
+def extract_job_cancel(job_id: str):
+    return _batch(batch_extract.cancel, job_id)
 
 
 @app.get("/api/recognition/status")
