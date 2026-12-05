@@ -164,3 +164,18 @@ struct DiscardBody: Encodable { let tokens: [String] }
 struct ConfirmOutcome: Decodable { let token: String; let status: String; let reason: String?; let item: Garment? }
 extension ConfirmResult { var savedIds: [Int] { results.filter { $0.status == "saved" }.compactMap { $0.item?.id } } }
 struct ConfirmResult: Decodable { let results: [ConfirmOutcome]; let saved: Int; let failed: Int }
+
+/// The stylist's verdict on one outfit (server: verdict.py). Rule-based, built only from the person's own garments.
+struct VerdictSuggestion: Decodable { let id: Int; let name: String; let gain: Double }
+struct VerdictAction: Decodable, Identifiable {
+    let kind: String; let slot: String?; let label: String
+    var id: String { kind + (slot ?? "") }
+}
+struct Verdict: Decodable {
+    let key: String; let title: String; let detail: String; let slot: String?
+    let suggest: VerdictSuggestion?; let actions: [VerdictAction]
+    var isWearAsIs: Bool { key == "wear_as_is" }
+}
+struct SwapBody: Encodable { let itemIds: [Int]; let replaceId: Int?; let occasion: String? }
+struct SwapOption: Decodable, Identifiable { let item: Garment; let score: Double; let itemIds: [Int]; var id: Int { item.id } }
+struct SwapResponse: Decodable { let alternatives: [SwapOption] }

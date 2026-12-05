@@ -57,7 +57,7 @@ struct WardrobeView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if loading && items.isEmpty { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+        if loading && items.isEmpty { ClosetSkeleton() }
         else if let error, items.isEmpty { ErrorState(message: error, retry: { Task { await load() } }) }
         else if shown.isEmpty {
             EmptyState(title: query.isEmpty && status.isEmpty ? "Nothing on the \(section.title.lowercased()) yet" : "Nothing matches",
@@ -98,38 +98,60 @@ struct WardrobeView: View {
     }
 }
 
-/// Three-column photo grid, as on the website's Closet page: portrait cards, a heart for favourites, a badge when a piece is not available.
+/// Editorial closet grid: two columns of portrait cards, each with its name and category underneath, a heart for favourites and a badge when a piece
+/// is not available. Cards fade in with a short stagger (fade only when motion is reduced). Everything a card shows is also in its VoiceOver label.
 struct GarmentGrid: View {
     let items: [Garment]
-    private let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+    private let cols = Array(repeating: GridItem(.flexible(), spacing: 14), count: 2)
     var body: some View {
-        LazyVGrid(columns: cols, spacing: 10) {
-            ForEach(items) { g in
-                NavigationLink(value: g) {
-                    RemoteImage(path: g.imagePath, label: "").aspectRatio(3.0 / 4.0, contentMode: .fit)
-                        .background(Theme.sand)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1))
-                        .overlay(alignment: .topTrailing) {
-                            if g.favorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.rose).padding(6).accessibilityHidden(true) }
-                        }
-                        .overlay(alignment: .bottomTrailing) {
-                            if (A11yGlobal.s["cvd"] ?? "off") != "off", !g.primaryColor.isEmpty {
-                                Text(g.primaryColor.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink)
-                                    .padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(Theme.paper.opacity(0.92))).padding(6)
-                            }
-                        }
-                        .overlay(alignment: .bottomLeading) {
-                            if g.status != "available" {
-                                Text(g.status.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.onAccent)
-                                    .padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(Theme.accent)).padding(6)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(g.name)\(g.favorite ? ", favourite" : "")\(g.status != "available" ? ", \(g.status)" : "")")
+        LazyVGrid(columns: cols, spacing: 18) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, g in
+                NavigationLink(value: g) { card(g) }
+                    .buttonStyle(.plain)
+                    .oftlyAppear(delay: Double(index % 8) * 0.04)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(g.name)\(g.categoryLabel.map { ", \($0)" } ?? "")\(g.favorite ? ", favourite" : "")\(g.status != "available" ? ", \(g.status)" : "")")
+                    .accessibilityAddTraits(.isButton)
             }
         }.padding(.horizontal, Theme.space)
+    }
+
+    private func card(_ g: Garment) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            RemoteImage(path: g.imagePath, label: "").aspectRatio(3.0 / 4.0, contentMode: .fit)
+                .background(Theme.sand)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                .shadow(color: Color.black.opacity(0.06), radius: 8, y: 4)
+                .overlay(alignment: .topTrailing) {
+                    if g.favorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.rose).padding(8) }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if (A11yGlobal.s["cvd"] ?? "off") != "off", !g.primaryColor.isEmpty {
+                        Text(g.primaryColor.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(Theme.paper.opacity(0.92))).padding(6)
+                    }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if g.status != "available" {
+                        Text(g.status.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.onAccent)
+                            .padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(Theme.accent)).padding(6)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(g.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(g.categoryLabel ?? g.category.capitalized).font(.caption).foregroundStyle(Theme.mute).lineLimit(1)
+            }.padding(.horizontal, 2)
+        }
+    }
+}
+
+/// Placeholder cards while the closet loads.
+struct ClosetSkeleton: View {
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 2), spacing: 18) {
+            ForEach(0..<6, id: \.self) { _ in Skeleton(height: 220, radius: 14) }
+        }.padding(Theme.space)
     }
 }
 

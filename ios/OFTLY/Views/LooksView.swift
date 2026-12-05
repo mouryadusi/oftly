@@ -17,6 +17,7 @@ final class LooksModel: ObservableObject {
     @Published var weather: Weather?
     var destination = ""
     var day = 0
+    private var occasionNow = ""
     private var seed = Int.random(in: 1...10_000)
     let source: Source
     init(_ source: Source) { self.source = source }
@@ -27,6 +28,7 @@ final class LooksModel: ObservableObject {
 
     func load(occasion: String = "", reshuffle: Bool = false) async {
         if reshuffle { seed = Int.random(in: 1...10_000) }
+        occasionNow = occasion
         generation += 1; let mine = generation
         loading = true; defer { if mine == generation { loading = false } }
         do {
@@ -51,6 +53,23 @@ final class LooksModel: ObservableObject {
             guard mine == generation, !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }       // a superseded or cancelled request is not an error to show
             message = error.localizedDescription; looks = []
         }
+    }
+
+    /// Other owned pieces for one slot of this look, best first (server: POST /api/outfits/alternatives).
+    func options(for look: Look, slot: String) async -> [SwapOption] {
+        guard let old = look.items.first(where: { $0.slot == slot }) else { return [] }
+        do {
+            let r: SwapResponse = try await APIClient.shared.post("/api/outfits/alternatives", body: SwapBody(itemIds: look.itemIds, replaceId: old.id, occasion: occasionNow.isEmpty ? nil : occasionNow))
+            return r.alternatives
+        } catch { notice = error.localizedDescription; return [] }
+    }
+    /// Swaps one piece and asks the server to judge the new outfit again, so the verdict, score and wording always describe what is on screen.
+    func swap(_ look: Look, to option: SwapOption) async {
+        do {
+            let r: Look = try await APIClient.shared.post("/api/outfits/evaluate", body: SwapBody(itemIds: option.itemIds, replaceId: nil, occasion: occasionNow.isEmpty ? nil : occasionNow))
+            if let i = looks.firstIndex(where: { $0.id == look.id }) { looks[i] = r }
+            notice = "Changed to \(option.item.name)."; Haptics.success()
+        } catch { notice = error.localizedDescription }
     }
 
     private func create(_ look: Look) async throws -> SavedOutfit {
@@ -89,14 +108,16 @@ struct LooksList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let n = model.notice { Text(n).font(.footnote).foregroundStyle(Theme.mute) }
-            if model.loading && model.looks.isEmpty { ProgressView().frame(maxWidth: .infinity, minHeight: 160) }
+            if model.loading && model.looks.isEmpty { VStack(spacing: 14) { Skeleton(height: 200); Skeleton(height: 120) } }
             else if let m = model.message, model.looks.isEmpty {
                 VStack(alignment: .leading, spacing: 8) { Text("Nothing to style yet").font(.oftlySubheading); Text(m).foregroundStyle(Theme.mute) }.oftlyCard()
             }
-            ForEach(model.looks) { look in
+            ForEach(Array(model.looks.enumerated()), id: \.element.id) { index, look in
                 LookCard(look: look, saved: model.saved.contains(look.id),
                          onSave: { await model.save(look) }, onWear: { await model.wear(look) },
-                         onReject: { await model.reject(look) }, onPlan: { d in await model.plan(look, d) })
+                         onReject: { await model.reject(look) }, onPlan: { d in await model.plan(look, d) },
+                         onOptions: { slot in await model.options(for: look, slot: slot) }, onSwap: { o in await model.swap(look, to: o) })
+                .oftlyAppear(delay: Double(index) * 0.06)
             }
         }
     }
@@ -142,7 +163,11 @@ struct OccasionChips: View {
 struct LookCard: View {
     let look: Look; let saved: Bool; let onSave: () async -> Void; let onWear: () async -> Void
     let onReject: () async -> Void; let onPlan: (Date) async -> Void
+    let onOptions: (String) async -> [SwapOption]; let onSwap: (SwapOption) async -> Void
     @State private var planning = false
+    @State private var changingSlot: String?
+    @State private var options: [SwapOption] = []
+    @State private var loadingOptions = false
     @State private var date = Date()
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -158,10 +183,8 @@ struct LookCard: View {
             Text(look.items.map(\.name).joined(separator: ", ")).font(.subheadline).foregroundStyle(Theme.ink)
             if let story = look.style?.story, !story.isEmpty { Text(story).font(.footnote).foregroundStyle(Theme.mute) }
             else if !look.reason.isEmpty { Text(look.reason).font(.footnote).foregroundStyle(Theme.mute) }
-            HStack(spacing: 10) {
-                Button("I wore this") { Task { await onWear() } }.buttonStyle(PrimaryButtonStyle())
-                Button(saved ? "Saved" : "Save") { Task { await onSave() } }.disabled(saved).buttonStyle(QuietButtonStyle())
-            }
+            if let v = look.verdict { VerdictBanner(verdict: v) }
+            actionRow
             HStack(spacing: 4) {
                 Button("Plan for a date") { planning = true }.buttonStyle(GhostButtonStyle())
                 Spacer()
@@ -169,6 +192,11 @@ struct LookCard: View {
             }
         }
         .oftlyCard()
+        .sheet(item: Binding(get: { changingSlot.map { SlotID(id: $0) } }, set: { if $0 == nil { changingSlot = nil } })) { s in
+            ChoosePieceSheet(slot: s.id, current: look.items.first(where: { $0.slot == s.id }), options: options, loading: loadingOptions) { o in
+                changingSlot = nil; Task { await onSwap(o) }
+            }
+        }
         .sheet(isPresented: $planning) {
             NavigationStack {
                 DatePicker("Date", selection: $date, in: Date()..., displayedComponents: .date).datePickerStyle(.graphical).padding().tint(Theme.accent)
@@ -179,5 +207,80 @@ struct LookCard: View {
                     }
             }.presentationDetents([.large])
         }
+    }
+}
+
+private struct SlotID: Identifiable { let id: String }
+
+extension LookCard {
+    /// The buttons come from the server's verdict: "Wear as it is" for a finished look, "Change the shoes" when one swap clearly helps, "Keep this combination" always.
+    /// With no verdict (an older server) the original two buttons are shown.
+    @ViewBuilder var actionRow: some View {
+        let actions = look.verdict?.actions ?? [VerdictAction(kind: "wear", slot: nil, label: "I wore this"), VerdictAction(kind: "keep", slot: nil, label: "Save")]
+        VStack(spacing: 10) {
+            ForEach(actions) { a in
+                switch a.kind {
+                case "wear":
+                    Button(a.label) { Task { await onWear() } }.buttonStyle(PrimaryButtonStyle())
+                case "change":
+                    Button(a.label) { openChange(a.slot ?? "") }.buttonStyle(QuietButtonStyle())
+                default:
+                    Button(saved ? "Saved" : a.label) { Task { await onSave() } }.disabled(saved).buttonStyle(QuietButtonStyle())
+                }
+            }
+        }
+    }
+    func openChange(_ slot: String) {
+        guard !slot.isEmpty else { return }
+        options = []; loadingOptions = true; changingSlot = slot
+        Task { options = await onOptions(slot); loadingOptions = false }
+    }
+}
+
+/// The verdict line on a look: a short headline and one sentence of reasoning.
+struct VerdictBanner: View {
+    let verdict: Verdict
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: verdict.isWearAsIs ? "checkmark.seal.fill" : "wand.and.stars").foregroundStyle(verdict.isWearAsIs ? Theme.ok : Theme.accent).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verdict.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text(verdict.detail).font(.footnote).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.sand))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Pick a different owned piece for one slot. Only available garments are offered; the server ranks them for this outfit.
+struct ChoosePieceSheet: View {
+    let slot: String; let current: Garment?; let options: [SwapOption]; let loading: Bool; let onPick: (SwapOption) -> Void
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                if loading { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+                else if options.isEmpty {
+                    Text("You have no other available \(slot) to try. Add more to your wardrobe and they will show up here.").foregroundStyle(Theme.mute).padding(Theme.space)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
+                        ForEach(options) { o in
+                            Button { onPick(o) } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    RemoteImage(path: o.item.imagePath, label: o.item.name).frame(height: 160).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    Text(o.item.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2)
+                                    Text("\(Int(o.score.rounded())) / 100 with this outfit").font(.caption).foregroundStyle(Theme.mute)
+                                }
+                            }.buttonStyle(.plain).accessibilityLabel("\(o.item.name), \(Int(o.score.rounded())) out of 100")
+                        }
+                    }.padding(Theme.space)
+                }
+            }
+            .background(Theme.paper)
+            .navigationTitle(current.map { "Instead of \($0.name)" } ?? "Change piece").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }.presentationDetents([.large])
     }
 }

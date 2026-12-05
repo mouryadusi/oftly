@@ -13,8 +13,9 @@ enum Theme {
     static let sand = Color.dynamic(light: 0xEDE3DE, dark: 0x242637)        // --sand
     static let accent = Color.dynamic(light: 0x3A2835, dark: 0xB9ADF4, role: .accent)      // --accent (Deep Plum)
     static let onAccent = Color.dynamic(light: 0xFFFFFF, dark: 0x15132A)    // --on-accent
-    static let rose = Color.dynamic(light: 0xBB8288, dark: 0xD9C28F, role: .rose)        // --rose
-    static let sage = Color.dynamic(light: 0x7D827D, dark: 0x8FA8E0, role: .sage)        // --sage
+    static let rose = Color.dynamic(light: 0x8E4F59, dark: 0xD9C28F, role: .rose)        // --rose (deepened from #BB8288, which was only 2.9:1 on ivory; now 5.7:1)
+    static let sage = Color.dynamic(light: 0x5E645E, dark: 0x8FA8E0, role: .sage)        // --sage (deepened for text contrast)
+    static let gold = Color.dynamic(light: 0x7C581B, dark: 0xD9C28F)        // --gold: the hanger hook in the mark, small highlights
     static let danger = Color.dynamic(light: 0x9B2C2C, dark: 0xE08A8A)
     static let ok = Color.dynamic(light: 0x2F6B3F, dark: 0x8CC79A)
 
@@ -55,12 +56,15 @@ extension Font {
 /// Primary button: Deep Plum, white text, 14 pt corners, 48 pt tall.
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold)).foregroundStyle(Theme.onAccent)
             .frame(minHeight: Theme.minTap).padding(.horizontal, 20)
             .background(RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous).fill(Theme.accent.opacity(enabled ? 1 : 0.35)))
             .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed && Motion.moves(reduceMotion) ? 0.98 : 1)
+            .animation(Motion.moves(reduceMotion) ? .spring(response: 0.25, dampingFraction: 0.8) : nil, value: configuration.isPressed)
     }
 }
 
@@ -169,7 +173,7 @@ struct MenuGroup<Content: View>: View {
     }
 }
 
-/// The OFTLY mark (ring with a hanger hook), drawn as paths. Same geometry as frontend/brand/mark.svg (64 x 64).
+/// The OFTLY mark v2 (ring, gold hanger hook, solid centre), drawn as paths. Same geometry as frontend/brand/mark.svg (64 x 64).
 struct BrandMark: View {
     var size: CGFloat = 28
     var body: some View {
@@ -177,7 +181,8 @@ struct BrandMark: View {
             let s: CGFloat = min(canvas.width, canvas.height) / 64
             var ring = Path()
             ring.addEllipse(in: CGRect(x: (32 - 18.5) * s, y: (41 - 18.5) * s, width: 37 * s, height: 37 * s))
-            ctx.stroke(ring, with: .color(Theme.ink), lineWidth: 4 * s)
+            ctx.stroke(ring, with: .color(Theme.ink), lineWidth: 3.5 * s)
+            ctx.fill(Path(ellipseIn: CGRect(x: (32 - 5) * s, y: (41 - 5) * s, width: 10 * s, height: 10 * s)), with: .color(Theme.accent))
             var hook = Path()
             hook.move(to: CGPoint(x: 32 * s, y: 22.5 * s))
             hook.addLine(to: CGPoint(x: 32 * s, y: 11.5 * s))
@@ -186,7 +191,7 @@ struct BrandMark: View {
                 let a = (180.0 + 270.0 * Double(step) / 27.0) * Double.pi / 180.0
                 hook.addLine(to: CGPoint(x: (39.0 + 7.0 * cos(a)) * Double(s), y: (11.5 + 7.0 * sin(a)) * Double(s)))
             }
-            ctx.stroke(hook, with: .color(Theme.accent), style: StrokeStyle(lineWidth: 4 * s, lineCap: .round, lineJoin: .round))
+            ctx.stroke(hook, with: .color(Theme.gold), style: StrokeStyle(lineWidth: 3.5 * s, lineCap: .round, lineJoin: .round))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

@@ -163,3 +163,22 @@ extension ModelDecodingTests {
         XCTAssertEqual(cfg.appleSignin, true)
     }
 }
+
+extension ModelDecodingTests {
+    func testLookDecodesStylistVerdictAndToleratesItsAbsence() throws {
+        let g = #"{"id":1,"name":"Shirt","category":"shirts"}"#
+        let plain = try decoder.decode(Look.self, from: Data(#"{"item_ids":[1],"items":[\#(g)],"score":80,"reason":"ok"}"#.utf8))
+        XCTAssertNil(plain.verdict)
+        let v = #"{"key":"change_shoes","title":"Change the shoes","detail":"Oxfords suit this better.","slot":"shoes","suggest":{"id":4,"name":"Black oxfords","gain":9.5},"actions":[{"kind":"wear","label":"I wore this"},{"kind":"change","slot":"shoes","label":"Change the shoes"},{"kind":"keep","label":"Keep this combination"}]}"#
+        let look = try decoder.decode(Look.self, from: Data(#"{"item_ids":[1],"items":[\#(g)],"score":80,"reason":"ok","verdict":\#(v)}"#.utf8))
+        XCTAssertEqual(look.verdict?.suggest?.name, "Black oxfords")
+        XCTAssertEqual(look.verdict?.actions.map(\.kind), ["wear", "change", "keep"])
+        XCTAssertEqual(look.verdict?.isWearAsIs, false)
+    }
+
+    func testSwapBodyEncodesSnakeCase() throws {
+        let enc = JSONEncoder(); enc.keyEncodingStrategy = .convertToSnakeCase
+        let s = String(decoding: try enc.encode(SwapBody(itemIds: [1, 2], replaceId: 2, occasion: "work")), as: UTF8.self)
+        XCTAssertTrue(s.contains("\"item_ids\"") && s.contains("\"replace_id\""))
+    }
+}

@@ -161,6 +161,7 @@ struct Look: Decodable, Identifiable {
     let score: Double
     let reason: String
     let style: StyleInfo?
+    let verdict: Verdict?
 }
 struct LooksResponse: Decodable { let outfits: [Look]; let message: String?; let weather: Weather? }
 

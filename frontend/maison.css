@@ -1,13 +1,13 @@
 /* OFTLY "Maison" palette and type for the light theme, plus the Style Me and Looks screens.
-   Palette (from the brief): Deep Plum #3A2835, Dusty Rose #BB8288, Warm Ivory #F8F5F0, Soft Black #211F20, Warm Grey #75606A, Blush Beige #EDE3DE, Light Taupe #D9D0CA, Sage #7D827D.
+   Palette (from the brief): Deep Plum #3A2835, Dusty Rose #8E4F59 (deepened for contrast), Warm Ivory #F8F5F0, Soft Black #211F20, Warm Grey #75606A, Blush Beige #EDE3DE, Light Taupe #D9D0CA, Sage #5E645E.
    Applies to the light theme only; the dark theme keeps its own palette. Loaded after mourya.css, before a11y.css (accessibility presets still win). */
 :root[data-theme="light"],:root:not([data-theme]){
   --bg:#F8F5F0;--bg2:#F1EBE5;--panel:#FFFFFF;--ink:#211F20;--mute:#75606A;--line:#D9D0CA;--sand:#EDE3DE;--taupe:#D9D0CA;
-  --accent:#3A2835;--on-accent:#FFFFFF;--violet:#3A2835;--blue:#75606A;--gold:#BB8288;--rose:#BB8288;--sage:#7D827D;--olive:#7D827D;
-  --wash:color-mix(in srgb,#BB8288 12%,transparent);
+  --accent:#3A2835;--on-accent:#FFFFFF;--violet:#3A2835;--blue:#75606A;--gold:#7C581B;--rose:#8E4F59;--sage:#5E645E;--olive:#5E645E;
+  --wash:color-mix(in srgb,#8E4F59 10%,transparent);
   --stage:none;
 }
-@media(prefers-color-scheme:light){:root[data-theme="system"]{--bg:#F8F5F0;--bg2:#F1EBE5;--panel:#FFFFFF;--ink:#211F20;--mute:#75606A;--line:#D9D0CA;--sand:#EDE3DE;--taupe:#D9D0CA;--accent:#3A2835;--on-accent:#FFFFFF;--violet:#3A2835;--blue:#75606A;--gold:#BB8288;--rose:#BB8288;--sage:#7D827D;--olive:#7D827D}}
+@media(prefers-color-scheme:light){:root[data-theme="system"]{--bg:#F8F5F0;--bg2:#F1EBE5;--panel:#FFFFFF;--ink:#211F20;--mute:#75606A;--line:#D9D0CA;--sand:#EDE3DE;--taupe:#D9D0CA;--accent:#3A2835;--on-accent:#FFFFFF;--violet:#3A2835;--blue:#75606A;--gold:#7C581B;--rose:#8E4F59;--sage:#5E645E;--olive:#5E645E}}
 
 /* ---- humanised type: warmer weights, natural tracking, calmer sizes (Playfair Display and SF Pro are used when installed; otherwise the bundled Fraunces / Instrument Sans) ---- */
 :root{--serif:"Playfair Display","Fraunces",Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Instrument Sans","Segoe UI",system-ui,sans-serif}
@@ -122,3 +122,9 @@ h3{font-weight:500;letter-spacing:0}
 .facts dd a{display:inline-block;min-height:44px;line-height:44px;padding:0 .4rem}
 .meta-more summary,.lk-why summary{min-height:44px;display:flex;align-items:center}
 :root[data-theme="dark"] .pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+/* ---- stylist verdict (same wording as the iOS VerdictBanner) ---- */
+.lk-verdict{margin:.4rem 0 .8rem;padding:.7rem .9rem;border-radius:12px;background:var(--sand);color:var(--ink);font-size:.92rem;line-height:1.4}
+.lk-verdict b{display:block;font-weight:600}.lk-verdict span{color:var(--mute)}
+.lk-verdict.wear_as_is{border-left:3px solid var(--gold)}
+@media(prefers-reduced-motion:no-preference){.lk-card,.lk-verdict{animation:oftly-rise .45s ease-out both}@keyframes oftly-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}

@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field, ValidationError
 import mimetypes
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 from starlette.concurrency import run_in_threadpool
-from . import apple_signin, idempotency, outfit_extract, outfit_log, seclog, recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
+from . import verdict, apple_signin, idempotency, outfit_extract, outfit_log, seclog, recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
 from .service import FIELDS, LIST_F, PREF_DEFAULTS, build_ctx, insert_item, load_items, load_prefs, public, style_me
 from . import service
 from .config import ROOT, media_dir
@@ -412,7 +412,10 @@ def outfit_alternatives(m: OutfitCtx):
 def evaluate(m: OutfitCtx):
     with db.conn() as c:
         items = check_ids(c, m.item_ids, need_available=False)
-        return public(engine.build(items, build_ctx(c, m.occasion, m.season, m.destination, m.day), describe=True))
+        ctx = build_ctx(c, m.occasion, m.season, m.destination, m.day)
+        o = engine.build(items, ctx, describe=True)
+        verdict.attach([o], load_items(c), ctx)           # same stylist verdict as the generated looks, so a swapped outfit is judged again
+        return public(o)
 
 @app.post("/api/outfits", status_code=201)
 def create_outfit(m: OutfitIn, idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key")):
