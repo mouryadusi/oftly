@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>OFTLY.ipa</key>
+	<array>
+		<dict>
+			<key>architectures</key>
+			<array>
+				<string>arm64</string>
+			</array>
+			<key>buildNumber</key>
+			<string>13</string>
+			<key>certificate</key>
+			<dict>
+				<key>SHA1</key>
+				<string>FE851DB473027CA6857105D9C2D6A2D738BA842F</string>
+				<key>dateExpires</key>
+				<string>30/11/27</string>
+				<key>type</key>
+				<string>Apple Distribution</string>
+			</dict>
+			<key>entitlements</key>
+			<dict>
+				<key>application-identifier</key>
+				<string>22S2U95C2M.com.mouryadusi.oftly</string>
+				<key>beta-reports-active</key>
+				<true/>
+				<key>com.apple.developer.applesignin</key>
+				<array>
+					<string>Default</string>
+				</array>
+				<key>com.apple.developer.team-identifier</key>
+				<string>22S2U95C2M</string>
+				<key>get-task-allow</key>
+				<false/>
+			</dict>
+			<key>name</key>
+			<string>OFTLY.app</string>
+			<key>profile</key>
+			<dict>
+				<key>UUID</key>
+				<string>270fc39b-5d94-4f46-bab0-28d82299315c</string>
+				<key>dateExpires</key>
+				<string>30/11/27</string>
+				<key>name</key>
+				<string>iOS Team Store Provisioning Profile: com.mouryadusi.oftly</string>
+			</dict>
+			<key>symbols</key>
+			<true/>
+			<key>team</key>
+			<dict>
+				<key>id</key>
+				<string>22S2U95C2M</string>
+				<key>name</key>
+				<string></string>
+			</dict>
+			<key>versionNumber</key>
+			<string>5.3.0</string>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,178 @@
+2026-12-05 17:16:57 +0000 [MT] Initial pipeline context: <IDEDistributionProcessingPipelineContext: 0x77b1d86a00; archive(resolved)="<IDEArchive: 0x77b231d490>", distributionTask(resolved)="2", distributionDestination(resolved)="1", distributionMethod(resolved)="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team(resolved)="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	Chain (15, self inclusive):
+	<IDEDistributionProcessingPipelineContext: 0x77b1d86a00; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionProcessingPipelineContext: 0x77b1d86d00; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3817200; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3816a80; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3816800; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3816580; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3816300; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3816080; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3815900; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3814f00; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3814c80; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3814a00; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="<IDEProvisioningBasicTeam: 0x77b2342e40; teamID='22S2U95C2M', teamName='(null)'>">
+	<IDEDistributionContext: 0x77b3814780; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="(null)">
+	<IDEDistributionContext: 0x77b3814000; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="<IDEDistributionMethodiOSAppStoreDistribution: 0x77b3647d30>", team="(null)">
+	<IDEDistributionContext: 0x1013bdcd0; archive = "<IDEArchive: 0x77b231d490>", distributionMethod="(null)", team="(null)">
+</IDEDistributionProcessingPipelineContext: 0x77b1d86a00>
+2026-12-05 17:16:57 +0000 [MT] Processing step: IDEDistributionCreateDestRootStep
+2026-12-05 17:16:57 +0000 [MT] Processing step: IDEDistributionCopyItemStep
+2026-12-05 17:16:57 +0000 [MT] Running /usr/bin/ditto '-V' '/Users/Mourya/OFTLY-TESTFLIGHT/OFTLY.xcarchive/Products/Applications/OFTLY.app' '/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Root/Payload/OFTLY.app'
+2026-12-05 17:16:57 +0000  >>> Copying /Users/Mourya/OFTLY-TESTFLIGHT/OFTLY.xcarchive/Products/Applications/OFTLY.app 
+2026-12-05 17:16:57 +0000  copying file ./_CodeSignature/CodeResources ... 
+2026-12-05 17:16:57 +0000  hardlinked ./_CodeSignature/CodeResources
+2026-12-05 17:16:57 +0000  copying file ./Fraunces-Medium.ttf ... 
+2026-12-05 17:16:57 +0000  hardlinked ./Fraunces-Medium.ttf
+2026-12-05 17:16:57 +0000  copying file ./Fraunces-Regular.ttf ... 
+2026-12-05 17:16:57 +0000  hardlinked ./Fraunces-Regular.ttf
+2026-12-05 17:16:57 +0000  copying file ./Fraunces-SemiBold.ttf ... 
+2026-12-05 17:16:57 +0000  hardlinked ./Fraunces-SemiBold.ttf
+2026-12-05 17:16:57 +0000  copying file ./AppIcon60x60@2x.png ... 
+2026-12-05 17:16:57 +0000  hardlinked ./AppIcon60x60@2x.png
+2026-12-05 17:16:57 +0000  copying file ./OFL-Fraunces.txt ... 
+2026-12-05 17:16:57 +0000  hardlinked ./OFL-Fraunces.txt
+2026-12-05 17:16:57 +0000  copying file ./Assets.car ... 
+2026-12-05 17:16:57 +0000  hardlinked ./Assets.car
+2026-12-05 17:16:57 +0000  copying file ./AppIcon76x76@2x~ipad.png ... 
+2026-12-05 17:16:57 +0000  hardlinked ./AppIcon76x76@2x~ipad.png
+2026-12-05 17:16:57 +0000  copying file ./OFTLY ... 
+2026-12-05 17:16:57 +0000  hardlinked ./OFTLY
+2026-12-05 17:16:57 +0000  copying file ./PrivacyInfo.xcprivacy ... 
+2026-12-05 17:16:57 +0000  hardlinked ./PrivacyInfo.xcprivacy
+2026-12-05 17:16:57 +0000  copying file ./embedded.mobileprovision ... 
+2026-12-05 17:16:57 +0000  hardlinked ./embedded.mobileprovision
+2026-12-05 17:16:57 +0000  copying file ./Info.plist ... 
+2026-12-05 17:16:57 +0000  hardlinked ./Info.plist
+2026-12-05 17:16:57 +0000  copying file ./Fraunces-Italic.ttf ... 
+2026-12-05 17:16:57 +0000  hardlinked ./Fraunces-Italic.ttf
+2026-12-05 17:16:57 +0000  copying file ./PkgInfo ... 
+2026-12-05 17:16:57 +0000  hardlinked ./PkgInfo
+2026-12-05 17:16:57 +0000 [MT] /usr/bin/ditto exited with 0
+2026-12-05 17:16:57 +0000 [MT] Processing step: IDEDistributionEmbedProfileStep
+2026-12-05 17:16:57 +0000 [MT] Processing step: IDEDistributionInfoPlistStep
+2026-12-05 17:16:57 +0000 [MT] Skipping setting DTXcodeBuildDistribution because toolsBuildVersionName was nil.
+2026-12-05 17:16:57 +0000 [MT] Processing step: IDEDistributionItemRemovalStep
+2026-12-05 17:16:57 +0000 [MT] Processing step: IDEDistributionAppThinningPlistStep
+2026-12-05 17:16:57 +0000 [MT] Skipping step: IDEDistributionAppThinningPlistStep because it said so
+2026-12-05 17:16:57 +0000 [MT] Processing step: IDEDistributionSymbolsStep
+2026-12-05 17:16:58 +0000 [MT] Writing /var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Symbols/C0F43158-5ADF-39C5-8743-DF15B491FCDC.symbols
+2026-12-05 17:16:58 +0000 [MT] Processing step: IDEDistributionCopyAppleProvidedContentStep
+2026-12-05 17:16:58 +0000 [MT] Processing step: IDEDistributionAppThinningStep
+2026-12-05 17:16:58 +0000 [MT] Skipping step: IDEDistributionAppThinningStep because it said so
+2026-12-05 17:16:58 +0000 [MT] Processing step: IDEDistributionArchThinningStep
+2026-12-05 17:16:58 +0000 [MT] Archs to thin for item /Users/Mourya/OFTLY-TESTFLIGHT/OFTLY.xcarchive/Products/Applications/OFTLY.app are []
+2026-12-05 17:16:58 +0000 [MT] Processing step: IDEDistributionODRStep
+2026-12-05 17:16:58 +0000 [MT] Processing step: IDEDistributionStripXattrsStep
+2026-12-05 17:16:58 +0000 [MT] Skipping stripping extended attributes because the codesign step will strip them.
+2026-12-05 17:16:58 +0000 [MT] Processing step: IDEDistributionCodesignStep
+2026-12-05 17:16:58 +0000 [MT] Entitlements for <IDEDistributionItem: 0x77b37c56e0; bundleID='com.mouryadusi.oftly', path='<DVTFilePath:0x77b35d78a0:'/Users/Mourya/OFTLY-TESTFLIGHT/OFTLY.xcarchive/Products/Applications/OFTLY.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x77b37c5560; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x77b377ce00; name='Apple Development: Mourya Dusi (N6JNZNB47W)', hash='6C2B3E923A8CD8902CF9E0CAA2C18143CAC07305', serialNumber='56EEF4830C049E0335D8081FF528B224', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-11-30 06:23:13 +0000''>', entitlements='{
+    "application-identifier" = "22S2U95C2M.com.mouryadusi.oftly";
+    "com.apple.developer.applesignin" =     (
+        Default
+    );
+    "com.apple.developer.team-identifier" = 22S2U95C2M;
+    "get-task-allow" = 1;
+}', teamID='22S2U95C2M', identifier='com.mouryadusi.oftly', executablePath='<DVTFilePath:0x77b37c51a0:'/Users/Mourya/OFTLY-TESTFLIGHT/OFTLY.xcarchive/Products/Applications/OFTLY.app/OFTLY'>', hardenedRuntime='0'>'>: {
+    "application-identifier" = "22S2U95C2M.com.mouryadusi.oftly";
+    "beta-reports-active" = 1;
+    "com.apple.developer.applesignin" =     (
+        Default
+    );
+    "com.apple.developer.team-identifier" = 22S2U95C2M;
+    "get-task-allow" = 0;
+}
+2026-12-05 17:16:58 +0000 [MT] Associated App Clip Identifiers Filter: Skipping because "com.apple.developer.associated-appclip-app-identifiers" is not present
+2026-12-05 17:16:58 +0000 [MT] Entitlements for <IDEDistributionItem: 0x77b37c56e0; bundleID='com.mouryadusi.oftly', path='<DVTFilePath:0x77b35d78a0:'/Users/Mourya/OFTLY-TESTFLIGHT/OFTLY.xcarchive/Products/Applications/OFTLY.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x77b37c5560; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x77b377ce00; name='Apple Development: Mourya Dusi (N6JNZNB47W)', hash='6C2B3E923A8CD8902CF9E0CAA2C18143CAC07305', serialNumber='56EEF4830C049E0335D8081FF528B224', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-11-30 06:23:13 +0000''>', entitlements='{
+    "application-identifier" = "22S2U95C2M.com.mouryadusi.oftly";
+    "com.apple.developer.applesignin" =     (
+        Default
+    );
+    "com.apple.developer.team-identifier" = 22S2U95C2M;
+    "get-task-allow" = 1;
+}', teamID='22S2U95C2M', identifier='com.mouryadusi.oftly', executablePath='<DVTFilePath:0x77b37c51a0:'/Users/Mourya/OFTLY-TESTFLIGHT/OFTLY.xcarchive/Products/Applications/OFTLY.app/OFTLY'>', hardenedRuntime='0'>'> are: {
+    "application-identifier" = "22S2U95C2M.com.mouryadusi.oftly";
+    "beta-reports-active" = 1;
+    "com.apple.developer.applesignin" =     (
+        Default
+    );
+    "com.apple.developer.team-identifier" = 22S2U95C2M;
+    "get-task-allow" = 0;
+}
+2026-12-05 17:16:58 +0000 [MT] Writing entitlements for <IDEDistributionItem: 0x77b37c56e0; bundleID='com.mouryadusi.oftly', path='<DVTFilePath:0x77b35d78a0:'/Users/Mourya/OFTLY-TESTFLIGHT/OFTLY.xcarchive/Products/Applications/OFTLY.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x77b37c5560; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x77b377ce00; name='Apple Development: Mourya Dusi (N6JNZNB47W)', hash='6C2B3E923A8CD8902CF9E0CAA2C18143CAC07305', serialNumber='56EEF4830C049E0335D8081FF528B224', certificateKinds='(
+    "1.2.840.113635.100.6.1.12",
+    "1.2.840.113635.100.6.1.2"
+), issueDate='2026-11-30 06:23:13 +0000''>', entitlements='{
+    "application-identifier" = "22S2U95C2M.com.mouryadusi.oftly";
+    "com.apple.developer.applesignin" =     (
+        Default
+    );
+    "com.apple.developer.team-identifier" = 22S2U95C2M;
+    "get-task-allow" = 1;
+}', teamID='22S2U95C2M', identifier='com.mouryadusi.oftly', executablePath='<DVTFilePath:0x77b37c51a0:'/Users/Mourya/OFTLY-TESTFLIGHT/OFTLY.xcarchive/Products/Applications/OFTLY.app/OFTLY'>', hardenedRuntime='0'>'> to: /var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/entitlements~~~uZFnid
+2026-12-05 17:16:58 +0000 [MT] invoking codesign: <NSConcreteTask: 0x77b1955b30; launchPath='/usr/bin/codesign', arguments='(
+    "-f",
+    "-s",
+    FE851DB473027CA6857105D9C2D6A2D738BA842F,
+    "--entitlements",
+    "/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/entitlements~~~uZFnid",
+    "--preserve-metadata=identifier,flags,runtime,launch-constraints,library-constraints",
+    "--generate-entitlement-der",
+    "--strip-disallowed-xattrs",
+    "-vvv",
+    "/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Root/Payload/OFTLY.app"
+)'>
+2026-12-05 17:17:05 +0000 [MT] codesign output: /var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Root/Payload/OFTLY.app: replacing existing signature
+/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Root/Payload/OFTLY.app: signed app bundle with Mach-O thin (arm64) [com.mouryadusi.oftly]
+2026-12-05 17:17:05 +0000 [MT] Processing step: IDEDistributionZipODRItemStep
+2026-12-05 17:17:05 +0000 [MT] Skipping step: IDEDistributionZipODRItemStep because it said so
+2026-12-05 17:17:05 +0000 [MT] Processing step: IDEDistributionCreateIPAStep
+2026-12-05 17:17:05 +0000 [MT] Running /usr/bin/rsync '-8aPhhE' '/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Symbols' '--link-dest' '/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN' '/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Root'
+2026-12-05 17:17:05 +0000  Symbols/
+Symbols/C0F43158-5ADF-39C5-8743-DF15B491FCDC.symbols
+2026-12-05 17:17:05 +0000 [MT] /usr/bin/rsync exited with 0
+2026-12-05 17:17:05 +0000 [MT] Running /usr/bin/ditto '-V' '-c' '-k' '--norsrc' '/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Root' '/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Packages/OFTLY.ipa'
+2026-12-05 17:17:05 +0000  >>> Copying /var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Root 
+2026-12-05 17:17:05 +0000  copying file ./Payload/OFTLY.app/_CodeSignature/CodeResources ... 
+2026-12-05 17:17:05 +0000  4123 bytes for ./Payload/OFTLY.app/_CodeSignature/CodeResources
+copying file ./Payload/OFTLY.app/Fraunces-Medium.ttf ... 
+2026-12-05 17:17:05 +0000  50624 bytes for ./Payload/OFTLY.app/Fraunces-Medium.ttf
+2026-12-05 17:17:05 +0000  copying file ./Payload/OFTLY.app/Fraunces-Regular.ttf ... 
+2026-12-05 17:17:05 +0000  50648 bytes for ./Payload/OFTLY.app/Fraunces-Regular.ttf
+2026-12-05 17:17:05 +0000  copying file ./Payload/OFTLY.app/Fraunces-SemiBold.ttf ... 
+2026-12-05 17:17:05 +0000  50676 bytes for ./Payload/OFTLY.app/Fraunces-SemiBold.ttf
+2026-12-05 17:17:05 +0000  copying file ./Payload/OFTLY.app/AppIcon60x60@2x.png ... 
+2026-12-05 17:17:05 +0000  11957 bytes for ./Payload/OFTLY.app/AppIcon60x60@2x.png
+2026-12-05 17:17:05 +0000  copying file ./Payload/OFTLY.app/OFL-Fraunces.txt ... 
+2026-12-05 17:17:05 +0000  4391 bytes for ./Payload/OFTLY.app/OFL-Fraunces.txt
+2026-12-05 17:17:05 +0000  copying file ./Payload/OFTLY.app/Assets.car ... 
+2026-12-05 17:17:05 +0000  268136 bytes for ./Payload/OFTLY.app/Assets.car
+2026-12-05 17:17:05 +0000  copying file ./Payload/OFTLY.app/AppIcon76x76@2x~ipad.png ... 
+2026-12-05 17:17:05 +0000  16405 bytes for ./Payload/OFTLY.app/AppIcon76x76@2x~ipad.png
+2026-12-05 17:17:05 +0000  copying file ./Payload/OFTLY.app/OFTLY ... 
+2026-12-05 17:17:06 +0000  2625216 bytes for ./Payload/OFTLY.app/OFTLY
+2026-12-05 17:17:06 +0000  copying file ./Payload/OFTLY.app/PrivacyInfo.xcprivacy ... 
+2026-12-05 17:17:06 +0000  1939 bytes for ./Payload/OFTLY.app/PrivacyInfo.xcprivacy
+2026-12-05 17:17:06 +0000  copying file ./Payload/OFTLY.app/embedded.mobileprovision ... 
+2026-12-05 17:17:06 +0000  14422 bytes for ./Payload/OFTLY.app/embedded.mobileprovision
+2026-12-05 17:17:06 +0000  copying file ./Payload/OFTLY.app/Info.plist ... 
+2026-12-05 17:17:06 +0000  1948 bytes for ./Payload/OFTLY.app/Info.plist
+copying file ./Payload/OFTLY.app/Fraunces-Italic.ttf ... 
+2026-12-05 17:17:06 +0000  61944 bytes for ./Payload/OFTLY.app/Fraunces-Italic.ttf
+2026-12-05 17:17:06 +0000  copying file ./Payload/OFTLY.app/PkgInfo ... 
+2026-12-05 17:17:06 +0000  8 bytes for ./Payload/OFTLY.app/PkgInfo
+2026-12-05 17:17:06 +0000  copying file ./Symbols/C0F43158-5ADF-39C5-8743-DF15B491FCDC.symbols ... 
+2026-12-05 17:17:06 +0000  8976644 bytes for ./Symbols/C0F43158-5ADF-39C5-8743-DF15B491FCDC.symbols
+2026-12-05 17:17:06 +0000 [MT] /usr/bin/ditto exited with 0
+2026-12-05 17:17:06 +0000 [MT] Processing step: IDEDistributionAppStoreInformationStep
+2026-12-05 17:17:06 +0000 [MT] Skipping step: IDEDistributionAppStoreInformationStep because it said so
+2026-12-05 17:17:06 +0000 [MT] Processing step: IDEDistributionGenerateProcessedDistributionItems
+2026-12-05 17:17:06 +0000 [MT] IDEDistributionItem init <DVTFilePath:0x77b3b44240:'/var/folders/jj/x549jnhj6_d43qbzys8gfsgw0000gp/T/XcodeDistPipeline.~~~2sXvLN/Root/Payload/OFTLY.app'>
+2026-12-05 17:17:06 +0000 [MT] Processing step: IDEDistributionCreateManifestStep
+2026-12-05 17:17:06 +0000 [MT] Skipping step: IDEDistributionCreateManifestStep because it said so

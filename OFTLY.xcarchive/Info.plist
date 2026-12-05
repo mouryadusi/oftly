@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ApplicationProperties</key>
+	<dict>
+		<key>ApplicationPath</key>
+		<string>Applications/OFTLY.app</string>
+		<key>Architectures</key>
+		<array>
+			<string>arm64</string>
+		</array>
+		<key>CFBundleIdentifier</key>
+		<string>com.mouryadusi.oftly</string>
+		<key>CFBundleShortVersionString</key>
+		<string>5.3.0</string>
+		<key>CFBundleVersion</key>
+		<string>11</string>
+		<key>SigningIdentity</key>
+		<string>Apple Development: Mourya Dusi (N6JNZNB47W)</string>
+		<key>Team</key>
+		<string>22S2U95C2M</string>
+	</dict>
+	<key>ArchiveVersion</key>
+	<integer>2</integer>
+	<key>CreationDate</key>
+	<date>2026-12-05T17:16:30Z</date>
+	<key>Name</key>
+	<string>OFTLY</string>
+	<key>SchemeName</key>
+	<string>OFTLY</string>
+</dict>
+</plist>
