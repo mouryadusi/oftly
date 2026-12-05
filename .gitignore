@@ -17,3 +17,6 @@ DerivedData/
 *.ipa
 *.xcarchive
 wheelhouse/
+
+# machine-local build artifact that once shipped as a dangling symlink
+tests/frontend/node_modules

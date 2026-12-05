@@ -93,3 +93,9 @@ def test_no_apple_secret_or_private_key_in_the_app_or_repo():
         t = p.read_text()
         assert "BEGIN PRIVATE KEY" not in t and "BEGIN EC PRIVATE KEY" not in t and not re.search(r"AuthKey_[A-Z0-9]{10}", t), p
     assert not list(ROOT.rglob("*.p8"))
+
+
+def test_no_symlinks_are_committed():
+    out = subprocess.run(["git", "ls-files", "-s"], cwd=ROOT, capture_output=True, text=True).stdout
+    links = [l.split("\t", 1)[1] for l in out.splitlines() if l.startswith("120000")]
+    assert links == [], f"symlinks can point outside the project and break archive extraction: {links}"
