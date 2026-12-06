@@ -12,6 +12,9 @@ struct TodayView: View {
     @StateObject private var insights = Loader<Insights>("insights") { try await APIClient.shared.get("/api/insights") }
     @StateObject private var editorial = Loader<Editorial>("editorial") { try await APIClient.shared.get("/api/editorial") }
 
+    /// Recently added garments (a rail from the person's own closet). Independent of the other sections.
+    @StateObject private var recent = Loader<ItemPage>("recent items") { try await APIClient.shared.get("/api/items", query: ["sort": "recent", "page_size": "10", "page": "1"]) }
+
     private var name: String { if case .signedIn(let u) = session.state { return u.displayName } else { return "" } }
 
     var body: some View {
@@ -27,6 +30,9 @@ struct TodayView: View {
                     LooksList(model: looks)
                     Button("Show other outfits") { Task { await looks.load(occasion: occasion, reshuffle: true) } }.buttonStyle(QuietButtonStyle())
                     if A11yGlobal.s["simple"] != "on" {      // "Simple view" hides the extra rails
+                        if let r = recent.value, !r.items.isEmpty {
+                            module("Recently added", nil) { rail { ForEach(r.items) { g in tile(path: g.imagePath, title: g.name, sub: g.categoryLabel ?? "") } } }
+                        }
                         if let ed = editorial.value { editorialModules(ed) }
                         if let ins = insights.value { measured(ins) }
                         else if let f = insights.failure { SectionNotice(title: "Your wardrobe insights didn’t load", failure: f) { insights.retry() } }
@@ -186,7 +192,7 @@ struct TodayView: View {
 
     /// Insights and editorial are independent of each other and of today's picks, so they run together and fail separately.
     private func loadAll() async {
-        async let a: Void = insights.load(); async let b: Void = editorial.load(); _ = await (a, b)
+        async let a: Void = insights.load(); async let b: Void = editorial.load(); async let c: Void = recent.load(); _ = await (a, b, c)
     }
 }
 

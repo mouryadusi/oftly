@@ -15,8 +15,19 @@ struct WardrobeView: View {
     @State private var extracting = false
     @State private var adding = false
     @State private var justAdded: String?
+    @State private var categoryFilter = ""
+    @State private var selecting = false
+    @State private var selected: Set<Int> = []
+    @State private var confirmBulkDelete = false
+    @State private var bulkBusy = false
 
-    private var shown: [Garment] { status.isEmpty ? items : items.filter { $0.status == status } }
+    private var shown: [Garment] { items.filter { (status.isEmpty || $0.status == status) && (categoryFilter.isEmpty || $0.category == categoryFilter) } }
+    /// Categories present in this section, for the filter row (derived from the person's own items).
+    private var categoriesHere: [(id: String, label: String)] {
+        var seen = Set<String>(); var out: [(String, String)] = []
+        for g in items where seen.insert(g.category).inserted { out.append((g.category, g.categoryLabel ?? g.category.capitalized)) }
+        return out.sorted { $0.1 < $1.1 }
+    }
 
     var body: some View {
         NavigationStack {
@@ -27,6 +38,14 @@ struct WardrobeView: View {
                     ForEach(WardrobeSection.allCases) { sec in Chip(title: sec.tab, selected: section == sec) { section = sec } }
                     Spacer(minLength: 0)
                 }.padding(.horizontal, Theme.space).padding(.vertical, 10)
+                if categoriesHere.count > 1 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Chip(title: "All", selected: categoryFilter.isEmpty) { categoryFilter = "" }
+                            ForEach(categoriesHere, id: \.id) { c in Chip(title: c.label, selected: categoryFilter == c.id) { categoryFilter = c.id } }
+                        }.padding(.horizontal, Theme.space)
+                    }.padding(.bottom, 8)
+                }
                 if let justAdded { Text(justAdded).font(.subheadline).padding(10).frame(maxWidth: .infinity).background(Theme.sand) }
                 content
             }
@@ -36,9 +55,12 @@ struct WardrobeView: View {
             .searchable(text: $query, prompt: "Search this section")
             .onSubmit(of: .search) { Task { await load() } }
             .onChange(of: query) { _, v in if v.isEmpty { Task { await load() } } }
-            .onChange(of: section) { _, _ in items = []; loading = true; Task { await load() } }
+            .onChange(of: section) { _, _ in items = []; loading = true; categoryFilter = ""; selecting = false; selected = []; Task { await load() } }
             .onChange(of: sort) { _, _ in Task { await load() } }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(selecting ? "Cancel" : "Select") { selecting.toggle(); selected = [] }.disabled(shown.isEmpty).accessibilityHint("Choose several garments to change at once")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button { extracting = true } label: { Label("Add from photos", systemImage: "scissors") }
@@ -68,7 +90,7 @@ struct WardrobeView: View {
                 LazyVStack(alignment: .leading, spacing: 20, pinnedViews: [.sectionHeaders]) {
                     ForEach(section.grouped(shown), id: \.0) { group in
                         Section {
-                            GarmentGrid(items: group.1)
+                            GarmentGrid(items: group.1, selection: selecting ? $selected : nil)
                         } header: {
                             Text("\(group.0) · \(group.1.count)").font(.oftlySubheading).foregroundStyle(Theme.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.space).padding(.vertical, 6).background(Theme.paper)
@@ -77,7 +99,52 @@ struct WardrobeView: View {
                     }
                 }.padding(.bottom, 24)
             }
+            .safeAreaInset(edge: .bottom) { if selecting { bulkBar } }
         }
+    }
+
+    /// Bulk actions on the selected garments. Each runs per item, so one failure never blocks the others; the result says how many worked.
+    private var bulkBar: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text(selected.isEmpty ? "Select garments" : "\(selected.count) selected").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                Spacer()
+                Button(selected.count == shown.count ? "Select none" : "Select all") { selected = selected.count == shown.count ? [] : Set(shown.map(\.id)) }.font(.subheadline)
+            }
+            HStack(spacing: 8) {
+                Button { Task { await bulk(GarmentPatch(favorite: true)) } } label: { Label("Favourite", systemImage: "heart").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+                Button { Task { await bulk(GarmentPatch(status: "laundry")) } } label: { Label("Laundry", systemImage: "tshirt").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+                Button(role: .destructive) { confirmBulkDelete = true } label: { Label("Delete", systemImage: "trash").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+            }.disabled(selected.isEmpty || bulkBusy)
+        }
+        .padding(.horizontal, Theme.space).padding(.vertical, 10).background(.bar)
+        .confirmationDialog("Delete \(selected.count) garment\(selected.count == 1 ? "" : "s")?", isPresented: $confirmBulkDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { Task { await bulkDelete() } }
+        } message: { Text("This removes them from your closet and from outfits that use them.") }
+    }
+
+    private func bulk(_ patch: GarmentPatch) async {
+        guard !bulkBusy else { return }
+        bulkBusy = true; defer { bulkBusy = false }
+        var failed = 0
+        for id in selected {
+            do { let _: Garment = try await APIClient.shared.patch("/api/items/\(id)", body: patch) } catch { failed += 1 }
+        }
+        justAdded = failed == 0 ? "Updated \(selected.count) garment\(selected.count == 1 ? "" : "s")." : "Updated \(selected.count - failed); \(failed) could not be changed. Try those again."
+        if failed == 0 { selecting = false; selected = [] }
+        await load()
+    }
+
+    private func bulkDelete() async {
+        guard !bulkBusy else { return }
+        bulkBusy = true; defer { bulkBusy = false }
+        var failed: Set<Int> = []
+        for id in selected {
+            do { try await APIClient.shared.send("DELETE", "/api/items/\(id)") } catch { failed.insert(id) }
+        }
+        justAdded = failed.isEmpty ? "Deleted \(selected.count) garment\(selected.count == 1 ? "" : "s")." : "\(failed.count) could not be deleted. They are still selected: try again."
+        selected = failed; if failed.isEmpty { selecting = false }
+        await load()
     }
 
     private func load() async {
@@ -102,12 +169,20 @@ struct WardrobeView: View {
 /// is not available. Cards fade in with a short stagger (fade only when motion is reduced). Everything a card shows is also in its VoiceOver label.
 struct GarmentGrid: View {
     let items: [Garment]
+    /// When set, tapping a card selects it instead of opening it (closet multi-select).
+    var selection: Binding<Set<Int>>? = nil
     private let cols = Array(repeating: GridItem(.flexible(), spacing: 14), count: 2)
     var body: some View {
         LazyVGrid(columns: cols, spacing: 18) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, g in
-                NavigationLink(value: g) { card(g) }
+                Group {
+                    if let sel = selection {
+                        Button { if sel.wrappedValue.contains(g.id) { sel.wrappedValue.remove(g.id) } else { sel.wrappedValue.insert(g.id) } } label: { card(g).overlay(alignment: .topLeading) {
+                            Image(systemName: sel.wrappedValue.contains(g.id) ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(sel.wrappedValue.contains(g.id) ? Theme.accent : Theme.mute).padding(8).background(Circle().fill(Theme.paper.opacity(0.9)).padding(5)) } }
+                    } else { NavigationLink(value: g) { card(g) } }
+                }
                     .buttonStyle(.plain)
+                    .accessibilityValue(selection.map { $0.wrappedValue.contains(g.id) ? "selected" : "not selected" } ?? "")
                     .oftlyAppear(delay: Double(index % 8) * 0.04)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(g.name)\(g.categoryLabel.map { ", \($0)" } ?? "")\(g.favorite ? ", favourite" : "")\(g.status != "available" ? ", \(g.status)" : "")")
@@ -120,10 +195,9 @@ struct GarmentGrid: View {
         VStack(alignment: .leading, spacing: 8) {
             RemoteImage(path: g.imagePath, label: "").aspectRatio(3.0 / 4.0, contentMode: .fit)
                 .background(Theme.sand)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.line, lineWidth: 1))
-                .shadow(color: Color.black.opacity(0.06), radius: 8, y: 4)
-                .overlay(alignment: .topTrailing) {
+                .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                                .overlay(alignment: .topTrailing) {
                     if g.favorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.rose).padding(8) }
                 }
                 .overlay(alignment: .bottomTrailing) {

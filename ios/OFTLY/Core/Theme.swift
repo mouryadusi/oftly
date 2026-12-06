@@ -1,17 +1,17 @@
 import SwiftUI
 import UIKit
 
-/// OFTLY design tokens. These mirror the website ("Maison" palette in frontend/maison.css) so the app and the site read as one product.
+/// OFTLY design tokens (premium white system: #FFFFFF page, #F8F8F8 secondary, #EEEEEE hairlines, #171717 ink; #777777 secondary text is darkened to #6B6B6B because #777777 is 4.48:1 on white, under WCAG AA). These mirror the website ("Maison" palette in frontend/maison.css) so the app and the site read as one product.
 /// Headings use Fraunces (bundled, OFL licence); body text uses the system font, exactly as the website does on iPhone.
 enum Theme {
-    static let paper = Color.dynamic(light: 0xF8F5F0, dark: 0x0E0F17, role: .paper)       // --bg
-    static let paper2 = Color.dynamic(light: 0xF1EBE5, dark: 0x141624)      // --bg2
+    static let paper = Color.dynamic(light: 0xFFFFFF, dark: 0x0E0F17, role: .paper)       // --bg
+    static let paper2 = Color.dynamic(light: 0xF8F8F8, dark: 0x141624)      // --bg2
     static let panel = Color.dynamic(light: 0xFFFFFF, dark: 0x191B2A)       // --panel
-    static let ink = Color.dynamic(light: 0x211F20, dark: 0xF2EDE3, role: .ink)         // --ink
-    static let mute = Color.dynamic(light: 0x75606A, dark: 0xAAA8B9, role: .mute)        // --mute
-    static let line = Color.dynamic(light: 0xD9D0CA, dark: 0x2D3046, role: .line)        // --line
-    static let sand = Color.dynamic(light: 0xEDE3DE, dark: 0x242637)        // --sand
-    static let accent = Color.dynamic(light: 0x3A2835, dark: 0xB9ADF4, role: .accent)      // --accent (Deep Plum)
+    static let ink = Color.dynamic(light: 0x171717, dark: 0xF2EDE3, role: .ink)         // --ink
+    static let mute = Color.dynamic(light: 0x6B6B6B, dark: 0xAAA8B9, role: .mute)        // --mute
+    static let line = Color.dynamic(light: 0xEEEEEE, dark: 0x2D3046, role: .line)        // --line
+    static let sand = Color.dynamic(light: 0xF3F3F3, dark: 0x242637)        // --sand
+    static let accent = Color.dynamic(light: 0x171717, dark: 0xB9ADF4, role: .accent)      // --accent (near-black ink; the plum is retired)
     static let onAccent = Color.dynamic(light: 0xFFFFFF, dark: 0x15132A)    // --on-accent
     static let rose = Color.dynamic(light: 0x8E4F59, dark: 0xD9C28F, role: .rose)        // --rose (deepened from #BB8288, which was only 2.9:1 on ivory; now 5.7:1)
     static let sage = Color.dynamic(light: 0x5E645E, dark: 0x8FA8E0, role: .sage)        // --sage (deepened for text contrast)
@@ -20,8 +20,8 @@ enum Theme {
     static let ok = Color.dynamic(light: 0x2F6B3F, dark: 0x8CC79A)
 
     static let space: CGFloat = 16
-    static let radius: CGFloat = 16
-    static let buttonRadius: CGFloat = 14
+    static let radius: CGFloat = 12
+    static let buttonRadius: CGFloat = 12
     /// 48 pt, larger when the person chose bigger tap targets in Accessibility.
     static var minTap: CGFloat { switch A11yGlobal.s["targets"] { case "xl": return 68; case "large": return 56; default: return 48 } }
 }
