@@ -29,3 +29,10 @@ tests/           pytest (backend, security, isolation, branding) · tests/fronte
 * Request path is unchanged: `LocalGuard → BodyLimit → AuthGuard → route`. The Docker image runs uvicorn with `--no-proxy-headers`; the app trusts `X-Forwarded-For` only from `OFTLY_TRUSTED_PROXIES`.
 * Features: photo outfit logger and diary (`docs/OUTFIT_LOGGER.md`), colour-pair learning, encrypted backups.
 * **Deliberate non-goals, because they would add complexity with no benefit at this scale:** no connection pool (SQLite opens a short-lived connection per request, one file per account), no message queue (background work is request-scoped), no in-app load balancer (run several instances only after replacing the in-memory rate limiter; see ISSUES). Feature flags are plain environment switches (`OFTLY_ENABLE_DEMO`, `OFTLY_INTELLIGENCE`, `OFTLY_INVITE_CODES`, recogniser/segmenter model paths), not a flag service.
+
+## Addendum 2026-12-06: sessions, Home loading, batch recognition, classification
+* **Session 401s are tagged** (`X-OFTLY-Auth: session-invalid | rejected`). The app signs out only on `session-invalid` (or an untagged 401, fail-safe); timeouts, 5xx and offline never sign out. Keychain mirror restores the session without racing the first request.
+* **Home loads in independent sections** (`Loader<T>`: generation counter so stale responses never overwrite newer ones, failed refresh keeps the last value, retry works). Optional/missing fields never reject a response (`Lenient.swift`).
+* **Batch recognition** (`backend/app/batch_extract.py`): background jobs per upload, drafts only, idempotent confirm. See [MULTI_OUTFIT_WORKFLOW.md](MULTI_OUTFIT_WORKFLOW.md).
+* **Category policy** (`backend/app/classify.py`): thresholds, alternatives, position check, confirm gate. See [AI_RECOGNITION.md](AI_RECOGNITION.md).
+* Design: white premium tokens (`Theme.swift`, `frontend/maison.css`), AA-checked by `tests/test_design_tokens.py`.

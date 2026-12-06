@@ -21,6 +21,7 @@ struct SettingsView: View {
                     Button("Delete my wardrobe data", role: .destructive) { confirmWipe = true }
                 }
                 Section("Display") { NavigationLink("Accessibility & display") { AccessibilityView() } }
+                Section("Support") { NavigationLink("Connection report") { ConnectionReportView() } }
                 Section("About") {
                     Link("Privacy policy", destination: Legal.privacyURL); Link("Terms of service", destination: Legal.termsURL); Link("Support", destination: Legal.supportURL)
                 }
@@ -55,4 +56,18 @@ struct ShareSheet: UIViewControllerRepresentable {
     let url: URL
     func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [url], applicationActivities: nil) }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+}
+
+
+/// What the app recently had trouble reaching: endpoint, kind and status only. No tokens, passwords or personal data are ever recorded.
+struct ConnectionReportView: View {
+    @State private var text = Diagnostics.shared.report
+    var body: some View {
+        ScrollView {
+            Text(text.isEmpty ? "No failed requests since the app opened." : text).font(.footnote.monospaced()).foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(Theme.space).textSelection(.enabled)
+        }
+        .background(Theme.paper).navigationTitle("Connection report").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Clear") { Diagnostics.shared.clear(); text = "" } } }
+    }
 }

@@ -34,3 +34,15 @@ No critical or high-severity issue was found by reading, but **this is not a sub
 | 24 | Session persistence (2026-12-03) | Session cookie mirrored into the iOS Keychain (`AfterFirstUnlockThisDeviceOnly`), cleared on sign-out/401/deletion; never the password; only a 401 signs out | Info | REVIEWED (NOT TESTED) |
 | 25 | Storage durability | Non-durable data folder on a hosted platform is now logged loudly; optional readiness gate | Medium (operational) | MITIGATED, owner must verify disk |
 | 26 | First name validation | Server-side, control characters rejected, whitespace normalised | Info | DONE (HTTP tests NOT RUN here) |
+
+## Addendum 2026-12-06 (batch recognition, auth, classification)
+| # | Area | Finding | Status |
+|---|---|---|---|
+| A1 | Authorization | Batch jobs/drafts are per-account folders; a foreign job id is 404, a foreign token is rejected (`test_batch_extract`) | PASS (offline, route functions) |
+| A2 | Abuse | 20 photos / 60 MB / 2 active jobs; throttles on create and confirm; 24 h purge | PASS (offline) |
+| A3 | Data integrity | Idempotent confirm; duplicates re-checked against the closet; uncertain categories cannot be saved unconfirmed | PASS (offline) |
+| A4 | Secrets | No ASC credentials, service-role key or model keys in the repo/iOS app; scan to be repeated on the ZIP | PASS (scan) |
+| A5 | Logging | Diagnostics record endpoint/kind/status only, query and numeric ids stripped; no tokens or personal data | REVIEWED + iOS test written, not run |
+| A6 | Swift safety | No `try!`/force-unwrap except a static regex and a type-guarded cast | REVIEWED |
+| A7 | HTTP-level behaviour | Real FastAPI/argon2/httpx runs | BLOCKED |
+| A8 | Dependency audit | `pip-audit` | BLOCKED (no PyPI) |
