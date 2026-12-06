@@ -150,6 +150,8 @@ struct ExtractItem: Decodable, Identifiable {
     let imageUrl: String?; let confidence: Double?; let uncertain: [String]?; let reason: String?
     /// Present while the item is only a draft (status "staged"): it is not in the closet until the person confirms it.
     let stageToken: String?; let primaryColor: String?
+    /// Where the garment sits in the photo as fractions [x0, y0, x1, y1]; used to group garments into outfits.
+    let box: [Double]?
     var uid: String { "\(stageToken ?? "\(id ?? -1)")-\(name)-\(status)" }
 }
 struct ExtractPhoto: Decodable, Identifiable {
@@ -166,11 +168,12 @@ struct ExtractDraft: Identifiable, Equatable {
     var colour: String
     let imageUrl: String?
     let uncertain: [String]
+    let confidence: Double?
     var included = true
     var id: String { token }
     init?(_ it: ExtractItem) {
         guard it.status == "staged", let t = it.stageToken else { return nil }
-        token = t; name = it.name; category = it.category; colour = it.primaryColor ?? ""; imageUrl = it.imageUrl; uncertain = it.uncertain ?? []
+        token = t; name = it.name; category = it.category; colour = it.primaryColor ?? ""; imageUrl = it.imageUrl; uncertain = it.uncertain ?? []; confidence = it.confidence
     }
 }
 struct ConfirmEntry: Encodable { let token: String; let name: String; let category: String; let primaryColor: String }
@@ -194,3 +197,19 @@ struct Verdict: Decodable {
 struct SwapBody: Encodable { let itemIds: [Int]; let replaceId: Int?; let occasion: String? }
 struct SwapOption: Decodable, Identifiable { let item: Garment; let score: Double; let itemIds: [Int]; var id: Int { item.id } }
 struct SwapResponse: Decodable { let alternatives: [SwapOption] }
+
+// MARK: batch recognition (/api/extract/jobs)
+struct BatchOutfit: Decodable { let index: Int; let items: [Int] }
+struct BatchPhoto: Decodable, Identifiable {
+    let index: Int; let filename: String?; let status: String; let message: String?
+    let items: [ExtractItem]; let outfits: [BatchOutfit]?; let remaining: Int?
+    var id: Int { index }
+}
+struct BatchJob: Decodable {
+    let jobId: String; let status: String; let total: Int; let done: Int; let outfits: Int; let garments: Int; let confirmed: Int
+    let photos: [BatchPhoto]
+    var finished: Bool { status == "done" || status == "cancelled" }
+}
+struct BatchConfirmBody: Encodable { let items: [ConfirmEntry]; let allowDuplicates: Bool }
+struct BatchConfirmResult: Decodable { let results: [ConfirmOutcome]; let saved: Int; let alreadySaved: Int; let duplicates: Int; let failed: Int }
+struct CancelResult: Decodable { let cancelled: Bool }

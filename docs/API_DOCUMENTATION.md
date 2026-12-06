@@ -49,6 +49,10 @@ Public routes (no session): `/api/auth/config`, `/api/auth/forgot`, `/api/auth/l
 | POST | `/api/extract` | session | 200 | `extract_outfits` | files, stage | One or more outfit photos -> each analysed on its own -> every identified item saved to the closet (see outfit_extract.py). |
 | POST | `/api/extract/confirm` | session | 200 | `extract_confirm` | body | Review flow: only the drafts the person confirmed (with any corrections) become closet items. |
 | POST | `/api/extract/discard` | session | 200 | `extract_discard` | body |  |
+| POST | `/api/extract/jobs` | session | 202 | `extract_job_create` | files | Batch recognition: up to 20 photos in ONE request become one background job. Returns at once; poll GET /api/extract/jobs/{id}. Nothing is saved to the closet. |
+| DELETE | `/api/extract/jobs/{job_id}` | session | 200 | `extract_job_cancel` | job_id |  |
+| GET | `/api/extract/jobs/{job_id}` | session | 200 | `extract_job_status` | job_id |  |
+| POST | `/api/extract/jobs/{job_id}/confirm` | session | 200 | `extract_job_confirm` | job_id, body | ADD ALL TO CLOSET: the confirmed drafts (with any corrections) become closet items in one call. Safe to repeat: nothing is created twice. |
 | GET | `/api/extract/status` | session | 200 | `extract_status` | - |  |
 | POST | `/api/faceoff/compare` | session | 200 | `faceoff_compare` | m |  |
 | GET | `/api/faceoff/pair` | session | 200 | `faceoff_pair` | seed | Two different looks from the person's own wardrobe to compare. Needs at least two distinct outfits. |

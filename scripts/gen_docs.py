@@ -54,6 +54,7 @@ ENV = {
     "EVAL_MIN_MACRO_F1": ("0.80", "Minimum macro F1 over categories."),
     "EVAL_MAX_ECE": ("0.15", "Maximum expected calibration error."),
     "ALLOW_THIRD_PARTY_AI_DEV": ("unset", "DEVELOPMENT ONLY: 1 lets scripts/gemini_dev_probe.py send your own non-personal test photos to Gemini. Never set on a server."),
+    "BATCH_WORKERS": ("2", "How many batch-recognition jobs are analysed at the same time (each job processes its photos one after another)."),
     "GEMINI_MODEL": ("unset", "Gemini model name for the development probe (no default)."),
     "APPLE_SIGNIN": ("unset", "1 turns on Sign in with Apple (native iOS flow). Off by default so the app never shows a button that cannot work. Needs the Apple Developer steps in docs/APPLE_SIGN_IN.md."),
     "APPLE_AUDIENCE": ("com.mouryadusi.oftly", "The app's bundle identifier; the Apple identity token must be issued for it. Not a secret."),
