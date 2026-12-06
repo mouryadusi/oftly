@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="OFTLY"><title>OFTLY</title>
-<!-- An "O" that is also a hanger: a ring with a hook rising from its crown. Same stroke weight throughout; the hook carries the plum accent. -->
-<circle cx="32" cy="41" r="18.5" fill="none" stroke="currentColor" stroke-width="4"/>
-<path d="M32 22.5 v-11 a7 7 0 1 1 7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- OFTLY mark v2: an "O" that is also a hanger. A ring, a hook rising from its crown in gold, and a solid centre (the button on a garment). Same geometry in iOS (BrandMark) and on the web. -->
+<circle cx="32" cy="41" r="18.5" fill="none" stroke="#000" stroke-width="3.5"/>
+<circle cx="32" cy="41" r="5" fill="#000"/>
+<path d="M32 22.5 v-11 a7 7 0 1 1 7 7" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

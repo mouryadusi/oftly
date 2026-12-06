@@ -1,3 +1,5 @@
+> **Superseded for the build/upload steps by [TESTFLIGHT_RUNBOOK.md](TESTFLIGHT_RUNBOOK.md)** (iPad error 90474 fix, verified-artifact scripts, error decoding).
+
 # TestFlight installation instructions (for the owner, on a Mac)
 
 Prerequisites: Mac with Xcode 26 or later (Apple has required Xcode 26 and the iOS 26 SDK for App Store Connect uploads since 28 April 2026; re-check at submission), an Apple Developer Program account, a production back end reachable over HTTPS.

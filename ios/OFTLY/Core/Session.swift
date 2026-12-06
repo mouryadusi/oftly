@@ -3,18 +3,28 @@ import SwiftUI
 /// Who is signed in. The server decides; the app only mirrors it.
 @MainActor
 final class Session: ObservableObject {
-    enum State: Equatable { case loading, signedOut, needsAge(User), signedIn(User) }
+    enum State: Equatable { case loading, signedOut, unreachable(String), needsAge(User), signedIn(User) }
     @Published var state: State = .loading
     @Published var notice: String?
-    private let api = APIClient.shared
+    var user: User? { switch state { case .signedIn(let u), .needsAge(let u): return u; default: return nil } }
+    let api = APIClient.shared
 
     init() { api.onUnauthorised = { [weak self] in self?.sessionEnded() } }
 
+    /// Restores the session on launch. Only a 401 from the server means "signed out". A slow, asleep or unreachable server keeps the cookies and shows
+    /// a retry screen, so a cold server never looks like a lost account.
+    private var bootstrapping = false
     func bootstrap() async {
-        guard api.baseURL != nil else { state = .signedOut; return }
+        guard !bootstrapping else { return }          // launch task and foreground event must not double-fire
+        bootstrapping = true; defer { bootstrapping = false }
+        guard let base = api.baseURL else { state = .signedOut; return }
+        let wasSignedIn: Bool = { switch state { case .signedIn, .needsAge: return true; default: return false } }()
+        if !wasSignedIn, state != .loading { state = .loading }        // a foreground refresh of a signed-in session must not tear down the screens
+        // The cookie jar can lose a cookie if the app is killed right after sign-in; the Keychain copy puts it back.
+        guard SessionVault.restore(base: base) else { state = .signedOut; return }     // never signed in: no network round trip needed
         do { apply(try await api.get("/api/auth/me")) }
-        catch APIError.offline { notice = APIError.offline.errorDescription; state = .signedOut }
-        catch { state = .signedOut }
+        catch APIError.unauthorised { clearLocal() }
+        catch { if !wasSignedIn { state = .unreachable(error.localizedDescription) } }       // keep the cookies; a failed check is not a sign-out
     }
 
     func signIn(email: String, password: String) async throws {
@@ -39,10 +49,17 @@ final class Session: ObservableObject {
         clearLocal()
     }
 
-    private func apply(_ u: User) { state = u.ageNeeded ? .needsAge(u) : .signedIn(u) }
-    private func sessionEnded() { if state != .signedOut { notice = "Your session ended. Please sign in again."; clearLocal() } }
-    private func clearLocal() {
-        HTTPCookieStorage.shared.cookies?.forEach { HTTPCookieStorage.shared.deleteCookie($0) }
+    func apply(_ u: User) {
+        state = u.ageNeeded ? .needsAge(u) : .signedIn(u)
+        if let base = api.baseURL { SessionVault.save(base: base) }
+    }
+    private func sessionEnded() {
+        switch state { case .signedIn, .needsAge: break; default: return }      // a 401 while launching or signing in is not "your session ended"
+        notice = "Your session ended. Please sign in again."; clearLocal()
+    }
+    func clearLocal() {
+        HTTPCookieStorage.shared.cookies?.filter { SessionVault.names.contains($0.name) }.forEach { HTTPCookieStorage.shared.deleteCookie($0) }
+        SessionVault.clear()
         ImageCache.shared.removeAll()
         state = .signedOut
     }

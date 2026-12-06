@@ -1,5 +1,7 @@
 # Recognition model evaluation (desk research, no model downloaded)
 
+> **Newer, with verified licence reads and the Gemini/Grounding DINO/SAM 2 decisions: see [AI_LICENCES_AND_EVALUATION.md](AI_LICENCES_AND_EVALUATION.md).** The licence statements in this older file are recollection only.
+
 **Status: no recognition model is installed or tested.** The sandbox cannot reach any model host (re-checked 2026-11-29: Hugging Face, PyPI, npm and the GitHub model URLs are refused by the egress proxy), so nothing below was downloaded, run or measured. Licence statements are from my recollection of public model cards and **must be re-read on the exact files you download**; I have not verified them. Do not ship any weights whose licence you have not read.
 
 ## What is implemented and what it needs

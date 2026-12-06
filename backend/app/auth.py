@@ -39,9 +39,12 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 _ph = PasswordHasher()
 DUMMY_HASH = _ph.hash("not-a-real-password-for-timing")
 SESSION_COOKIE, CSRF_COOKIE, CSRF_HEADER = "oftly_session", "oftly_csrf", "x-csrf-token"
+# Every 401 says which kind it is. "session-invalid" = the cookie is unknown/expired/revoked (the app signs out); "rejected" = this request was refused for another reason,
+# such as a wrong password or an Apple token that did not verify (the app stays signed in and shows the message). A 401 with no header is treated as session-invalid by the app.
+AUTH_HEADER = "X-OFTLY-Auth"
 IDLE_TTL, ABS_TTL, RESET_TTL, TOUCH_EVERY = 7 * 86400, 30 * 86400, 30 * 60, 300
 SAFE = {"GET", "HEAD", "OPTIONS"}
-PRE_SESSION = {"/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset"}   # no session yet, so no CSRF token yet
+PRE_SESSION = {"/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset", "/api/auth/apple"}   # no session yet, so no CSRF token yet
 COMMON = set("""password password1 password123 123456789012 qwertyuiop12 iloveyou1234 welcome12345 letmein12345 admin1234567 changeme1234
 passw0rd12345 1234567890123 abcdefghijkl qwertyuiopas oftly1234567 wardrobe1234 fashion12345 monkey123456 dragon123456 football1234""".split())
 
@@ -54,6 +57,9 @@ CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, user_id TEXT NO
   created_at REAL NOT NULL, last_seen REAL NOT NULL, expires_at REAL NOT NULL, ua TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS idx_sess_user ON sessions(user_id);
 CREATE TABLE IF NOT EXISTS resets(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at REAL NOT NULL, used INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS apple_identities(sub TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_apple_user ON apple_identities(user_id);
+CREATE TABLE IF NOT EXISTS apple_nonces(h TEXT PRIMARY KEY, expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, user_id TEXT, event TEXT, ip TEXT);
 """
 _init_done: set = set()
@@ -282,7 +288,7 @@ class AuthGuard:
         token, csrf_cookie, via_cookie = _token_from_scope(h)
         user = resolve_session(token) if token else None
         if protected and not user:
-            return await JSONResponse({"detail": "Please sign in."}, status_code=401, headers={"Cache-Control": "no-store"})(scope, receive, send)
+            return await JSONResponse({"detail": "Please sign in."}, status_code=401, headers={"Cache-Control": "no-store", AUTH_HEADER: "session-invalid"})(scope, receive, send)
         if user:
             scope["oftly_user"], scope["oftly_token"] = dict(user), token
         # CSRF double-submit for cookie-authenticated, state-changing calls (bearer tokens are not auto-sent by browsers, so exempt)
@@ -335,13 +341,15 @@ class PwOnly(BaseModel):
 def need_user(request: Request) -> dict:
     u = request.scope.get("oftly_user")
     if not u:
-        raise HTTPException(401, "Please sign in.")
+        raise HTTPException(401, "Please sign in.", headers={AUTH_HEADER: "session-invalid"})
     return u
 
 
 def public_user(u) -> dict:
     band = u["age_band"] if "age_band" in u.keys() else None
-    return {"id": u["id"], "email": u["email"], "display_name": u["display_name"] or "", "age_band": band, "age_needed": band is None}
+    with acct() as c:
+        linked = c.execute("SELECT 1 FROM apple_identities WHERE user_id=?", (u["id"],)).fetchone() is not None
+    return {"id": u["id"], "email": u["email"], "display_name": u["display_name"] or "", "age_band": band, "age_needed": band is None, "apple_linked": linked}
 
 
 def invite_ok(code: str) -> bool:
@@ -360,11 +368,14 @@ def register(body: Register, request: Request, response: Response):
     if body.age_band == "under_13":            # nothing about this person is stored
         audit("register_under_age", None, ip)
         raise HTTPException(403, "OFTLY is for people aged 13 and over.")
+    name = " ".join(body.display_name.split())          # first name is required: used for the greeting and saved on the account
+    if not name or any(ord(ch) < 32 for ch in name):
+        raise HTTPException(422, "Please enter your first name.")
     email = norm_email(body.email)
     problem = password_problem(body.password, email)
     if problem:
         raise HTTPException(422, problem)
-    uid, name = uuid.uuid4().hex, body.display_name.strip()
+    uid = uuid.uuid4().hex
     try:
         with acct() as c:
             c.execute("INSERT INTO users(id,email,pw_hash,display_name,created_at,age_band) VALUES(?,?,?,?,?,?)", (uid, email, _ph.hash(body.password), name, time.time(), body.age_band))
@@ -392,7 +403,7 @@ def login(body: Creds, request: Request, response: Response):
         email = norm_email(body.email)
     except HTTPException:
         verify(DUMMY_HASH, body.password)
-        raise HTTPException(401, "Email or password is incorrect.")
+        raise HTTPException(401, "Email or password is incorrect.", headers={AUTH_HEADER: "rejected"})
     throttle(f"login:acct:{email}", 8, 900)
     with acct() as c:
         u = c.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
@@ -408,7 +419,7 @@ def login(body: Creds, request: Request, response: Response):
         audit("login_failed", u["id"] if u else None, ip)
         if locked:
             raise HTTPException(429, "Too many failed attempts. Try again in a few minutes, or reset your password.", headers={"Retry-After": "900"})
-        raise HTTPException(401, "Email or password is incorrect.")
+        raise HTTPException(401, "Email or password is incorrect.", headers={AUTH_HEADER: "rejected"})
     with acct() as c:
         c.execute("UPDATE users SET failed_count=0, locked_until=0, last_login=? WHERE id=?", (now, u["id"]))
         if _ph.check_needs_rehash(u["pw_hash"]):
@@ -527,8 +538,13 @@ def delete_account(body: PwOnly, request: Request, response: Response):
         row = c.execute("SELECT pw_hash FROM users WHERE id=?", (u["id"],)).fetchone()
     if not verify(row["pw_hash"], body.password):
         raise HTTPException(403, "Password is incorrect.")
+    erase_account(u, request, response)
+
+
+def erase_account(u, request: Request, response: Response):
+    """Explicit, authorised deletion (password route or Apple route): the account row, sessions, wardrobe, outfits, preferences and every photo."""
     with acct() as c:
-        c.execute("DELETE FROM users WHERE id=?", (u["id"],))          # cascades to sessions and reset tokens
+        c.execute("DELETE FROM users WHERE id=?", (u["id"],))          # cascades to sessions, reset tokens and Apple identities
     clean = config.purge_user_dir(u["id"])                              # wardrobe, outfits, preferences and every photo; verified
     clear_cookies(response)
     audit("account_deleted" if clean else "account_deleted_residue", None, client_ip(request))   # the id is deliberately not kept
@@ -538,4 +554,5 @@ def delete_account(body: PwOnly, request: Request, response: Response):
 def public_config():
     return {"demo_enabled": config.demo_enabled(), "invite_required": bool(str(config.env("INVITE_CODES", "")).strip()),
             "recovery_available": str(config.env("MAIL", "none")).lower() != "none",
+            "apple_signin": str(config.env("APPLE_SIGNIN", "")).strip() == "1",
             "support_contact": config.support_contact()}

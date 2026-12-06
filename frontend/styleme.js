@@ -42,6 +42,7 @@
   }
   const lookHTML = (o, k) => `<article class="lk" data-k="${k}" aria-roledescription="slide" aria-label="Look ${pad(k + 1)} of ${pad(LK.list.length)}">
     <h2 class="lk-name">${E((o.style && o.style.title) || "Look")}</h2>${flatlay(o)}
+    ${o.verdict ? `<p class="lk-verdict ${E(o.verdict.key)}" role="note"><b>${E(o.verdict.title)}</b> <span>${E(o.verdict.detail)}</span></p>` : ""}
     <p class="lk-owned ${o.all_owned ? "ok" : "partial"}">${o.all_owned ? "All from your closet <b aria-hidden=\"true\">✓</b>" : "Built from your closet. Dashed pieces are suggestions, not items you own."}</p>
     <ul class="lk-thumbs">${o.items.map(i => `<li><a href="#/item/${i.id}">${i.image_url ? `<img src="${E(i.image_url)}" alt="">` : `<span class="noimg" style="--tint:${E(window.FX && FX.hex ? FX.hex(i.primary_color) : "#ddd")}"></span>`}<span>${E(short(i))}</span></a></li>`).join("")}</ul>
     <details class="lk-why"><summary>Why this works</summary><p>${E((o.style && (o.style.story || o.style.intention)) || o.reason || "")}</p>${((o.style && o.style.why_for_you) || []).length ? `<ul>${o.style.why_for_you.map(t => `<li>${E(t)}</li>`).join("")}</ul>` : ""}</details></article>`;

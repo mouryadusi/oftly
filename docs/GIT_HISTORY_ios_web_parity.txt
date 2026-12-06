@@ -1,0 +1,27 @@
+afeb162 2026-12-02 tests: use real routes in NetworkTests (fixes iOS contract regression); refresh test evidence and report
+bfb021f 2026-12-02 scripts: wheelhouse builder and offline backend installer; dependency inventory
+a5006bb 2026-12-02 docs: refresh commit list
+9a64172 2026-12-02 docs: dependency audit (blocked, exact owner commands), second-pass verification notes
+dcadaf2 2026-12-02 iOS: injectable APIClient + network unit tests (CSRF, 401, retry rules, offline, error text); fix config hint
+dd8224f 2026-12-02 docs: final verification report, raw test outputs, simple view honoured, build 11
+4d202b7 2026-12-02 iOS: remove force unwraps in request building; MainActor on accessibility screen; doc env var note
+5c10b02 2026-12-02 docs: update production docs for accessibility, cut-outs, tests, security findings, release prep
+64657c4 2026-12-02 scripts: static iOS project validator (brackets, duplicates, resources, xcconfig, routes, CI, placeholders)
+2c152ba 2026-12-02 iOS UI tests: account flows (skipped without test credentials); DEBUG-only test base override; fix collection fallback title
+4ba88fa 2026-12-02 iOS: add garments from photos (cut-out extraction screen)
+3440bcb 2026-12-02 iOS: accessibility presets incl. colour-vision options, entry points, colour names
+1d2b56f 2026-12-01 docs: commit list for this branch
+ba731c8 2026-12-01 docs: START_HERE with honest release status
+4c16088 2026-12-01 docs: security audit, testing guide, build and release, known limitations, production readiness, App Store submission pack
+fc08d67 2026-12-01 tests: update iOS contract checks for deliberate decisions (live Release URL, SFSafari for legal pages, UserDefaults manifest, five website tabs)
+0de8b6d 2026-12-01 iOS: accessibility and display settings, UI test target, CI workflow, privacy manifest UserDefaults reason
+0d77cb9 2026-12-01 iOS: weather-aware styling and destination/day planner, city and weather opt-in in profile
+9568340 2026-12-01 iOS: photo outfit log, tests for Discover/collections/import/log, docs
+2546976 2026-12-01 iOS: Discover, look detail, collections, add-from-link
+f003ded 2026-12-01 iOS: config fixes (Release URLs, fonts, versions), tests, parity doc
+e503908 2026-12-01 iOS: five-tab shell matching the website, restyled auth/diary/saved outfits, plan saved outfits
+8aab5cc 2026-12-01 iOS: You hub, edit profile, style guides, in-app web pages
+462ad3d 2026-12-01 iOS: Today, Ask and Refresh screens
+f3e4b0f 2026-12-01 iOS: Closet grid, detail and editor restyled to match the website
+01184ba 2026-12-01 iOS: shared looks feed, Face-Off screen, insight/editorial models
+207cfcc 2026-12-01 iOS: Maison design system (Theme) and bundled Fraunces fonts

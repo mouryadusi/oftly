@@ -9,9 +9,9 @@
    - Do not add a support address, store link or feature that does not exist. Contact details come from the server setting
      OFTLY_SUPPORT_CONTACT; store links go in `app.stores` below only once the listing is live. */
 const OFTLY_CONTENT = {
-  version: "2.0.0",
-  updated: "6 November 2026",
-  legalStatus: "Draft. This describes how this version of OFTLY works. It has not yet been reviewed by a lawyer.",
+  version: "2.2.0",
+  updated: "5 December 2026",
+  legalStatus: "This page describes how this version of OFTLY works.",
 
   /* ------------------------------------------------------------------ HELP & SUPPORT */
   help: {
@@ -20,7 +20,7 @@ const OFTLY_CONTENT = {
     sections: [
       { id: "start", title: "Getting started", items: [
         { q: "What is OFTLY?", a: ["OFTLY is a private digital wardrobe and outfit planner. You add the clothes you own, and it suggests outfits made only from those clothes, with a plain-language explanation of why each one works. The aim is to wear more of what you already own."] },
-        { q: "How do I get started?", a: [{ list: ["Create an account (email and a password of at least 12 characters).", "Follow the short walkthrough, including the optional accessibility step.", "Add your clothes with [Add item](#/add): photograph or upload a garment, or enter it by hand.", "Open [Today](#/) and press Style me."] }] },
+        { q: "How do I get started?", a: [{ list: ["Create an account (your first name, email and a password of at least 12 characters).", "Follow the short walkthrough, including the optional accessibility step.", "Add your clothes with [Add item](#/add): photograph or upload a garment, or enter it by hand.", "Open [Today](#/) and press Style me."] }] },
         { q: "What do I need before Style Me can suggest an outfit?", a: ["A complete outfit needs available shoes plus either a top and a bottom, or a dress. Bags and accessories are added when you have them but are optional.", "If something is missing, Style Me tells you exactly what, and what is in the laundry, instead of showing an empty screen."] },
       ] },
       { id: "garments", title: "Adding and categorising garments", items: [
@@ -87,7 +87,8 @@ const OFTLY_CONTENT = {
       { id: "collect", title: "What OFTLY stores", body: [
         "Only what you enter or what the app needs to run it. There are no analytics, advertising, tracking pixels or third-party scripts, and the fonts are served by OFTLY itself.",
         { list: [
-          "Account: your email address, an optional display name, a random account ID, when you registered and last signed in, and a count of recent failed sign-ins. Your password is never stored; only a one-way Argon2id hash of it is.",
+          "Account: your email address, your first name (required, used for the greeting), a random account ID, when you registered and last signed in, and a count of recent failed sign-ins. Your password is never stored; only a one-way Argon2id hash of it is.",
+          "Sign in with Apple (iOS app, only if the operator has turned it on): Apple gives OFTLY a random identifier for you, and the first time also the email address you chose to share (this can be an Apple private-relay address) and your first name. OFTLY stores that identifier with your account so you can sign in again. It receives nothing else from Apple.",
           "Sessions: for each signed-in browser, a hash of its session token, the times it was created and last used, when it expires, and the browser's user-agent text.",
           "Wardrobe: for each garment, the name, category, colours, pattern, brand, product link, price, description, style, occasions, seasons, formality, favourite flag, status (available, laundry or retired) and notes that you enter.",
           "Photos: the garment photos you upload or take (see below). If you use Extract from an outfit photo, the original photo is kept privately in your account (never shown as a product image, never shared) and removed when the last item taken from it is deleted or when you delete all your data.",
@@ -110,6 +111,7 @@ const OFTLY_CONTENT = {
         { list: [
           "Open-Meteo (weather): only if you turn weather on. The OFTLY server sends the place name you typed, and then the coordinates Open-Meteo returned for that place, to Open-Meteo's geocoding and forecast services. Open-Meteo sees the server's IP address, not your device's. Their own policy applies to what they do next.",
           "Shop websites (product import): only if you use Fetch details. The OFTLY server requests the link you pasted and, if found, the product image on that page; that shop sees the server's IP address and the requests. Only public web addresses are contacted.",
+          "Apple (Sign in with Apple): only if you choose it in the iOS app and the operator has turned it on. Your phone talks to Apple to sign you in. The OFTLY server contacts Apple only to download Apple's public signing keys, which does not include any information about you. Apple's own privacy policy applies to what Apple does.",
           "Email: only if the operator has set up email, to send password-reset messages. Your email address and that message pass through the operator's mail provider.",
           "Hosting and network providers: the operator chooses how OFTLY is hosted and reached (for example a hosting company or a secure tunnel). Traffic and stored data pass through whatever they choose. This policy cannot describe their practices; ask the operator.",
           "Intelligence integration: optional and off by default. VEYA Intelligence runs inside the OFTLY server and receives only garment ids, categories, colours, patterns, styles, formality ratings, your favourite and avoided colours, the occasion and the weather values for that look; never names, notes, brands, prices or photos. Separately, for a colour suggestion it analyses a photo inside the server. A local service must be on the same machine (see Photographs).",
@@ -125,7 +127,7 @@ const OFTLY_CONTENT = {
         ] },
       ] },
       { id: "delete", title: "Deleting your data", body: [
-        "In [Settings](#/settings): “Delete all my data” removes your garments, outfits, photos, history and preferences and keeps your account. “Delete account…” asks for your password and then immediately removes your account record, sessions, reset links and your account's whole data folder, including every photo. The person running OFTLY can also delete an account for you.",
+        "In [Settings](#/settings): “Delete all my data” removes your garments, outfits, photos, history and preferences and keeps your account. “Delete account…” asks for your password (or, if you signed up with Apple and have no password, for your confirmation through Apple) and then immediately removes your account record, sessions, reset links and your account's whole data folder, including every photo. The person running OFTLY can also delete an account for you.",
       ] },
       { id: "security", title: "Security measures", body: [
         "What the software does:",

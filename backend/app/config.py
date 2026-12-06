@@ -34,6 +34,34 @@ def data_dir() -> Path:
     return p
 
 
+HOSTED_ENV_MARKERS = ("RENDER", "FLY_APP_NAME", "DYNO", "K_SERVICE", "RAILWAY_ENVIRONMENT", "WEBSITE_SITE_NAME")
+
+
+def storage_status() -> dict:
+    """Is the data folder on storage that survives a restart or redeploy?
+    On most hosting platforms the container filesystem is wiped on every deploy and when an idle instance is replaced, which silently deletes every
+    account and wardrobe. A folder that is a mount point (a persistent disk or a Docker volume) is durable. Anything else on a hosted platform is reported
+    as "unverified" so the operator is warned. OFTLY_STORAGE_PERSISTENT=1 confirms durable storage that is not itself a mount point (for example a
+    sub-folder of a mounted disk); OFTLY_REQUIRE_PERSISTENT_STORAGE=1 makes /api/ready fail until the storage is durable or confirmed."""
+    d = data_dir()
+    mounted = os.path.ismount(d)
+    confirmed = flag("STORAGE_PERSISTENT")
+    hosted = any(os.environ.get(m) for m in HOSTED_ENV_MARKERS)
+    persistent = mounted or confirmed
+    if persistent:
+        state = "persistent"
+    elif hosted:
+        state = "unverified"          # hosted platform, folder is not a mount: accounts and wardrobes may be lost on the next deploy or restart
+    else:
+        state = "local"               # a developer machine or a self-managed server: nothing to warn about
+    return {"state": state, "mounted": mounted, "confirmed": confirmed, "hosted": hosted, "required": flag("REQUIRE_PERSISTENT_STORAGE")}
+
+
+def storage_ok() -> bool:
+    s = storage_status()
+    return True if not s["required"] else s["state"] == "persistent"       # a warning alone never takes the service down
+
+
 def accounts_db_path() -> Path:
     return data_dir() / "accounts.db"
 

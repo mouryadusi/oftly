@@ -9,7 +9,7 @@ from app import admin, auth, config
 from app.main import app
 
 def reg(c, email="new@example.com", pw=PASSWORD, **kw):
-    return c.post("/api/auth/register", json={"email": email, "password": pw, "age_band": "18_plus", **kw})
+    return c.post("/api/auth/register", json={"email": email, "password": pw, "age_band": "18_plus", "display_name": "Tester", **kw})  # first name is mandatory (2026-12 change)
 
 def accounts():
     c = sqlite3.connect(config.accounts_db_path()); c.row_factory = sqlite3.Row; return c
@@ -55,7 +55,7 @@ def test_new_accounts_start_clean_and_demo_is_off_by_default(anon, monkeypatch):
 
 # ------------------------------------------------------------------ login, brute force
 def test_login_logout_and_generic_errors(anon):
-    reg(TestClient(app)); 
+    reg(TestClient(app));
     bad_pw = anon.post("/api/auth/login", json={"email": "new@example.com", "password": "wrong-password-123"})
     bad_user = anon.post("/api/auth/login", json={"email": "nobody@example.com", "password": "wrong-password-123"})
     assert bad_pw.status_code == bad_user.status_code == 401 and bad_pw.json() == bad_user.json()      # no account enumeration
@@ -228,7 +228,7 @@ def test_photo_quota_per_user(client, monkeypatch):
 
 # ------------------------------------------------------------------ transport + hygiene
 def test_https_requests_get_secure_cookies_and_hsts(anon):
-    r = anon.post("/api/auth/register", json={"email": "s@example.com", "password": PASSWORD, "age_band": "18_plus"}, headers={"x-forwarded-proto": "https"})
+    r = anon.post("/api/auth/register", json={"email": "s@example.com", "password": PASSWORD, "age_band": "18_plus", "display_name": "Sam"}, headers={"x-forwarded-proto": "https"})
     assert r.headers["strict-transport-security"].startswith("max-age=")
     plain = TestClient(app).get("/api/health"); assert "strict-transport-security" not in plain.headers
 
@@ -248,3 +248,22 @@ def test_unhandled_errors_do_not_leak_details():
     c = signed_in("boom@example.com"); c2 = TestClient(app, raise_server_exceptions=False, cookies=c.cookies)
     r = c2.get("/api/_boom"); assert r.status_code == 500 and "secret-internal-detail" not in r.text and "Traceback" not in r.text
     app.router.routes[:] = [x for x in app.router.routes if getattr(x, "path", "") != "/api/_boom"]
+
+
+# ------------------------------------------------------------------ first name is mandatory and persisted
+def test_register_requires_a_first_name(anon):
+    for bad in ("", "   ", "\n\t", "bad\x01name"):
+        r = reg(anon, "noname@example.com", display_name=bad)
+        assert r.status_code == 422 and "first name" in r.json()["detail"].lower(), bad
+    assert accounts().execute("SELECT 1 FROM users WHERE email=?", ("noname@example.com",)).fetchone() is None
+
+def test_register_without_the_field_at_all_is_rejected(anon):
+    r = anon.post("/api/auth/register", json={"email": "nofield@example.com", "password": PASSWORD, "age_band": "18_plus"})
+    assert r.status_code == 422
+
+def test_first_name_is_saved_trimmed_and_returned_by_me(anon):
+    r = reg(anon, "named@example.com", display_name="  Maya   Rose ")
+    assert r.status_code == 201 and r.json()["display_name"] == "Maya Rose"
+    assert anon.get("/api/auth/me").json()["display_name"] == "Maya Rose"
+    anon.post("/api/auth/logout", headers={"x-csrf-token": anon.cookies.get("oftly_csrf", "")})
+    assert reg(anon, "named@example.com", display_name="Other").status_code == 409

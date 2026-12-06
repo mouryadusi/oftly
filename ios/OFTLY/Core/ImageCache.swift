@@ -19,9 +19,9 @@ struct RemoteImage: View {
 
     var body: some View {
         ZStack {
-            Rectangle().fill(Color(.secondarySystemBackground))
+            Rectangle().fill(Theme.sand)
             if let image { Image(uiImage: image).resizable().scaledToFill() }
-            else if path == nil || failed { Image(systemName: "tshirt").font(.title).foregroundStyle(.secondary).accessibilityHidden(true) }
+            else if path == nil || failed { Image(systemName: "tshirt").font(.title).foregroundStyle(Theme.mute).accessibilityHidden(true) }
             else { ProgressView() }
         }
         .clipped()

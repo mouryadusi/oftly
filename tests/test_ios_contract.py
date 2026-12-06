@@ -53,15 +53,22 @@ def test_privacy_manifest_declares_no_tracking_and_matches_the_code():
     assert d["NSPrivacyTracking"] is False and d["NSPrivacyTrackingDomains"] == []
     types = {x["NSPrivacyCollectedDataType"] for x in d["NSPrivacyCollectedDataTypes"]}
     assert types == {"NSPrivacyCollectedDataTypeEmailAddress", "NSPrivacyCollectedDataTypeName", "NSPrivacyCollectedDataTypePhotosorVideos", "NSPrivacyCollectedDataTypeOtherUserContent"}
-    # required-reason APIs would need declarations; the app must not use the common ones without them
-    src = "\n".join(SWIFT.values())
-    assert not re.search(r"UserDefaults|systemUptime|\.creationDate|\.modificationDate|volumeAvailableCapacity|NSFileSystemFreeSize", src)
-    assert d["NSPrivacyAccessedAPITypes"] == []
+    # required-reason APIs need declarations. UserDefaults (via @AppStorage) is used only for on-device display choices (reason CA92.1);
+    # the other common ones must stay unused.
+    src = "\n".join(v for k, v in SWIFT.items() if "OFTLYTests" not in str(k) and "OFTLYUITests" not in str(k))
+    assert not re.search(r"systemUptime|\.creationDate|\.modificationDate|volumeAvailableCapacity|NSFileSystemFreeSize", src)
+    declared = {x["NSPrivacyAccessedAPIType"]: x["NSPrivacyAccessedAPITypeReasons"] for x in d["NSPrivacyAccessedAPITypes"]}
+    if re.search(r"UserDefaults|@AppStorage", src):
+        assert declared == {"NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"]}
+    else:
+        assert declared == {}
 
 
 def test_release_config_is_a_placeholder_and_the_app_refuses_it():
     rel = (IOS / "Config" / "Release.xcconfig").read_text()
-    assert "REPLACE_WITH" in rel and "http:/" not in rel.replace("https:/", "")        # Release is https only
+    # Release points at the live OFTLY server (owner's decision), https only, with no placeholder or unrelated host left in.
+    assert "http:/" not in rel.replace("https:/", "") and "oftly.onrender.com" in rel
+    assert not re.search(r"REPLACE_WITH|YOUR_WEBSITE|supabase", rel, re.I)
     assert "REPLACE_WITH" in (IOS / "OFTLY" / "Core" / "APIClient.swift").read_text()
     spec = (IOS / "project.yml").read_text()
     assert "NSAllowsArbitraryLoads" not in spec and "NSCameraUsageDescription" in spec
@@ -69,7 +76,9 @@ def test_release_config_is_a_placeholder_and_the_app_refuses_it():
 
 
 def test_app_has_no_webview_and_the_icon_is_1024_without_alpha():
-    assert not any("WKWebView" in s or "WebView" in s or "SFSafariViewController" in s for s in SWIFT.values())
+    # A native app, not a wrapper: no WKWebView anywhere; SFSafariViewController only to show the website's own legal/help pages.
+    assert not any("WKWebView" in s or "WebView" in s for s in SWIFT.values())
+    assert [p.name for p, s in SWIFT.items() if "SFSafariViewController" in s] == ["ProfileView.swift"]
     from PIL import Image
     im = Image.open(IOS / "OFTLY" / "Resources" / "Assets.xcassets" / "AppIcon.appiconset" / "icon-1024.png")
     assert im.size == (1024, 1024) and im.mode == "RGB"
@@ -99,5 +108,7 @@ def test_ios_wardrobe_groups_match_the_server_categories():
 
 def test_ios_has_at_most_five_tabs():
     src = (IOS / "OFTLY" / "OFTLYApp.swift").read_text()
-    main = src[src.index("struct MainTabs"):src.index("struct YouView")]
+    main = src[src.index("struct MainTabs"):]
     assert main.count(".tabItem") == 5
+    for name in ("Style Me", "Closet", "Face-Off", "Refresh", "You"):      # same five destinations as the website's navigation
+        assert f'Label("{name}"' in main

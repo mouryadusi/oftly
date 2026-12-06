@@ -45,6 +45,9 @@ CATEGORY_WORDS = {
     "sunglasses": ["sunglasses", "glasses", "eyewear", "spectacles"],
     "jewelry": ["necklace", "bracelet", "earrings", "earring", "pendant", "jewellery", "jewelry", "bangle", "anklet"],
     "belts": ["belt"],
+    "jackets": ["jacket", "blazer", "bomber", "windbreaker", "gilet", "shacket", "overshirt"],
+    "coats": ["coat", "overcoat", "trench", "trenchcoat", "peacoat", "parka", "puffer", "anorak"],
+    "accessories": ["tie", "bowtie", "bow tie", "scarf", "hat", "cap", "beanie", "gloves", "glove", "cufflinks", "pocket square"],
 }
 GENERIC = {"shirts": {"shirt"}, "shoes": {"shoes", "shoe", "footwear"}, "pants": {"pants", "trousers", "trouser"}, "dresses": {"dress"}, "skirts": {"skirt"}, "bags": {"bag"},
            "watches": {"watch"}, "belts": {"belt"}, "tshirts": {"t-shirt", "t shirt", "tshirt", "tee"}, "jeans_shorts": {"jeans", "shorts"}}

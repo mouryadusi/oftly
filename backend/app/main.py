@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field, ValidationError
 import mimetypes
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 from starlette.concurrency import run_in_threadpool
-from . import idempotency, outfit_extract, outfit_log, seclog, recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
+from . import batch_extract, verdict, apple_signin, idempotency, outfit_extract, outfit_log, seclog, recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
 from .service import FIELDS, LIST_F, PREF_DEFAULTS, build_ctx, insert_item, load_items, load_prefs, public, style_me
 from . import service
 from .config import ROOT, media_dir
@@ -25,8 +25,16 @@ from .models import (SAFE_IMG, CalendarIn, CategoryIn, FeedbackIn, ItemIn, Outfi
 
 @asynccontextmanager
 async def lifespan(_):
-    with auth.acct():          # create the accounts database on first start
-        pass
+    import logging
+    log = logging.getLogger("oftly")
+    with auth.acct() as c:          # create the accounts database on first start
+        n = c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    st = config.storage_status()
+    log.warning("startup: storage=%s accounts=%d", st["state"], n)       # a sudden drop to 0 after a deploy means the data folder was not durable
+    if st["state"] == "unverified":
+        log.warning("The data folder %s is on a hosted platform but is not a mounted persistent disk or volume. Accounts and wardrobes WILL BE LOST "
+                    "on the next deploy or restart. Attach a persistent disk at that path (see docs/PRODUCTION_DEPLOYMENT.md), or set "
+                    "OFTLY_STORAGE_PERSISTENT=1 if it already is durable.", config.data_dir())
     yield
 
 DEBUG = config.flag("DEBUG")
@@ -34,6 +42,7 @@ app = FastAPI(title="OFTLY API", version="2.0.0", lifespan=lifespan,
               docs_url="/docs" if DEBUG else None, redoc_url=None, openapi_url="/openapi.json" if DEBUG else None,
               description="OFTLY wardrobe and outfit API. Every route except /api/auth/*, /api/health requires a signed-in session.")
 app.include_router(auth.router)
+app.include_router(apple_signin.router)
 # order matters: the last middleware added is the outermost. LocalGuard (host/origin/headers) -> BodyLimit -> AuthGuard -> app
 app.add_middleware(auth.AuthGuard)
 app.add_middleware(security.BodyLimit)
@@ -134,6 +143,8 @@ def ready():
         probe.write_text("ok")
     except Exception:
         raise HTTPException(503, "Not ready")
+    if not config.storage_ok():
+        raise HTTPException(503, "Storage is not durable")      # only when OFTLY_REQUIRE_PERSISTENT_STORAGE=1 and the folder is not a mount or confirmed
     return {"status": "ready"}
 
 @app.get("/api/categories")
@@ -294,14 +305,18 @@ async def upload(file: UploadFile = File(...)):
         raise HTTPException(413, "Photo limit reached. Delete some photos first.")
     name, color = await read_upload(file)
     rec = recognise.classify((media_dir() / name).read_bytes())          # {"available": false, ...} when no model is configured; a suggestion only, never applied silently
-    return {"image": name, "image_url": f"/media/{name}", "suggested_color": color, "recognition": rec}
+    from . import colour
+    from PIL import Image
+    with Image.open(media_dir() / name) as im:
+        report = colour.analyse(im)                      # confidence + alternatives: the app asks the person when this says uncertain
+    return {"image": name, "image_url": f"/media/{name}", "suggested_color": report["name"] or color, "colour": report, "recognition": rec}
 
 @app.get("/api/extract/status")
 def extract_status():
     return outfit_extract.status()
 
 @app.post("/api/extract")
-async def extract_outfits(files: list[UploadFile] = File(...)):
+async def extract_outfits(files: list[UploadFile] = File(...), stage: bool = Query(False)):
     """One or more outfit photos -> each analysed on its own -> every identified item saved to the closet (see outfit_extract.py)."""
     auth.throttle(f"extract:{config.current_uid()}", 12, 60)
     if not files or len(files) > 6:
@@ -315,10 +330,81 @@ async def extract_outfits(files: list[UploadFile] = File(...)):
         if len(data) > outfit_extract.MAX_PHOTO_BYTES:
             photos.append({"filename": f.filename or "", "status": "failed", "message": "Photo is larger than 8 MB.", "stages": [], "items": []})
         else:
-            photos.append(await run_in_threadpool(outfit_extract.extract_photo, data, f.filename or ""))
+            photos.append(await run_in_threadpool(outfit_extract.extract_photo, data, f.filename or "", stage))
     items = [i for p in photos for i in p["items"]]
-    return {"photos": photos, "saved": sum(i["status"] == "saved" for i in items), "duplicates": sum(i["status"] == "duplicate" for i in items),
+    return {"photos": photos, "staged": sum(i["status"] == "staged" for i in items), "saved": sum(i["status"] == "saved" for i in items), "duplicates": sum(i["status"] == "duplicate" for i in items),
             "failed": sum(i["status"] == "failed" for i in items) + sum(1 for p in photos if p["status"] in ("failed", "nothing") and not p["items"])}
+
+class StagedEntry(BaseModel):
+    token: str = Field(max_length=64)
+    name: Optional[str] = Field(None, max_length=120)
+    category: Optional[str] = Field(None, max_length=40)
+    primary_color: Optional[str] = Field(None, max_length=40)
+    category_confirmed: bool = False       # the person looked at an uncertain category and accepted or chose it
+
+
+class ConfirmIn(BaseModel):
+    items: list[StagedEntry] = Field(max_length=40)
+
+
+class DiscardIn(BaseModel):
+    tokens: list[str] = Field(max_length=40)
+
+
+@app.post("/api/extract/confirm")
+def extract_confirm(body: ConfirmIn):
+    """Review flow: only the drafts the person confirmed (with any corrections) become closet items."""
+    auth.throttle(f"extract-confirm:{config.current_uid()}", 30, 60)
+    res = outfit_extract.confirm_staged([e.model_dump() for e in body.items])
+    return {"results": res, "saved": sum(r["status"] == "saved" for r in res), "failed": sum(r["status"] == "failed" for r in res)}
+
+
+@app.post("/api/extract/discard")
+def extract_discard(body: DiscardIn):
+    return {"discarded": outfit_extract.discard_staged(body.tokens)}
+
+
+def _batch(fn, *a, **k):
+    try:
+        return fn(*a, **k)
+    except batch_extract.JobError as e:
+        raise HTTPException(e.status, e.message)
+
+
+class BatchConfirmIn(BaseModel):
+    items: list[StagedEntry] = Field(max_length=120)
+    allow_duplicates: bool = False
+
+
+@app.post("/api/extract/jobs", status_code=202)
+async def extract_job_create(files: list[UploadFile] = File(...)):
+    """Batch recognition: up to 20 photos in ONE request become one background job. Returns at once; poll GET /api/extract/jobs/{id}. Nothing is saved to the closet."""
+    auth.throttle(f"extract-job:{config.current_uid()}", 6, 600)
+    photos = []
+    for f in files[:batch_extract.MAX_PHOTOS + 1]:
+        data = await f.read(outfit_extract.MAX_PHOTO_BYTES + 1)
+        if len(data) > outfit_extract.MAX_PHOTO_BYTES:
+            raise HTTPException(413, f"{(f.filename or 'A photo')[:60]} is larger than 8 MB.")
+        photos.append((f.filename or "", data))
+    return await run_in_threadpool(_batch, batch_extract.create_job, photos)
+
+
+@app.get("/api/extract/jobs/{job_id}")
+def extract_job_status(job_id: str):
+    return _batch(batch_extract.status, job_id)
+
+
+@app.post("/api/extract/jobs/{job_id}/confirm")
+def extract_job_confirm(job_id: str, body: BatchConfirmIn):
+    """ADD ALL TO CLOSET: the confirmed drafts (with any corrections) become closet items in one call. Safe to repeat: nothing is created twice."""
+    auth.throttle(f"extract-job-confirm:{config.current_uid()}", 30, 60)
+    return _batch(batch_extract.confirm, job_id, [e.model_dump() for e in body.items], body.allow_duplicates)
+
+
+@app.delete("/api/extract/jobs/{job_id}")
+def extract_job_cancel(job_id: str):
+    return _batch(batch_extract.cancel, job_id)
+
 
 @app.get("/api/recognition/status")
 def recognition_status():
@@ -369,7 +455,10 @@ def outfit_alternatives(m: OutfitCtx):
 def evaluate(m: OutfitCtx):
     with db.conn() as c:
         items = check_ids(c, m.item_ids, need_available=False)
-        return public(engine.build(items, build_ctx(c, m.occasion, m.season, m.destination, m.day), describe=True))
+        ctx = build_ctx(c, m.occasion, m.season, m.destination, m.day)
+        o = engine.build(items, ctx, describe=True)
+        verdict.attach([o], load_items(c), ctx)           # same stylist verdict as the generated looks, so a swapped outfit is judged again
+        return public(o)
 
 @app.post("/api/outfits", status_code=201)
 def create_outfit(m: OutfitIn, idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key")):

@@ -8,7 +8,7 @@ import json
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
-from . import engine, fallback, inspiration, intelligence, weather
+from . import verdict, engine, fallback, inspiration, intelligence, weather
 from .models import ItemIn
 
 FIELDS = list(ItemIn.model_fields)
@@ -137,6 +137,7 @@ def style_me(c, occasion: Optional[str] = None, season: Optional[str] = None, de
         diag = {**diag, "code": "all_seen", "message": msg or "You've seen or rejected every combination available. Add more items or change the occasion for fresh ideas."}
     elif not outs and not msg:
         msg = diag["message"]
+    verdict.attach(outs, items, ctx)
     return {"outfits": [public(o) for o in outs], "message": msg, "diagnosis": diag, "mode": mode, "inspiration": ideas,
             "destination": ctx["destination"], "weather": ctx["weather_raw"], **({"anchor": anchor} if anchor is not None else {})}
 

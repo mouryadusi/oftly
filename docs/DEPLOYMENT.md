@@ -39,3 +39,11 @@ Database migrations run automatically per account database on first access. Back
 
 ## 7. Native apps
 Not built. No iOS/Android project could be produced or tested in the authoring environment. See `IOS_PREPARATION.md`, `ANDROID_READINESS.md`. The PWA install path is the only supported route today.
+
+## 5. Persistent storage: why wardrobes can vanish (read this first)
+OFTLY keeps everything in files under `OFTLY_DATA` (`accounts.db`, `users/<id>/oftly.db`, `users/<id>/media`). **If that folder is not on durable storage, every account and wardrobe is deleted whenever the host replaces the container (each deploy, restart, or an idle instance being recycled).** Symptoms match the reported bug: sign up, add clothes, come back later, everything is gone.
+- Hosted platforms (Render, Fly, Heroku-style): attach a **persistent disk/volume** and mount it at the data path; see `deploy/render.example.yaml` (unverified example). On Render a disk requires a paid instance type.
+- The server now **detects** this: at start it logs `startup: storage=<persistent|unverified|local> accounts=<n>` and, on a hosting platform where the folder is not a mount point, a loud warning. A sudden `accounts=0` after a deploy proves the data was wiped.
+- `OFTLY_STORAGE_PERSISTENT=1` confirms durable storage that is not itself a mount point (for example a sub-folder of a mounted disk). `OFTLY_REQUIRE_PERSISTENT_STORAGE=1` makes `/api/ready` return 503 until storage is durable, so a deploy with no disk never goes live.
+- Whether the current live site (`https://oftly.onrender.com`) has a disk **could not be checked from the authoring sandbox**. Check the Render dashboard (Disks), then the startup log line above.
+- Logging out never deletes data; only "Delete all my data" and "Delete account" do (covered by tests).

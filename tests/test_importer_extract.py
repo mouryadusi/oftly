@@ -80,7 +80,8 @@ def test_category_uses_head_noun():
     assert extract.find_category("Running shoe bag")[0] == "bags"
     assert extract.find_category("Merino wool hoodie")[0] == "tops_blouses"
     assert extract.find_category("Gift card")[0] is None
-    assert extract.find_category("Classic trench coat")[0] is None      # outerwear has no OFTLY category: stay empty rather than guess
+    # Jackets and Coats became real categories in 5.0 (db.NEW_CATEGORIES), so the importer now maps outerwear instead of leaving the category empty.
+    assert extract.find_category("Classic trench coat")[0] == "coats"
 
 
 def test_subcategory_only_when_more_specific():

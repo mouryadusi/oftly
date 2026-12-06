@@ -44,3 +44,7 @@ TOPS (shirts, T-shirts, tops), PANTS (pants, jeans, shorts), SHOES, ACCESSORIES 
 
 ## How it was tested
 `tests/test_outfit_extract.py` (14) and `tests/frontend/outfit_extract_ui.py` (25) use a SYNTHETIC segmenter: a 1x1 convolution that assigns each pixel the class of the nearest prototype colour, run by the real onnxruntime on synthetic flat-colour "people". They prove the plumbing (mask, cut-out, alpha, colour, dedupe, database, closet, search, filter, item detail, engine, persistence, error states). They do NOT show that any real model recognises real clothing, so the brief's acceptance tests A to E are met only in that plumbing sense. Real photographs, a real model, and a real server have not been run.
+
+
+## Review flow (confirm before saving)
+`POST /api/extract?stage=true` returns each detection with status `staged` and a `stage_token`. The cut-out PNG and a private sidecar record exist, but **no closet row**. `POST /api/extract/confirm {items:[{token,name?,category?,primary_color?}]}` creates the items (read back after writing); `POST /api/extract/discard {tokens}` removes drafts. Unconfirmed drafts are purged after 24 hours. Without `stage=true` the endpoint still saves immediately (legacy behaviour, covered by existing tests). Tokens are 32-hex, looked up only inside the signed-in account's private folder.

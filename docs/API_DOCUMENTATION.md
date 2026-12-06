@@ -10,6 +10,10 @@ Public routes (no session): `/api/auth/config`, `/api/auth/forgot`, `/api/auth/l
 |---|---|---|---|---|---|---|
 | DELETE | `/api/auth/account` | session | 204 | `delete_account` | body |  |
 | POST | `/api/auth/age` | session | 200 | `set_age` | body | One-time age confirmation for accounts created before the age option existed. A confirmed band cannot be changed here. |
+| POST | `/api/auth/apple` | session | 200 | `sign_in` | body |  |
+| POST | `/api/auth/apple/delete-account` | session | 204 | `delete_with_apple` | body | Account deletion for people who have no password: proves control of the linked Apple identity instead. Same erasure as the password route. |
+| POST | `/api/auth/apple/link` | session | 200 | `link` | body | A signed-in person adds Apple to their existing account (proves they control both). |
+| GET | `/api/auth/apple/nonce` | session | 200 | `nonce` | - |  |
 | GET | `/api/auth/config` | public | 200 | `public_config` | - |  |
 | POST | `/api/auth/forgot` | public | 202 | `forgot` | body |  |
 | POST | `/api/auth/login` | public | 200 | `login` | body |  |
@@ -42,7 +46,13 @@ Public routes (no session): `/api/auth/config`, `/api/auth/forgot`, `/api/auth/l
 | GET | `/api/engine` | public | 200 | `engine_info` | - |  |
 | GET | `/api/export` | session | 200 | `export_json` | - | Everything OFTLY holds about the signed-in person, as JSON: account details (never the password hash), wardrobe, outfits, diary, photo logs, preferences. |
 | GET | `/api/export/backup` | session | 200 | `backup_zip` | - | ZIP with a consistent copy of the database and all photos. |
-| POST | `/api/extract` | session | 200 | `extract_outfits` | files | One or more outfit photos -> each analysed on its own -> every identified item saved to the closet (see outfit_extract.py). |
+| POST | `/api/extract` | session | 200 | `extract_outfits` | files, stage | One or more outfit photos -> each analysed on its own -> every identified item saved to the closet (see outfit_extract.py). |
+| POST | `/api/extract/confirm` | session | 200 | `extract_confirm` | body | Review flow: only the drafts the person confirmed (with any corrections) become closet items. |
+| POST | `/api/extract/discard` | session | 200 | `extract_discard` | body |  |
+| POST | `/api/extract/jobs` | session | 202 | `extract_job_create` | files | Batch recognition: up to 20 photos in ONE request become one background job. Returns at once; poll GET /api/extract/jobs/{id}. Nothing is saved to the closet. |
+| DELETE | `/api/extract/jobs/{job_id}` | session | 200 | `extract_job_cancel` | job_id |  |
+| GET | `/api/extract/jobs/{job_id}` | session | 200 | `extract_job_status` | job_id |  |
+| POST | `/api/extract/jobs/{job_id}/confirm` | session | 200 | `extract_job_confirm` | job_id, body | ADD ALL TO CLOSET: the confirmed drafts (with any corrections) become closet items in one call. Safe to repeat: nothing is created twice. |
 | GET | `/api/extract/status` | session | 200 | `extract_status` | - |  |
 | POST | `/api/faceoff/compare` | session | 200 | `faceoff_compare` | m |  |
 | GET | `/api/faceoff/pair` | session | 200 | `faceoff_pair` | seed | Two different looks from the person's own wardrobe to compare. Needs at least two distinct outfits. |

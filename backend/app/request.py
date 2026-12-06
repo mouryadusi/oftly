@@ -8,7 +8,7 @@ and then uses the same scoring engine as Style Me. Anything it cannot read is li
 from available garments; if nothing fits, it says why."""
 import re
 
-from . import engine, stylist, styling
+from . import engine, stylist, styling, verdict
 
 OCC = {"work": "work", "office": "work", "meeting": "work", "interview": "work", "date": "date", "dinner": "date", "wedding": "wedding", "party": "party", "club": "party",
        "night out": "party", "travel": "travel", "airport": "travel", "flight": "travel", "trip": "travel", "college": "college", "uni": "college", "campus": "college", "class": "college",
@@ -68,4 +68,5 @@ def run(items, ctx, text, count=3):
     if not p["understood"]:
         result["not_understood"] = ["No occasion, direction or item name was found in that sentence. Showing general suggestions."]
     result["outfits"] = outs[:count]
+    verdict.attach(result["outfits"], items, c)
     return result

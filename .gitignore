@@ -8,3 +8,15 @@ backups/
 node_modules/
 .DS_Store
 data-beta/
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+build.log
+DerivedData/
+*.ipa
+*.xcarchive
+wheelhouse/
+
+# machine-local build artifact that once shipped as a dangling symlink
+tests/frontend/node_modules

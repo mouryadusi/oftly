@@ -1,8 +1,8 @@
 # XcodeGen spec. Generate the Xcode project on a Mac with:  brew install xcodegen && cd ios && xcodegen generate
-# No .xcodeproj is committed: it could not be produced or opened in the authoring environment (no macOS, no Xcode).
+# OFTLY.xcodeproj is GENERATED from this file and is deliberately not committed (a committed copy went stale: it listed 1,2 device families and lacked new source files). Run ios/make_project.sh.
 name: OFTLY
 options:
-  bundleIdPrefix: com.example            # REPLACE: the owner's reverse-DNS prefix, then set PRODUCT_BUNDLE_IDENTIFIER below
+  bundleIdPrefix: com.mouryadusi          # owner's reverse-DNS prefix (test targets become com.mouryadusi.OFTLYTests etc.)
   deploymentTarget: { iOS: "17.0" }
 configFiles:
   Debug: Config/Debug.xcconfig
@@ -10,9 +10,12 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    TARGETED_DEVICE_FAMILY: "1"          # iPhone only
-    MARKETING_VERSION: "4.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    # iPhone only, on purpose: the screens have not been verified on iPad, and an iPad-capable build must declare ALL FOUR iPad orientations
+    # (Apple error 90474). To ship on iPad later: change this to "1,2", set the iPad key below (already prepared), test every screen on iPad,
+    # then run scripts/verify_artifact_plist.py on the archive. Never set this in a second place (a target-level "1,2" overriding this was the cause of 90474).
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "5.3.0"
+    CURRENT_PROJECT_VERSION: "11"
     DEVELOPMENT_TEAM: "22S2U95C2M"                 # REPLACE: owner's Apple Team ID (not a secret, but not ours to invent)
     CODE_SIGN_STYLE: Automatic
 targets:
@@ -20,21 +23,33 @@ targets:
     type: application
     platform: iOS
     sources: [OFTLY]
+    scheme:
+      testTargets: [OFTLYTests, OFTLYUITests]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mouryadusi.oftly     # REPLACE
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: OFTLY/Info.plist
+    entitlements:
+      path: OFTLY/OFTLY.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]      # Sign in with Apple. The App ID must have the capability enabled (docs/APPLE_SIGN_IN.md)
     info:
       path: OFTLY/Info.plist
       properties:
         CFBundleDisplayName: OFTLY
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [Fraunces-Regular.ttf, Fraunces-Medium.ttf, Fraunces-SemiBold.ttf, Fraunces-Italic.ttf]
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchLogo
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        NSCameraUsageDescription: "OFTLY uses the camera only when you choose Take a photo, to add a picture of a garment to your wardrobe."
+        # Dormant while TARGETED_DEVICE_FAMILY is "1"; makes a later switch to iPad safe. Only the Info.plist declares orientations: do NOT also add
+        # INFOPLIST_KEY_UISupportedInterfaceOrientations* build settings (GENERATE_INFOPLIST_FILE is NO, so they would be ignored or conflict).
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: "OFTLY uses the camera only when you choose Take a photo, to add a picture of a garment to your wardrobe or to log what you are wearing."
         ITSAppUsesNonExemptEncryption: false   # only standard HTTPS; the owner must confirm this answer in App Store Connect
         OFTLYAPIBase: $(OFTLY_API_BASE)
         OFTLYPrivacyURL: $(OFTLY_PRIVACY_URL)
@@ -46,4 +61,9 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources: [OFTLYTests]
+    dependencies: [{ target: OFTLY }]
+  OFTLYUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [OFTLYUITests]
     dependencies: [{ target: OFTLY }]

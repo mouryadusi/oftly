@@ -87,7 +87,7 @@ def test_audit_rows_expire(data, monkeypatch):
 
 
 def test_no_api_payload_contains_an_ip(data):
-    r = auth.register(auth.Register(email="ip@example.com", password="correct horse battery 91", age_band="18_plus"), Req("203.0.113.55"), Resp())
+    r = auth.register(auth.Register(email="ip@example.com", password="correct horse battery 91", age_band="18_plus", display_name="Ivy"), Req("203.0.113.55"), Resp())
     blob = json.dumps(r)
     assert "203.0.113.55" not in blob and "ip" not in {k.lower() for k in r}
     assert "203.0.113.55" not in json.dumps(auth.public_user({"id": "x", "email": "e", "display_name": "", "age_band": None}))
@@ -113,7 +113,7 @@ def test_under_13_is_refused_and_nothing_is_stored(data):
 
 def test_teen_and_adult_accounts_store_only_the_band(data):
     for band in ("13_17", "18_plus"):
-        r = auth.register(auth.Register(email=f"{band}@example.com", password="correct horse battery 91", age_band=band), Req(), Resp())
+        r = auth.register(auth.Register(email=f"{band}@example.com", password="correct horse battery 91", age_band=band, display_name="Test"), Req(), Resp())
         assert r["age_band"] == band and r["age_needed"] is False
     with auth.acct() as c:
         assert {r[0] for r in c.execute("SELECT age_band FROM users")} == {"13_17", "18_plus"}

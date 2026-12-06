@@ -21,7 +21,7 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
 
-from . import config, db, images, service
+from . import classify, config, db, detector_provider, images, service
 from .models import ItemIn
 
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
@@ -73,8 +73,12 @@ def reset_cache():
 
 
 def status():
+    from . import recog_claims
     sess, cfg, err = _load()
-    return {"available": sess is not None, "reason": "" if sess else err}
+    prov = detector_provider.configured()
+    ok = sess is not None or prov is not None
+    reason = "" if ok else (detector_provider.error() or err)
+    return {"available": ok, "reason": reason, "engine": "detector+segmenter" if prov else "segmentation" if sess else "none", "evaluation": recog_claims.summary(prov.identity if prov else ("onnx-segmenter:" + Path(os.environ.get("OFTLY_SEGMENTER_MODEL", "")).name if sess else None))}
 
 
 # ------------------------------------------------------------------ image helpers
@@ -107,18 +111,12 @@ def validate_rgba(img: Image.Image):
 
 
 def palette_of(img: Image.Image):
-    """Primary + secondary colour names and the primary's share of the opaque pixels (opaque pixels only: the background never counts)."""
-    small = img.copy(); small.thumbnail((96, 96))
-    px = [p[:3] for p in small.getdata() if p[3] > 200]
-    if not px:
+    """Primary + secondary colour names and the primary's share of the opaque pixels (the cut-out's alpha is the garment mask: the background never counts)."""
+    from . import colour
+    r = colour.analyse(img.convert("RGBA"))
+    if not r["name"]:
         return "", [], 0.0
-    strip = Image.new("RGB", (len(px), 1)); strip.putdata(px)
-    q = strip.quantize(colors=5, method=Image.Quantize.MEDIANCUT)
-    pal = q.getpalette(); share = {}
-    for n, idx in q.getcolors():
-        name = images.nearest_name(tuple(pal[idx * 3: idx * 3 + 3])); share[name] = share.get(name, 0) + n
-    order = sorted(share, key=lambda k: -share[k]); tot = sum(share.values())
-    return order[0], [k for k in order[1:] if share[k] / tot >= 0.2], share[order[0]] / tot
+    return r["name"], [a["name"] for a in r["alternatives"] if a["share"] >= 0.2], r["share"]
 
 
 # ------------------------------------------------------------------ segmentation
@@ -142,36 +140,46 @@ def analyse(data: bytes):
     stages = []
     def stage(name, t0, ok=True, note=""):
         stages.append({"stage": name, "ok": ok, "ms": round((time.time() - t0) * 1000), "note": note})
-    if not sess:
-        return [], stages, err
+    prov = detector_provider.configured()
+    if not sess and not prov:
+        return [], stages, detector_provider.error() or err
     t0 = time.time()
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB"); img.thumbnail((WORK_SIDE, WORK_SIDE))
     stage("Analysing outfit", t0, note=f"{img.size[0]}x{img.size[1]} px")
     t0 = time.time()
-    try:
-        lab, conf = _segment(img, sess, cfg)
-    except Exception as e:
-        stage("Identifying clothing items", t0, False, f"{type(e).__name__}: {e}"[:160])
-        return [], stages, "The segmentation model failed on this photo."
-    labels, groups = cfg["labels"], cfg["groups"]
-    by_key = {}
-    for lname, g in groups.items():
-        by_key.setdefault(g["key"], {"g": g, "idx": []})["idx"].append(labels.index(lname))
-    found = []
-    minf = float(cfg.get("min_area_frac", 0.004))
-    for key, v in by_key.items():
-        m = np.isin(lab, v["idx"])
-        frac = float(m.mean())
-        if frac <= 0:
-            continue
-        cand = {"key": key, "name": v["g"]["name"], "category": v["g"]["category"], "frac": frac, "uncertain": [], "rejected": ""}
-        cand["confidence"] = round(float(conf[m].mean()), 3)
-        if frac < minf:
-            if frac >= minf / 4:
-                cand["rejected"] = "Seen in the photo but too small to extract cleanly."
-                found.append((cand, None))
-            continue
-        found.append((cand, m))
+    if prov:
+        try:
+            found = prov.find(img)
+        except Exception as e:
+            stage("Identifying clothing items", t0, False, f"{type(e).__name__}"[:160])
+            return [], stages, "The detection model failed on this photo."
+    else:
+        t0 = time.time()
+        try:
+            lab, conf = _segment(img, sess, cfg)
+        except Exception as e:
+            stage("Identifying clothing items", t0, False, f"{type(e).__name__}: {e}"[:160])
+            return [], stages, "The segmentation model failed on this photo."
+        labels, groups = cfg["labels"], cfg["groups"]
+        by_key = {}
+        for lname, g in groups.items():
+            by_key.setdefault(g["key"], {"g": g, "idx": []})["idx"].append(labels.index(lname))
+        found = []
+        minf = float(cfg.get("min_area_frac", 0.004))
+        for key, v in by_key.items():
+            m = np.isin(lab, v["idx"])
+            frac = float(m.mean())
+            if frac <= 0:
+                continue
+            cand = {"key": key, "name": v["g"]["name"], "category": v["g"]["category"], "frac": frac, "uncertain": [], "rejected": ""}
+            cand["confidence"] = round(float(conf[m].mean()), 3)
+            if frac < minf:
+                if frac >= minf / 4:
+                    cand["rejected"] = "Seen in the photo but too small to extract cleanly."
+                    found.append((cand, None))
+                continue
+            found.append((cand, m))
+
     stage("Identifying clothing items", t0, note=f"{len(found)} found")
     t0 = time.time(); out = []
     for cand, m in found:
@@ -182,6 +190,7 @@ def analyse(data: bytes):
         if not box:
             cand["rejected"] = "The item's outline was empty after cleaning."; out.append(cand); continue
         W, H = img.size
+        cand.setdefault("box_frac", [round(box[0] / W, 4), round(box[1] / H, 4), round(box[2] / W, 4), round(box[3] / H, 4)])
         if box[0] <= 1 or box[1] <= 1 or box[2] >= W - 1 or box[3] >= H - 1:
             cand["uncertain"].append("Cut by the photo's edge: only the visible part is shown.")
         fill = sum(1 for p in mask.crop(box).resize((64, 64)).getdata() if p) / 4096
@@ -196,6 +205,9 @@ def analyse(data: bytes):
         canvas.paste(rgba, ((side - rgba.size[0]) // 2, (side - rgba.size[1]) // 2))
         cand["rgba"] = canvas; out.append(cand)
     stage("Extracting individual products", t0, note=f"{sum(1 for c in out if 'rgba' in c)} cut out")
+    t0 = time.time()
+    classify.refine(out)
+    stage("Checking categories", t0, note=f"{sum(1 for c in out if c.get('needs_confirmation'))} need confirmation")
     return out, stages, ""
 
 
@@ -234,8 +246,11 @@ def _view(it, status, reason="", conf=None, notes=()):
             "image_url": it.get("image_url"), "confidence": conf if conf is not None else it.get("extraction_confidence"), "uncertain": list(notes), "reason": reason}
 
 
-def extract_photo(data: bytes, filename=""):
-    """Process ONE photo. Returns {filename, status: saved|partial|duplicate|failed|nothing, message, stages, items:[...]}."""
+def extract_photo(data: bytes, filename="", stage=False):
+    """Process ONE photo. Returns {filename, status: saved|partial|duplicate|failed|nothing, message, stages, items:[...]}.
+
+    stage=True is the review flow: detections are held as UNSAVED drafts (status 'staged', a `stage_token` each) and NO closet row is created until
+    `confirm_staged()` is called for them. stage=False saves immediately (kept for existing callers and tests)."""
     res = {"filename": filename, "status": "failed", "message": "", "stages": [], "items": []}
     try:
         probe = Image.open(io.BytesIO(data))
@@ -262,6 +277,8 @@ def extract_photo(data: bytes, filename=""):
     if not cands:
         res.update(status="nothing", message="No clothing items were recognised in this photo."); return res
     t0 = time.time(); photo_name = ""
+    if stage:
+        purge_stale()
     with db.conn() as c:
         known = [(r["category"], r["cut_dhash"]) for r in c.execute("SELECT category,cut_dhash FROM items WHERE cut_dhash!=''")]
         cats = {r["id"] for r in c.execute("SELECT id FROM categories")}
@@ -283,6 +300,29 @@ def extract_photo(data: bytes, filename=""):
         notes = list(cd["uncertain"]) + ["Brand and material could not be identified.", "Pattern is only classed as solid or patterned." if share < 0.75 else ""]
         notes = [n for n in notes if n]
         png = f"{uuid.uuid4().hex}.png"; path = config.media_dir() / png
+        if stage:
+            try:
+                rgba.save(path, "PNG", optimize=True)
+                if not photo_name:
+                    photo_name = f"{uuid.uuid4().hex}.jpg"
+                    big = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB"); big.thumbnail((1600, 1600))
+                    big.save(config.private_dir() / photo_name, "JPEG", quality=88)
+                name = f"{primary.capitalize()} {cd['name'].lower()}".strip() if primary else cd["name"]
+                token = uuid.uuid4().hex
+                rec = {"png": png, "photo": photo_name, "sha": sha, "pdh": pdh, "cdh": cdh, "conf": cd["confidence"], "notes": notes, "name": name,
+                       "category": cat, "subcategory": cd["name"], "primary": primary, "secondary": secondary,
+                       "alternatives": cd.get("alternatives", []), "needs_confirmation": bool(cd.get("needs_confirmation")), "confirm_reason": cd.get("confirm_reason", ""),
+                       "pattern": "solid" if share >= 0.75 else "patterned", "created": time.time()}
+                (config.private_dir() / f"stage_{token}.json").write_text(json.dumps(rec))
+                v = _view({"name": name, "category": cat, "image_url": f"/media/{png}"}, "staged", "", cd["confidence"], notes)
+                v["stage_token"] = token; v["primary_color"] = primary; v["box"] = cd.get("box_frac")
+                v["alternatives"] = rec["alternatives"]; v["needs_confirmation"] = rec["needs_confirmation"]; v["confirm_reason"] = rec["confirm_reason"]
+                known.append((cat, cdh)); saved += 1
+                res["items"].append(v)
+            except Exception as e:
+                path.unlink(missing_ok=True)
+                res["items"].append(_view({"name": cd["name"], "category": cat}, "failed", f"Could not be prepared ({type(e).__name__}).", cd["confidence"]))
+            continue
         try:
             rgba.save(path, "PNG", optimize=True)
             if not photo_name:
@@ -311,9 +351,116 @@ def extract_photo(data: bytes, filename=""):
             res["items"].append(_view({"name": cd["name"], "category": cat}, "failed", f"Could not be saved ({type(e).__name__}).", cd["confidence"]))
     if photo_name and not saved:
         (config.private_dir() / photo_name).unlink(missing_ok=True)
+    if stage:
+        bad_n = sum(1 for i in res["items"] if i["status"] == "failed")
+        res["stages"] = stages + [{"stage": "Preparing items for review", "ok": saved > 0, "ms": round((time.time() - t0) * 1000), "note": f"{saved} drafts, nothing saved yet"}]
+        res["status"] = "staged" if saved else "failed"
+        res["message"] = (f"{saved} item{'s' if saved != 1 else ''} found, waiting for your confirmation" + (f", {bad_n} could not be processed" if bad_n else "")) if saved else "Nothing could be prepared from this photo."
+        return res
     res["stages"] = stages + [{"stage": "Removing backgrounds", "ok": True, "ms": 0, "note": "done during extraction (transparent cut-outs)"},
                               {"stage": "Saving items to Closet", "ok": saved > 0, "ms": round((time.time() - t0) * 1000), "note": f"{saved} confirmed by the database"}]
     bad_n = sum(1 for i in res["items"] if i["status"] == "failed")
     res["status"] = "saved" if saved and not bad_n else "partial" if saved else "failed"
     res["message"] = (f"{saved} item{'s' if saved != 1 else ''} saved" + (f", {bad_n} could not be processed" if bad_n else "")) if saved else "Nothing could be saved from this photo."
     return res
+
+
+# ------------------------------------------------------------------ review flow: staged drafts -> confirmed closet items
+STAGE_MAX_AGE = 24 * 3600
+_TOKEN_OK = __import__("re").compile(r"^[0-9a-f]{32}$")
+
+
+def _sidecar(token):
+    if not isinstance(token, str) or not _TOKEN_OK.match(token):
+        return None
+    return config.private_dir() / f"stage_{token}.json"          # private_dir() is the signed-in account's own folder: tokens cannot cross accounts
+
+
+def _photo_in_use(c, name, ignore=None):
+    if not name:
+        return False
+    if c.execute("SELECT 1 FROM items WHERE source_image=?", (name,)).fetchone():
+        return True
+    for f in config.private_dir().glob("stage_*.json"):
+        if f == ignore:
+            continue
+        try:
+            if json.loads(f.read_text()).get("photo") == name:
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def discard_staged(tokens):
+    """Throw drafts away: their cut-out files, sidecars and (when nothing else needs it) the private original."""
+    n = 0
+    for t in tokens:
+        f = _sidecar(t)
+        if not f or not f.exists():
+            continue
+        try:
+            rec = json.loads(f.read_text())
+        except Exception:
+            rec = {}
+        f.unlink(missing_ok=True)
+        if rec.get("png") and "/" not in rec["png"]:
+            (config.media_dir() / rec["png"]).unlink(missing_ok=True)
+        with db.conn() as c:
+            if rec.get("photo") and not _photo_in_use(c, rec["photo"]):
+                (config.private_dir() / rec["photo"]).unlink(missing_ok=True)
+        n += 1
+    return n
+
+
+def purge_stale(max_age=STAGE_MAX_AGE):
+    """Drafts nobody confirmed are removed after a day; they were never part of the wardrobe."""
+    old = []
+    for f in config.private_dir().glob("stage_*.json"):
+        try:
+            if time.time() - json.loads(f.read_text()).get("created", 0) > max_age:
+                old.append(f.stem[len("stage_"):])
+        except Exception:
+            old.append(f.stem[len("stage_"):])
+    return discard_staged(old)
+
+
+def confirm_staged(entries):
+    """entries: [{token, name?, category?, primary_color?}]. Only here does a draft become a closet item (read back like any save).
+    Returns [{token, status: saved|failed, item|reason}]."""
+    out = []
+    with db.conn() as c:
+        cats = {r["id"] for r in c.execute("SELECT id FROM categories")}
+    for e in entries:
+        token = e.get("token"); f = _sidecar(token)
+        if not f or not f.exists():
+            out.append({"token": token, "status": "failed", "reason": "This item is no longer waiting for confirmation. Please analyse the photo again."}); continue
+        try:
+            rec = json.loads(f.read_text())
+            if rec.get("needs_confirmation") and not e.get("category_confirmed") and not (e.get("category") in cats and e.get("category") != rec.get("category")):
+                out.append({"token": token, "status": "failed", "needs_confirmation": True,
+                            "reason": "Please confirm this item's category first: " + (rec.get("confirm_reason") or "it was not certain.")}); continue
+            png = rec["png"]
+            if "/" in png or not (config.media_dir() / png).exists():
+                raise ValueError("cut-out missing")
+            name = " ".join(str(e.get("name") or rec["name"]).split())[:120] or rec["name"]
+            cat = e.get("category") if e.get("category") in cats else rec["category"]
+            primary = (e.get("primary_color") if e.get("primary_color") is not None else rec["primary"]) or ""
+            m = ItemIn(name=name, category=cat, subcategory=rec["subcategory"], image=png, primary_color=str(primary)[:40], secondary_colors=rec["secondary"],
+                       pattern=rec["pattern"], notes="Extracted from an outfit photo and confirmed by you.")
+            with db.conn() as c:
+                iid = service.insert_item(c, m)
+                c.execute("UPDATE items SET source_image=?, source_sha=?, source_dhash=?, cut_dhash=?, extraction_confidence=?, extraction_notes=? WHERE id=?",
+                          (rec["photo"], rec["sha"], rec["pdh"], rec["cdh"], rec["conf"], json.dumps(rec["notes"]), iid))
+            problem = _read_back(iid, png)
+            if problem:
+                with db.conn() as c:
+                    c.execute("DELETE FROM items WHERE id=?", (iid,))
+                out.append({"token": token, "status": "failed", "reason": f"Not saved: {problem}"}); continue
+            f.unlink(missing_ok=True)
+            with db.conn() as c:
+                row = c.execute(service.ITEM_SELECT + " WHERE i.id=?", (iid,)).fetchone()
+            out.append({"token": token, "status": "saved", "item": service.row_to_item(row)})
+        except Exception as ex:
+            out.append({"token": token, "status": "failed", "reason": f"Could not be saved ({type(ex).__name__})."})
+    return out
