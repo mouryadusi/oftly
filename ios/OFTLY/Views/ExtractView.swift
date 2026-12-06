@@ -23,7 +23,14 @@ final class BatchModel: ObservableObject {
     @Published var skipped = 0
     private var polling: Task<Void, Never>?
 
-    var included: [ExtractDraft] { drafts.filter { $0.included && !isSettled($0.token) } }
+    var included: [ExtractDraft] { drafts.filter { $0.included && !$0.needsCheck && !isSettled($0.token) } }
+    /// Drafts whose category is uncertain: they wait for the person (never added silently).
+    var needCheck: [ExtractDraft] { drafts.filter { $0.needsCheck && !isSettled($0.token) } }
+    func confirmCategory(token: String, as category: String? = nil) {
+        guard let i = drafts.firstIndex(where: { $0.token == token }) else { return }
+        if let c = category { drafts[i].category = c }
+        drafts[i].needsCheck = false
+    }
     func isSettled(_ token: String) -> Bool { ["saved", "already_saved"].contains(outcome[token]?.status ?? "") }
     var failedTokens: [String] { drafts.filter { outcome[$0.token]?.status == "failed" }.map(\.token) }
     var savedItems: [Garment] { outcome.values.filter { $0.status == "saved" || $0.status == "already_saved" }.compactMap(\.item) }
@@ -312,8 +319,24 @@ struct ExtractView: View {
                 if low { Text("Please check").font(.caption2.weight(.semibold)).foregroundStyle(Theme.rose) }
             }
             if !d.uncertain.isEmpty { Text(d.uncertain.joined(separator: ", ")).font(.caption2).foregroundStyle(Theme.mute).lineLimit(2) }
+            if d.needsCheck { categoryCheck(d) }
         }
         .opacity(d.included ? 1 : 0.6)
+        .accessibilityElement(children: .contain)
+    }
+
+    /// An uncertain category: say why, offer the alternatives, and let the person keep or change it. Nothing is added until they do.
+    private func categoryCheck(_ d: ExtractDraft) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(d.confirmReason.isEmpty ? "Is this \(categoryLabel(d.category).lowercased())?" : d.confirmReason).font(.caption2).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+            FlowRow() {
+                Button("Yes, \(categoryLabel(d.category))") { model.confirmCategory(token: d.token) }.buttonStyle(GhostButtonStyle())
+                ForEach(d.alternatives, id: \.category) { a in
+                    Button(categoryLabel(a.category)) { model.confirmCategory(token: d.token, as: a.category) }.buttonStyle(GhostButtonStyle())
+                }
+                Button("Other…") { editingDraft = d.token }.buttonStyle(GhostButtonStyle())
+            }
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -325,6 +348,9 @@ struct ExtractView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) { ForEach(chosen) { d in RemoteImage(path: d.imageUrl, label: d.name).frame(width: 34, height: 44).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous)) } }
                 }.frame(height: 44).accessibilityLabel("Preview of \(chosen.count) garments to add")
+            }
+            if !model.needCheck.isEmpty {
+                Text("\(model.needCheck.count) item\(model.needCheck.count == 1 ? "" : "s") need a category check before they can be added.").font(.caption).foregroundStyle(Theme.rose)
             }
             Button { Task { await model.addAll() } } label: {
                 Group { if model.busy { HStack { ProgressView().tint(Theme.onAccent); Text("Adding…") } } else { Text(chosen.isEmpty ? "Select garments to add" : "ADD ALL TO CLOSET (\(chosen.count))") } }.frame(maxWidth: .infinity)
@@ -400,7 +426,30 @@ struct DraftEditor: View {
                 Section("Colour") { TextField("e.g. navy, camel, charcoal", text: $draft.colour).textInputAutocapitalization(.never) }
             }
             .navigationTitle("Correct item").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty) } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { draft.needsCheck = false; dismiss() }.disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty) } }
+        }
+    }
+}
+
+/// Wraps its children onto new lines when they do not fit (used for the category choices).
+struct FlowRow: Layout {
+    var spacing: CGFloat = 6
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxX: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > w { x = 0; y += rowH + spacing; rowH = 0 }
+            x += s.width + spacing; rowH = max(rowH, s.height); maxX = max(maxX, x - spacing)
+        }
+        return CGSize(width: proposal.width ?? maxX, height: y + rowH)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowH: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + s.width > bounds.maxX { x = bounds.minX; y += rowH + spacing; rowH = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s)); x += s.width + spacing; rowH = max(rowH, s.height)
         }
     }
 }

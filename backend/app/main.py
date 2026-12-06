@@ -340,6 +340,7 @@ class StagedEntry(BaseModel):
     name: Optional[str] = Field(None, max_length=120)
     category: Optional[str] = Field(None, max_length=40)
     primary_color: Optional[str] = Field(None, max_length=40)
+    category_confirmed: bool = False       # the person looked at an uncertain category and accepted or chose it
 
 
 class ConfirmIn(BaseModel):

@@ -63,4 +63,18 @@ final class BatchModelTests: XCTestCase {
         m.outcome["t2"] = try decoder.decode(ConfirmOutcome.self, from: Data(#"{"token":"t2","status":"failed","reason":"Not saved"}"#.utf8))
         XCTAssertEqual(m.failedTokens, ["t2"])
     }
+
+    func testUncertainCategoryBlocksAddingUntilTheDecisionIsMade() throws {
+        let json = #"""
+        {"status":"staged","name":"Blue shirt","category":"jeans_shorts","confidence":0.55,"uncertain":[],"reason":"","stage_token":"t9","primary_color":"blue",
+         "alternatives":[{"category":"shirts","confidence":null,"source":"position"}],"needs_confirmation":true,"confirm_reason":"It sits above a top."}
+        """#
+        let it = try decoder.decode(ExtractItem.self, from: Data(json.utf8))
+        let d = try XCTUnwrap(ExtractDraft(it))
+        XCTAssertTrue(d.needsCheck); XCTAssertEqual(d.alternatives.first?.category, "shirts")
+        let m = BatchModel(); m.drafts = [d]
+        XCTAssertTrue(m.included.isEmpty); XCTAssertEqual(m.needCheck.count, 1)       // never added silently
+        m.confirmCategory(token: "t9", as: "shirts")
+        XCTAssertEqual(m.included.first?.category, "shirts"); XCTAssertTrue(m.needCheck.isEmpty)
+    }
 }

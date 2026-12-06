@@ -65,3 +65,20 @@ def evaluate(images, iou_min=0.5):
     return {"images": len(images), "ground_truth_garments": n_gt, "iou_min": iou_min, "micro": prf(tp, fp, fn),
             "macro_f1": round(sum(f1s) / len(f1s), 4) if f1s else None, "per_category": per,
             "image_exact_match": round(exact / len(images), 4) if images else None, "calibration": calibration(pts)}
+
+
+def confusion(pairs, labels=None):
+    """pairs: [(true_category, predicted_category|None)] -> {labels, matrix[true][pred], per_category{accuracy,support}, accuracy, top_confusions}.
+    None = missed (no prediction). Shows exactly which categories are mistaken for which (e.g. shirts -> jeans_shorts)."""
+    labs = sorted(set(labels or []) | {t for t, _ in pairs} | {p for _, p in pairs if p})
+    m = {t: {p: 0 for p in labs + ["(missed)"]} for t in labs}
+    for t, p in pairs:
+        m[t][p or "(missed)"] += 1
+    per = {}
+    for t in labs:
+        n = sum(m[t].values())
+        per[t] = {"support": n, "accuracy": round(m[t][t] / n, 4) if n else None}
+    tot = len(pairs)
+    top = sorted(((t, p, v) for t, row in m.items() for p, v in row.items() if p != t and v), key=lambda x: -x[2])[:5]
+    return {"labels": labs, "matrix": m, "per_category": per, "accuracy": round(sum(m[t][t] for t in labs) / tot, 4) if tot else None,
+            "top_confusions": [{"true": t, "predicted": p, "count": v} for t, p, v in top]}

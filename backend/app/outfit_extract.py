@@ -21,7 +21,7 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
 
-from . import config, db, detector_provider, images, service
+from . import classify, config, db, detector_provider, images, service
 from .models import ItemIn
 
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
@@ -205,6 +205,9 @@ def analyse(data: bytes):
         canvas.paste(rgba, ((side - rgba.size[0]) // 2, (side - rgba.size[1]) // 2))
         cand["rgba"] = canvas; out.append(cand)
     stage("Extracting individual products", t0, note=f"{sum(1 for c in out if 'rgba' in c)} cut out")
+    t0 = time.time()
+    classify.refine(out)
+    stage("Checking categories", t0, note=f"{sum(1 for c in out if c.get('needs_confirmation'))} need confirmation")
     return out, stages, ""
 
 
@@ -308,10 +311,12 @@ def extract_photo(data: bytes, filename="", stage=False):
                 token = uuid.uuid4().hex
                 rec = {"png": png, "photo": photo_name, "sha": sha, "pdh": pdh, "cdh": cdh, "conf": cd["confidence"], "notes": notes, "name": name,
                        "category": cat, "subcategory": cd["name"], "primary": primary, "secondary": secondary,
+                       "alternatives": cd.get("alternatives", []), "needs_confirmation": bool(cd.get("needs_confirmation")), "confirm_reason": cd.get("confirm_reason", ""),
                        "pattern": "solid" if share >= 0.75 else "patterned", "created": time.time()}
                 (config.private_dir() / f"stage_{token}.json").write_text(json.dumps(rec))
                 v = _view({"name": name, "category": cat, "image_url": f"/media/{png}"}, "staged", "", cd["confidence"], notes)
                 v["stage_token"] = token; v["primary_color"] = primary; v["box"] = cd.get("box_frac")
+                v["alternatives"] = rec["alternatives"]; v["needs_confirmation"] = rec["needs_confirmation"]; v["confirm_reason"] = rec["confirm_reason"]
                 known.append((cat, cdh)); saved += 1
                 res["items"].append(v)
             except Exception as e:
@@ -432,6 +437,9 @@ def confirm_staged(entries):
             out.append({"token": token, "status": "failed", "reason": "This item is no longer waiting for confirmation. Please analyse the photo again."}); continue
         try:
             rec = json.loads(f.read_text())
+            if rec.get("needs_confirmation") and not e.get("category_confirmed") and not (e.get("category") in cats and e.get("category") != rec.get("category")):
+                out.append({"token": token, "status": "failed", "needs_confirmation": True,
+                            "reason": "Please confirm this item's category first: " + (rec.get("confirm_reason") or "it was not certain.")}); continue
             png = rec["png"]
             if "/" in png or not (config.media_dir() / png).exists():
                 raise ValueError("cut-out missing")

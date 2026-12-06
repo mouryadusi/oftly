@@ -152,8 +152,11 @@ struct ExtractItem: Decodable, Identifiable {
     let stageToken: String?; let primaryColor: String?
     /// Where the garment sits in the photo as fractions [x0, y0, x1, y1]; used to group garments into outfits.
     let box: [Double]?
+    /// Other categories this garment could be, and whether the person must confirm the category before it can be added.
+    let alternatives: [CategoryGuess]?; let needsConfirmation: Bool?; let confirmReason: String?
     var uid: String { "\(stageToken ?? "\(id ?? -1)")-\(name)-\(status)" }
 }
+struct CategoryGuess: Decodable, Equatable { let category: String; let confidence: Double?; let source: String? }
 struct ExtractPhoto: Decodable, Identifiable {
     let filename: String; let status: String; let message: String?; let items: [ExtractItem]
     var id: String { filename + status + String(items.count) }
@@ -169,14 +172,19 @@ struct ExtractDraft: Identifiable, Equatable {
     let imageUrl: String?
     let uncertain: [String]
     let confidence: Double?
+    let alternatives: [CategoryGuess]
+    let confirmReason: String
+    /// True while the category was uncertain and the person has not yet accepted or chosen one. Such a draft cannot be added.
+    var needsCheck: Bool
     var included = true
     var id: String { token }
     init?(_ it: ExtractItem) {
         guard it.status == "staged", let t = it.stageToken else { return nil }
         token = t; name = it.name; category = it.category; colour = it.primaryColor ?? ""; imageUrl = it.imageUrl; uncertain = it.uncertain ?? []; confidence = it.confidence
+        alternatives = it.alternatives ?? []; confirmReason = it.confirmReason ?? ""; needsCheck = it.needsConfirmation ?? false
     }
 }
-struct ConfirmEntry: Encodable { let token: String; let name: String; let category: String; let primaryColor: String }
+struct ConfirmEntry: Encodable { let token: String; let name: String; let category: String; let primaryColor: String; var categoryConfirmed = true }
 struct ConfirmBody: Encodable { let items: [ConfirmEntry] }
 struct DiscardBody: Encodable { let tokens: [String] }
 struct ConfirmOutcome: Decodable { let token: String; let status: String; let reason: String?; let item: Garment? }
