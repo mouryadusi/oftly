@@ -170,3 +170,18 @@ def test_deleting_the_account_erases_batch_jobs_drafts_and_cut_outs(acct):
     assert tokens(s) and any(folder.rglob("*")), "the job left drafts on disk"
     assert config.purge_user_dir(uid) is True
     assert not folder.exists(), "no job file, draft, cut-out or original may survive account deletion"
+
+
+def test_without_a_passed_evaluation_nothing_is_added_automatically(acct):
+    assert B.auto_add_enabled() is False
+    s = job([photo(["shirt", "pants", "shoe"])])
+    assert closet() == [] and s["auto_added"] == [] and s["auto_add_enabled"] is False
+
+
+def test_with_a_passed_evaluation_only_confident_certain_items_are_added_and_can_be_undone(acct, monkeypatch):
+    monkeypatch.setattr(B, "auto_add_enabled", lambda: True)
+    s = job([photo(["shirt", "pants", "shoe"])])
+    added = s["auto_added"]
+    assert added and sorted(i["id"] for i in closet()) == sorted(added)
+    flagged = [i for p in s["photos"] for i in p["items"] if i.get("status") == "staged" and (i.get("needs_confirmation") or float(i.get("confidence") or 0) < B.AUTO_MIN_CONFIDENCE)]
+    assert all(i["stage_token"] not in B._load(s["job_id"])["confirmed"] for i in flagged), "uncertain items stay drafts"

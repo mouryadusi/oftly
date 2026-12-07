@@ -216,6 +216,8 @@ struct BatchPhoto: Decodable, Identifiable {
 struct BatchJob: Decodable {
     let jobId: String; let status: String; let total: Int; let done: Int; let outfits: Int; let garments: Int; let confirmed: Int
     let photos: [BatchPhoto]
+    /// True only when a measured evaluation of the running model passed the server's gate; until then every draft waits for the person.
+    let autoAddEnabled: Bool?; let autoAdded: [Int]?
     var finished: Bool { status == "done" || status == "cancelled" }
 }
 struct BatchConfirmBody: Encodable { let items: [ConfirmEntry]; let allowDuplicates: Bool }

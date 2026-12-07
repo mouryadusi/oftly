@@ -13,6 +13,8 @@ struct WardrobeView: View {
     @State private var loading = true
     @State private var error: String?
     @State private var extracting = false
+    @EnvironmentObject private var session: Session
+    @State private var showWelcome = false
     @State private var adding = false
     @State private var justAdded: String?
     @State private var categoryFilter = ""
@@ -72,6 +74,10 @@ struct WardrobeView: View {
             .sheet(isPresented: $adding) { GarmentEditor(defaultSection: section) { saved in
                 if let saved { section = saved.wardrobeSection; justAdded = "Added \(saved.name) to the \(saved.wardrobeSection.title.lowercased())."; Haptics.success() }
                 Task { await load() } } }
+            .sheet(isPresented: $showWelcome, onDismiss: { if let uid = session.user?.id { UserDefaults.standard.set(true, forKey: "welcomeShown.\(uid)") } }) {
+                WelcomeSheet(addClothes: { showWelcome = false; extracting = true }, later: { showWelcome = false })
+                    .presentationDetents([.medium]).presentationDragIndicator(.visible)
+            }
             .sheet(isPresented: $extracting, onDismiss: { Task { await load() } }) { NavigationStack { ExtractView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { extracting = false } } } } }
             .refreshable { await load() }
             .task { section = startSection; await load() }
@@ -160,6 +166,10 @@ struct WardrobeView: View {
                 page += 1
             }
             items = all; error = nil
+            // First run: an empty closet and no earlier welcome for this account -> invite them to build it (once; never a walkthrough).
+            if all.isEmpty, query.isEmpty, section == .clothes, let uid = session.user?.id, !UserDefaults.standard.bool(forKey: "welcomeShown.\(uid)") {
+                showWelcome = true
+            }
         } catch { self.error = error.localizedDescription }
         loading = false
     }
@@ -492,5 +502,21 @@ struct ErrorState: View {
             Text(message).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
             Button("Try again", action: retry).buttonStyle(PrimaryButtonStyle())
         }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+
+/// Shown once to a new account with an empty closet. Two clear choices; no walkthrough.
+struct WelcomeSheet: View {
+    let addClothes: () -> Void; let later: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Let's build your wardrobe.").font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+            Text("Upload photos of your clothes. OFTLY's AI will identify and organise them into your digital wardrobe. You review everything before it is saved.").font(.body).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Button(action: addClothes) { Text("Add My Clothes").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle())
+            Button(action: later) { Text("Do This Later").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+        }
+        .padding(Theme.space * 1.5).background(Theme.paper)
     }
 }

@@ -61,6 +61,30 @@ final class BatchModel: ObservableObject {
     }
     func remove(_ p: PickedPhoto) { photos.removeAll { $0.id == p.id } }
 
+    /// Turns a selected photo a quarter turn clockwise before upload (the server also corrects EXIF orientation).
+    func rotate(_ p: PickedPhoto) {
+        guard let i = photos.firstIndex(where: { $0.id == p.id }) else { return }
+        let src = p.image, size = CGSize(width: src.size.height, height: src.size.width)
+        let r = UIGraphicsImageRenderer(size: size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = src.scale; return f }())
+        let turned = r.image { ctx in
+            ctx.cgContext.translateBy(x: size.width / 2, y: size.height / 2); ctx.cgContext.rotate(by: .pi / 2)
+            src.draw(in: CGRect(x: -src.size.width / 2, y: -src.size.height / 2, width: src.size.width, height: src.size.height))
+        }
+        guard let data = turned.jpegData(compressionQuality: 0.85) else { return }
+        photos[i] = PickedPhoto(image: turned, jpeg: data)
+    }
+
+    /// Everything this run put into the closet, automatically or by the person (to offer Undo).
+    @Published var undoneCount: Int?
+    var addedIDs: [Int] { Array(Set(savedItems.map(\.id) + (job?.autoAdded ?? []))).sorted() }
+    func undoAdditions() async {
+        guard !busy else { return }
+        busy = true; defer { busy = false }
+        var gone = 0
+        for id in addedIDs { do { try await APIClient.shared.send("DELETE", "/api/items/\(id)"); gone += 1 } catch { } }
+        undoneCount = gone
+    }
+
     // MARK: the job
 
     /// Uploads every photo in ONE request. The server answers at once with a job id and keeps working in the background.
@@ -218,8 +242,12 @@ struct ExtractView: View {
                     ForEach(Array(model.photos.enumerated()), id: \.element.id) { i, p in
                         Image(uiImage: p.image).resizable().scaledToFill().frame(height: 128).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .overlay(alignment: .topTrailing) {
+                                VStack(spacing: 0) {
                                 Button { model.remove(p) } label: { Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6)).frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
                                     .accessibilityLabel("Remove photo \(i + 1)")
+                                Button { model.rotate(p) } label: { Image(systemName: "rotate.right").font(.callout).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6)).frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
+                                    .accessibilityLabel("Rotate photo \(i + 1)")
+                                }
                             }
                             .accessibilityLabel("Photo \(i + 1) of \(model.photos.count)")
                     }
@@ -349,6 +377,10 @@ struct ExtractView: View {
                     HStack(spacing: 6) { ForEach(chosen) { d in RemoteImage(path: d.imageUrl, label: d.name).frame(width: 34, height: 44).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous)) } }
                 }.frame(height: 44).accessibilityLabel("Preview of \(chosen.count) garments to add")
             }
+            if let n = model.job?.autoAdded?.count, n > 0, model.undoneCount == nil {
+                HStack { Text("\(n) confident item\(n == 1 ? " was" : "s were") added automatically.").font(.caption).foregroundStyle(Theme.ink); Spacer()
+                    Button("Undo") { Task { await model.undoAdditions() } }.font(.caption.weight(.semibold)) }
+            }
             if !model.needCheck.isEmpty {
                 Text("\(model.needCheck.count) item\(model.needCheck.count == 1 ? "" : "s") need a category check before they can be added.").font(.caption).foregroundStyle(Theme.rose)
             }
@@ -367,6 +399,12 @@ struct ExtractView: View {
         let dups = model.drafts.filter { model.outcome[$0.token]?.status == "duplicate" }
         return VStack(alignment: .leading, spacing: 12) {
             Text(saved > 0 ? "Added \(saved) item\(saved == 1 ? "" : "s") to your closet" : "Nothing was added").font(.oftlyHeading).foregroundStyle(Theme.ink)
+            if let n = model.undoneCount {
+                Text("Removed \(n) of \(model.addedIDs.count) item\(model.addedIDs.count == 1 ? "" : "s") you just added.").font(.footnote).foregroundStyle(Theme.mute)
+            } else if !model.addedIDs.isEmpty {
+                Button { Task { await model.undoAdditions() } } label: { Label("Undo these additions", systemImage: "arrow.uturn.backward") }
+                    .buttonStyle(GhostButtonStyle()).disabled(model.busy).accessibilityHint("Removes the items that were just added to your closet")
+            }
             ForEach(model.drafts.filter { model.isSettled($0.token) }) { d in
                 Label(d.name, systemImage: "checkmark.circle.fill").font(.subheadline).foregroundStyle(Theme.ink)
             }
