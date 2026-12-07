@@ -161,3 +161,12 @@ def test_outfit_grouping_by_horizontal_overlap():
     stacked = [{"box": [0.3, 0.1, 0.7, 0.5]}, {"box": [0.32, 0.5, 0.68, 0.8]}, {"box": [0.35, 0.8, 0.65, 0.95]}]
     assert B.group_outfits(stacked) == [[0, 1, 2]]
     assert B.group_outfits([{"name": "x"}, {"name": "y"}]) == [[0, 1]] and B.group_outfits([]) == []
+
+
+def test_deleting_the_account_erases_batch_jobs_drafts_and_cut_outs(acct):
+    s = job([photo(["shirt", "pants", "shoe"])])
+    uid = config.current_uid()
+    folder = config.data_dir() / "users" / uid
+    assert tokens(s) and any(folder.rglob("*")), "the job left drafts on disk"
+    assert config.purge_user_dir(uid) is True
+    assert not folder.exists(), "no job file, draft, cut-out or original may survive account deletion"

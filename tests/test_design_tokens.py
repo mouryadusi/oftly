@@ -54,3 +54,21 @@ def test_logo_geometry_is_the_same_on_web_and_ios():
     for p in ("frontend/index.html", "frontend/opening.js"):
         assert 'r="18.5"' in (ROOT / p).read_text() and "M32 22.5 v-11 a7 7 0 1 1 7 7" in (ROOT / p).read_text()
     assert "(41 - 18.5)" in THEME and "22.5 * s" in THEME and "3.5 * s" in THEME
+
+
+def test_primary_button_text_is_readable_on_its_fill():
+    """The 'Choose Photos' / 'Take Photo' bug: light text on a light fill. The on-accent colour must contrast with the accent in both themes."""
+    import re
+    from pathlib import Path
+    src = (Path(__file__).parent.parent / "ios/OFTLY/Core/Theme.swift").read_text()
+    def pair(name):
+        m = re.search(rf"static let {name} = Color\.dynamic\(light: 0x([0-9A-Fa-f]{{6}}), dark: 0x([0-9A-Fa-f]{{6}})", src)
+        return m.group(1), m.group(2)
+    def lum(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    for i, theme in enumerate(("light", "dark")):
+        a, b = lum(pair("accent")[i]), lum(pair("onAccent")[i])
+        ratio = (max(a, b) + .05) / (min(a, b) + .05)
+        assert ratio >= 4.5, f"{theme}: accent vs on-accent is {ratio:.2f}:1"

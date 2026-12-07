@@ -335,8 +335,8 @@ struct GarmentEditor: View {
                 Section(editing == nil ? "Photo (optional)" : "Replace photo (optional)") {
                     if preview == nil, editing == nil, let im = g.image { RemoteImage(path: "/media/\(im)", label: "Imported photo").frame(height: 160) }
                     if let preview { Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 220).accessibilityLabel("Selected photo") }
-                    PhotosPicker(selection: $picked, matching: .images) { Label("Choose from your photos", systemImage: "photo") }
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { Label("Take a photo", systemImage: "camera") } }
+                    PhotosPicker(selection: $picked, matching: .images) { Label("Choose from your photos", systemImage: "photo").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { Label("Take a photo", systemImage: "camera").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle()) }
                     if recognising { ProgressView("Checking the photo") }
                 }
                 if editing == nil {
