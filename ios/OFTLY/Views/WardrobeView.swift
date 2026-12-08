@@ -16,6 +16,8 @@ struct WardrobeView: View {
     @EnvironmentObject private var session: Session
     @State private var showWelcome = false
     @State private var adding = false
+    @State private var addHub = false
+    @State private var pendingAdd: AddChoice?
     @State private var justAdded: String?
     @State private var categoryFilter = ""
     @State private var selecting = false
@@ -52,7 +54,7 @@ struct WardrobeView: View {
                 content
             }
             .background(Theme.paper)
-            .oftlyChrome(onAdd: { adding = true })
+            .oftlyChrome(onAdd: { addHub = true })
             .navigationDestination(for: Garment.self) { GarmentDetail(garment: $0, onChange: { Task { await load() } }) }
             .searchable(text: $query, prompt: "Search this section")
             .onSubmit(of: .search) { Task { await load() } }
@@ -70,6 +72,12 @@ struct WardrobeView: View {
                         Picker("Status", selection: $status) { Text("Any status").tag(""); Text("Available").tag("available"); Text("In laundry").tag("laundry"); Text("Retired").tag("retired") }
                     } label: { Label("Sort and filter", systemImage: "line.3.horizontal.decrease").foregroundStyle(Theme.accent) }
                 }
+            }
+            .sheet(isPresented: $addHub, onDismiss: {
+                switch pendingAdd { case .photos: extracting = true; case .manual: adding = true; case nil: break }
+                pendingAdd = nil
+            }) {
+                AddClothesHub { pendingAdd = $0; addHub = false }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $adding) { GarmentEditor(defaultSection: section) { saved in
                 if let saved { section = saved.wardrobeSection; justAdded = "Added \(saved.name) to the \(saved.wardrobeSection.title.lowercased())."; Haptics.success() }
@@ -90,7 +98,7 @@ struct WardrobeView: View {
         else if shown.isEmpty {
             EmptyState(title: query.isEmpty && status.isEmpty ? "Nothing on the \(section.title.lowercased()) yet" : "Nothing matches",
                        text: query.isEmpty && status.isEmpty ? "Add a photo and OFTLY will place it here once you confirm what it is." : "Clear the search or the status filter to see everything.",
-                       action: query.isEmpty && status.isEmpty ? "Add a garment" : nil) { adding = true }
+                       action: query.isEmpty && status.isEmpty ? "Add clothes" : nil) { addHub = true }
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20, pinnedViews: [.sectionHeaders]) {
@@ -518,5 +526,42 @@ struct WelcomeSheet: View {
             Button(action: later) { Text("Do This Later").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
         }
         .padding(Theme.space * 1.5).background(Theme.paper)
+    }
+}
+
+
+enum AddChoice { case photos, manual }
+
+/// One front door for adding clothes: photos (AI does the work), a product link, or one item by hand.
+struct AddClothesHub: View {
+    let choose: (AddChoice) -> Void
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Add clothes").font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+                Text("The quickest way is photos. OFTLY finds each garment, cuts it out and sorts it; you check the result.").font(.subheadline).foregroundStyle(Theme.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+                row("photo.on.rectangle.angled", "Photos of your clothes", "Pick several photos at once, or take one. Outfit photos are split into separate items.", .photos, primary: true)
+                row("link", "Paste a product link", "Fills in the name, brand and photo when the shop allows it. You check the details.", .manual)
+                row("square.and.pencil", "Add one item by hand", "Enter the details yourself.", .manual)
+            }.padding(Theme.space * 1.25)
+        }.background(Theme.paper)
+    }
+    private func row(_ icon: String, _ title: String, _ detail: String, _ c: AddChoice, primary: Bool = false) -> some View {
+        Button { choose(c) } label: {
+            HStack(alignment: .center, spacing: 14) {
+                Image(systemName: icon).font(.title3).foregroundStyle(primary ? Theme.onAccent : Theme.ink)
+                    .frame(width: 44, height: 44).background(Circle().fill(primary ? Theme.accent : Theme.sand))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline).foregroundStyle(Theme.ink)
+                    Text(detail).font(.footnote).foregroundStyle(Theme.mute).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.mute).accessibilityHidden(true)
+            }
+            .padding(14).frame(maxWidth: .infinity, minHeight: Theme.minTap)
+            .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).stroke(primary ? Theme.accent : Theme.line, lineWidth: primary ? 1.5 : 1))
+        }.buttonStyle(.plain).accessibilityElement(children: .combine)
     }
 }

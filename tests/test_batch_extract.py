@@ -185,3 +185,16 @@ def test_with_a_passed_evaluation_only_confident_certain_items_are_added_and_can
     assert added and sorted(i["id"] for i in closet()) == sorted(added)
     flagged = [i for p in s["photos"] for i in p["items"] if i.get("status") == "staged" and (i.get("needs_confirmation") or float(i.get("confidence") or 0) < B.AUTO_MIN_CONFIDENCE)]
     assert all(i["stage_token"] not in B._load(s["job_id"])["confirmed"] for i in flagged), "uncertain items stay drafts"
+
+
+def test_stored_upload_has_no_exif_or_gps_and_is_oriented(acct):
+    """Runs against the real storage function (no web stack needed): camera make, GPS and the orientation tag must not survive."""
+    from app import config, images
+    exif = Image.Exif(); exif[0x010F] = "SecretCam"; exif[0x0112] = 6; exif[0x8825] = {1: "N", 2: (16.0, 30.0, 0.0), 3: "E", 4: (80.0, 37.0, 0.0)}
+    src = Image.new("RGB", (80, 40), (200, 100, 50)); buf = io.BytesIO(); src.save(buf, "JPEG", exif=exif)
+    assert b"SecretCam" in buf.getvalue()
+    name, _ = images.save_upload(buf.getvalue())
+    raw = (config.media_dir() / name).read_bytes()
+    out = Image.open(io.BytesIO(raw))
+    assert b"SecretCam" not in raw and b"Exif" not in raw and not out.getexif()
+    assert out.size == (40, 80), "orientation 6 must have been applied (rotated), not just dropped"

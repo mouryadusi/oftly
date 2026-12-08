@@ -24,6 +24,7 @@ struct TodayView: View {
                 askBar
                 if let ins = insights.value, ins.total == 0 { emptyWardrobe }
                 else {
+                    if let ins = insights.value { WardrobeSummary(total: ins.total, worn30: ins.worn30d, neverWorn: ins.neverWorn) }
                     SectionTitle("Today’s pick")
                     OccasionChips(selection: $occasion)
                     ForecastCard(model: looks) { Task { await looks.load(occasion: occasion, reshuffle: true) } }
@@ -31,7 +32,7 @@ struct TodayView: View {
                     Button("Show other outfits") { Task { await looks.load(occasion: occasion, reshuffle: true) } }.buttonStyle(QuietButtonStyle())
                     if A11yGlobal.s["simple"] != "on" {      // "Simple view" hides the extra rails
                         if let r = recent.value, !r.items.isEmpty {
-                            module("Recently added", nil) { rail { ForEach(r.items) { g in tile(path: g.imagePath, title: g.name, sub: g.categoryLabel ?? "") } } }
+                            module("Recently added", nil) { rail { ForEach(r.items) { g in NavigationLink(value: g) { GarmentTile(garment: g) }.buttonStyle(.plain) } } }
                         }
                         if let ed = editorial.value { editorialModules(ed) }
                         if let ins = insights.value { measured(ins) }
@@ -44,6 +45,7 @@ struct TodayView: View {
         .background(Theme.paper)
         .oftlyChrome(onAdd: onAdd)
         .navigationDestination(item: $askText) { AskView(initial: $0) }
+        .navigationDestination(for: Garment.self) { GarmentDetail(garment: $0, onChange: { Task { await loadAll() } }) }
         .onChange(of: occasion) { _, o in Task { await looks.load(occasion: o) } }
         .refreshable { async let a: Void = loadAll(); async let b: Void = looks.load(occasion: occasion, reshuffle: true); _ = await (a, b) }
         .task { async let a: Void = loadAll(); async let b: Void = looks.load(occasion: occasion); _ = await (a, b) }
@@ -52,8 +54,9 @@ struct TodayView: View {
     /// "Good Morning, Maya!" from the saved first name and the device's local time, then a friendly style question that changes day to day.
     @ViewBuilder private var greeting: some View {
         let n = AuthValidation.cleanName(name), p = Greeting.part(for: Date()).rawValue
-        if n.isEmpty { MagHero(title: "Good \(p)!", text: Greeting.question()) }
-        else { MagHero(title: "Good \(p),", emphasis: n + "!", text: Greeting.question()) }
+        let recentItems = recent.value?.items ?? []
+        if n.isEmpty { HomeHero(title: "Good \(p)!", question: Greeting.question(), recent: recentItems) }
+        else { HomeHero(title: "Good \(p),", emphasis: n + "!", question: Greeting.question(), recent: recentItems) }
     }
 
     private var askBar: some View {
