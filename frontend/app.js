@@ -63,10 +63,10 @@ const pages = { today: pageToday, wardrobe: pageWardrobe, item: pageItem, add: p
 async function route() {
   const [path, qs] = (location.hash.slice(1) || "/").split("?");
   const [name = "today", arg] = path.split("/").filter(Boolean);
-  if (!SESSION && !PUBLIC_PAGES.includes(name)) { location.hash = "#/login"; return; }
+  if (!SESSION && !PUBLIC_PAGES.includes(name)) { location.hash = name === "today" ? "#/welcome" : "#/login"; return; }
   if (SESSION && SESSION.age_needed && !["age", "privacy", "terms", "help", "settings"].includes(name)) { location.hash = "#/age"; return; }      /* one-time age confirmation */
   if (SESSION && ["login", "register", "forgot"].includes(name)) { location.hash = "#/"; return; }
-  const TAB = { stand: "wardrobe", rack: "wardrobe", accessories: "wardrobe", hanger: "wardrobe", item: "wardrobe", add: "wardrobe", outfits: "profile", outfit: "profile", planner: "profile", diary: "profile", log: "today", discover: "today", look: "today", looks: "today", settings: "profile", ask: "today", faceoff: "faceoff", refresh: "refresh", complete: "refresh", extract: "wardrobe", memory: "profile", collections: "profile", collection: "profile", learn: "profile", help: "profile", privacy: "profile", terms: "profile", community: "profile", app: "profile" }[name] || name;
+  const TAB = { stand: "wardrobe", rack: "wardrobe", accessories: "wardrobe", hanger: "wardrobe", item: "wardrobe", add: "wardrobe", outfits: "profile", outfit: "profile", planner: "planner", diary: "planner", log: "today", discover: "today", look: "today", settings: "profile", ask: "style", looks: "style", complete: "style", faceoff: "style", refresh: "wardrobe", extract: "wardrobe", memory: "profile", collections: "profile", collection: "profile", learn: "profile", help: "profile", privacy: "profile", terms: "profile", community: "profile", app: "profile" }[name] || name;
   document.querySelectorAll("[data-nav]").forEach(a => { const on = a.dataset.nav === TAB; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   main.setAttribute("aria-busy", "true"); main.innerHTML = '<div class="skeleton" role="status" aria-label="Loading"></div>';
   try { await (pages[name] || pageToday)(arg, Object.fromEntries(new URLSearchParams(qs || ""))); }

@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#F5F1EB">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="OFTLY"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="OFTLY: your wardrobe, reimagined. Style more, buy less.">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>OFTLY — Your Wardrobe. Reimagined.</title>
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="preload" href="/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="/fonts/Fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/v2.css">
 <link rel="stylesheet" href="/polish.css">
@@ -24,25 +24,21 @@
 <link rel="stylesheet" href="/wardrobe.css">
 <link rel="stylesheet" href="/a11y.css">
 <link rel="stylesheet" href="/opening.css">
+<link rel="stylesheet" href="/atelier.css">
 <script src="/a11y.js"></script>
 </head>
 <body>
 <script src="/opening.js"></script>
 <a class="skip" href="#main" id="skip">Skip to content</a>
-<header class="top">
-  <a class="logo" href="#/" aria-label="OFTLY home"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="41" r="18.5" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="32" cy="41" r="5" fill="var(--accent,#3A2835)"/><path d="M32 22.5 v-11 a7 7 0 1 1 7 7" fill="none" stroke="var(--gold,#7C581B)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>OFTLY</span></a>
-  <nav id="nav" aria-label="Main">
-    <a href="#/" data-nav="today"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Style Me</span></a>
-    <a href="#/stand" data-nav="wardrobe"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.2V7a2.2 2.2 0 1 1 2.2 2.2c-.9.2-2.2 1-2.2 2.2L3.4 17.2a1.3 1.3 0 0 0 .8 2.3h15.6a1.3 1.3 0 0 0 .8-2.3L12 11.4"/></svg><span>Closet</span></a>
-    <a href="#/faceoff" data-nav="faceoff"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/></svg><span>Face-Off</span></a>
-    <a href="#/refresh" data-nav="refresh"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5v4.2h-4.2"/></svg><span>Refresh</span></a>
-    <a href="#/profile" data-nav="profile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4z"/></svg><span>You</span></a>
-  </nav>
-  <div class="top-actions"><a class="btn primary add" href="#/add">Add item</a></div>
-</header>
+<header class="at-top"><div class="at-top-in"><a class="at-logo" href="#/" aria-label="OFTLY home"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="41" r="18.5" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="32" cy="41" r="5" fill="currentColor"/><path d="M32 22.5 v-11 a7 7 0 1 1 7 7" fill="none" stroke="var(--taupe)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>OFTLY</span></a>
+  <nav class="at-nav" aria-label="Main"><a href="#/" data-nav="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#/wardrobe" data-nav="wardrobe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2V7a2.2 2.2 0 1 1 2.2 2.2c-.9.2-2.2 1-2.2 2.2L3.4 17.2a1.3 1.3 0 0 0 .8 2.3h15.6a1.3 1.3 0 0 0 .8-2.3L12 11.4"/></svg><span>Wardrobe</span></a><a href="#/ask" data-nav="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg><span>Style</span></a><a href="#/planner" data-nav="planner"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Planner</span></a><a href="#/profile" data-nav="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4z"/></svg><span>Profile</span></a></nav>
+  <div class="at-actions"><a class="at-btn primary at-add" href="#/add" aria-label="Add clothing"><span>Add clothing</span></a>
+    <div class="at-guest"><a class="lp-top-link" href="#/login">Sign in</a><a class="at-btn primary" href="#/register">Create account</a></div></div></div></header>
 <div id="offline" role="status" hidden>You’re offline. OFTLY will reconnect when your connection returns.</div>
 <main id="main" tabindex="-1"></main>
-<footer class="foot"><a href="#/discover">Discover</a><a href="#/planner">Planner</a><a href="#/help">Help &amp; support</a><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a><a href="#/community">Community</a><a href="#/app">Get the app</a></footer>
+<nav class="at-tabbar" aria-label="Main"><a href="#/" data-nav="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#/wardrobe" data-nav="wardrobe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2V7a2.2 2.2 0 1 1 2.2 2.2c-.9.2-2.2 1-2.2 2.2L3.4 17.2a1.3 1.3 0 0 0 .8 2.3h15.6a1.3 1.3 0 0 0 .8-2.3L12 11.4"/></svg><span>Wardrobe</span></a><a href="#/ask" data-nav="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg><span>Style</span></a><a href="#/planner" data-nav="planner"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Planner</span></a><a href="#/profile" data-nav="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4z"/></svg><span>Profile</span></a></nav>
+<footer class="at-foot"><div class="at-foot-in"><div><div class="at-foot-brand">OFTLY</div><p class="at-lead" style="font-size:.95rem;margin:.6rem 0 0">Your wardrobe, reimagined. Style more, buy less.</p></div>
+<div class="links"><a href="#/discover">Discover</a><a href="#/planner">Planner</a><a href="#/help">Help &amp; support</a><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a><a href="#/community">Community</a><a href="#/app">Get the app</a></div></div></footer>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/fx.js"></script>
@@ -61,5 +57,6 @@
 <script src="/rail3d.js"></script>
 <script src="/wardrobe.js"></script>
 <script src="/motion.js"></script>
+<script src="/atelier.js"></script>
 </body>
 </html>
