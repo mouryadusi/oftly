@@ -23,8 +23,9 @@ struct LogOutfitView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                MagHero(title: "Log today’s", emphasis: "outfit", text: "OFTLY finds each garment, matches it to your closet and records the outfit as worn.")
-                if let error { Text(error).foregroundStyle(Theme.danger) }
+                PageHeader(eyebrow: "Outfit log", title: "Log today’s", emphasis: "outfit", subtitle: "OFTLY finds each garment, matches it to your closet and records the outfit as worn.")
+                StepIndicator(steps: ["Photo", "Review", "Recorded"], current: view == nil ? 0 : (view?.status == "logged" ? 2 : 1))
+                if let error { PremiumError(message: error) }
                 if let v = view { result(v) } else { capture }
             }.padding(Theme.space)
         }
@@ -41,14 +42,12 @@ struct LogOutfitView: View {
 
     @ViewBuilder private var capture: some View {
         if let s = status, !s.available {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(s.reason ?? "Outfit recognition is not available on this server.").foregroundStyle(Theme.danger)
-                Text("Nothing can be logged from a photo until a recognition model is configured. You can still record a saved outfit as worn from Saved outfits.").font(.footnote).foregroundStyle(Theme.mute)
-            }.oftlyCard()
+            PremiumEmpty(icon: "camera.metering.unknown", title: "Photo logging is not available yet", message: (s.reason ?? "Outfit recognition is not available on this server.") + " You can still record a saved outfit as worn from Saved outfits.")
         }
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Your photo")
-            if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 320).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).accessibilityLabel("Photo of your outfit, ready to log") }
+            SectionHeader(title: "Your photo")
+            if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 360).frame(maxWidth: .infinity).photoFrame().accessibilityLabel("Photo of your outfit, ready to log") }
+            else { VStack(spacing: 8) { Image(systemName: "figure.stand").font(.system(size: 34, weight: .light)).foregroundStyle(Theme.mute); Text("Show the whole outfit").font(.footnote).foregroundStyle(Theme.mute) }.frame(maxWidth: .infinity, minHeight: 160).photoFrame().accessibilityHidden(true) }
             PhotosPicker(selection: $picked, matching: .images) { Label("Upload a photo", systemImage: "photo").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
             if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { Label("Take a photo", systemImage: "camera").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle()) }
             DatePicker("Worn on", selection: $date, in: (Calendar.current.date(byAdding: .day, value: -60, to: Date()) ?? Date())...Date(), displayedComponents: .date).tint(Theme.accent)
@@ -56,7 +55,7 @@ struct LogOutfitView: View {
             Button { Task { await analyse() } } label: { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text("Analyse and log") } }.frame(maxWidth: .infinity) }
                 .buttonStyle(PrimaryButtonStyle()).disabled(jpeg == nil || busy || !(status?.available ?? false))
             if busy { Text("Analysing outfit, identifying garments, matching your closet…").font(.footnote).foregroundStyle(Theme.mute) }
-        }.oftlyCard()
+        }.softCard()
     }
 
     @ViewBuilder private func result(_ v: LogView) -> some View {
@@ -67,16 +66,16 @@ struct LogOutfitView: View {
     private func done(_ v: LogView) -> some View {
         let newIds = Set(v.newItemIds ?? [])
         return VStack(alignment: .leading, spacing: 14) {
-            Text(v.duplicate == true ? "This photo was already logged." : "Recorded as worn.").font(.oftlyHeading).foregroundStyle(Theme.ok)
+            Text(v.duplicate == true ? "This photo was already logged." : "Recorded as worn.").font(.system(.title2, design: .serif).weight(.semibold)).foregroundStyle(Theme.ok)
             if let d = v.date { Text(d).foregroundStyle(Theme.mute) }
-            if let p = v.photoUrl { RemoteImage(path: p, label: "Your logged outfit photo").frame(height: 260).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) }
+            if let p = v.photoUrl { RemoteImage(path: p, label: "Your logged outfit photo").frame(height: 280).photoFrame() }
             if let o = v.outfit {
-                SectionTitle("Garments")
+                SectionHeader(title: "Garments")
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(o.items) { i in
                             VStack(alignment: .leading, spacing: 4) {
-                                RemoteImage(path: i.imageUrl, label: i.name).frame(width: 100, height: 130).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                RemoteImage(path: i.imageUrl, label: i.name).frame(width: 108, height: 140).photoFrame(radius: 12)
                                 Text(i.name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2).frame(width: 100, alignment: .leading)
                                 Text(newIds.contains(i.id) ? "New in your closet" : "Already in your closet").font(.caption2).foregroundStyle(Theme.mute)
                             }
@@ -89,18 +88,18 @@ struct LogOutfitView: View {
             Button { Task { closet = await loadCloset(); fixing = true } } label: { Text("Something wrong? Correct garments").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
             Button { confirmUndo = true } label: { Text("Undo this log").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
             Button { reset() } label: { Text("Log another").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle())
-        }.oftlyCard()
+        }.softCard()
     }
 
     private func review(_ v: LogView) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(v.entries.isEmpty ? "No garments were recognised." : "A few things need your OK.").font(.oftlyHeading).foregroundStyle(Theme.ink)
+            Text(v.entries.isEmpty ? "No garments were recognised." : "A few things need your OK.").font(.system(.title2, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink)
             Text(v.message ?? "Nothing has been saved yet. OFTLY only records what it is sure of, or what you confirm.").font(.footnote).foregroundStyle(Theme.mute)
-            if let p = v.photoUrl { RemoteImage(path: p, label: "Your outfit photo").frame(height: 240).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) }
+            if let p = v.photoUrl { RemoteImage(path: p, label: "Your outfit photo").frame(height: 260).photoFrame() }
             ForEach(v.entries) { e in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 12) {
-                        if let cut = e.cutUrl { RemoteImage(path: cut, label: "Cut-out of the \(e.name.lowercased())").frame(width: 72, height: 90).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous)) }
+                        if let cut = e.cutUrl { RemoteImage(path: cut, label: "Cut-out of the \(e.name.lowercased())").frame(width: 76, height: 96).photoFrame(radius: 10) }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(e.name).font(.oftlySubheading).foregroundStyle(Theme.ink)
                             Text(stateLabel(e) + (e.confidence.map { ", \(Int(($0 * 100).rounded()))% sure" } ?? "")).font(.footnote).foregroundStyle(Theme.mute)
@@ -128,7 +127,7 @@ struct LogOutfitView: View {
             Button { Task { await confirm(v) } } label: { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text("Confirm and record as worn") } }.frame(maxWidth: .infinity) }
                 .buttonStyle(PrimaryButtonStyle()).disabled(busy)
             Button { Task { await discard(v) } } label: { Text("Discard this photo").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
-        }.oftlyCard()
+        }.softCard()
         .task { if closet.isEmpty { closet = await loadCloset() } }
     }
 

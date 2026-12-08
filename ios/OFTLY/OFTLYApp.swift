@@ -68,7 +68,7 @@ struct UnreachableView: View {
     }
 }
 
-/// The same five destinations as the website's navigation: Style Me, Closet, Face-Off, Refresh, You.
+/// Five destinations: Home, Closet, Discover, Stylist, You. Face-Off and Refresh (the website's other tools) live in You > Tools so nothing was removed.
 struct MainTabs: View {
     @State private var tab = 0
     @State private var adding = false
@@ -77,12 +77,13 @@ struct MainTabs: View {
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack { TodayView(onAdd: { adding = true }).id(refreshToken) }
-                .tabItem { Label("Style Me", systemImage: "sparkles") }.tag(0)
-            WardrobeView().tabItem { Label("Closet", systemImage: "tshirt") }.tag(1)
-            NavigationStack { FaceOffView() }.tabItem { Label("Face-Off", systemImage: "arrow.left.arrow.right") }.tag(2)
-            NavigationStack { RefreshView() }.tabItem { Label("Refresh", systemImage: "arrow.triangle.2.circlepath") }.tag(3)
-            NavigationStack { ProfileView() }.tabItem { Label("You", systemImage: "person") }.tag(4)
+                .tabItem { Label("Home", systemImage: tab == 0 ? "house.fill" : "house") }.tag(0)
+            WardrobeView().tabItem { Label("Closet", systemImage: tab == 1 ? "tshirt.fill" : "tshirt") }.tag(1)
+            NavigationStack { DiscoverView() }.tabItem { Label("Discover", systemImage: tab == 2 ? "sparkle.magnifyingglass" : "magnifyingglass") }.tag(2)
+            NavigationStack { AskView(initial: "") }.tabItem { Label("Stylist", systemImage: tab == 3 ? "bubble.left.and.text.bubble.right.fill" : "bubble.left.and.text.bubble.right") }.tag(3)
+            NavigationStack { ProfileView() }.tabItem { Label("You", systemImage: tab == 4 ? "person.fill" : "person") }.tag(4)
         }
+        .animation(Motion.off ? nil : .easeInOut(duration: 0.2), value: tab)
         .tint(Theme.accent)
         .sheet(isPresented: $adding) { GarmentEditor { _ in refreshToken += 1 } }
     }

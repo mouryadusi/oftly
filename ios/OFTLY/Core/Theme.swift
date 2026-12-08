@@ -20,7 +20,7 @@ enum Theme {
     static let ok = Color.dynamic(light: 0x2F6B3F, dark: 0x8CC79A)
 
     static let space: CGFloat = 16
-    static let radius: CGFloat = 12
+    static let radius: CGFloat = 16
     static let buttonRadius: CGFloat = 12
     /// 48 pt, larger when the person chose bigger tap targets in Accessibility.
     static var minTap: CGFloat { switch A11yGlobal.s["targets"] { case "xl": return 68; case "large": return 56; default: return 48 } }
@@ -61,7 +61,8 @@ struct PrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.weight(.semibold)).foregroundStyle(Theme.onAccent)
             .frame(minHeight: Theme.minTap).padding(.horizontal, 20)
-            .background(RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous).fill(Theme.accent.opacity(enabled ? 1 : 0.35)))
+            .background(Capsule().fill(Theme.accent.opacity(enabled ? 1 : 0.35)))
+            .shadow(color: enabled ? Atelier.shadow : .clear, radius: 8, y: 4)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed && Motion.moves(reduceMotion) ? 0.98 : 1)
             .animation(Motion.moves(reduceMotion) ? .spring(response: 0.25, dampingFraction: 0.8) : nil, value: configuration.isPressed)
@@ -75,8 +76,8 @@ struct QuietButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.weight(.medium)).foregroundStyle(Theme.ink.opacity(enabled ? 1 : 0.4))
             .frame(minHeight: Theme.minTap).padding(.horizontal, 18)
-            .background(RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous).stroke(Theme.line, lineWidth: 1))
+            .background(Capsule().fill(Theme.panel))
+            .overlay(Capsule().stroke(Theme.ink.opacity(0.18), lineWidth: 1))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
@@ -95,8 +96,9 @@ struct CardStyle: ViewModifier {
     var padding: CGFloat = 16
     func body(content: Content) -> some View {
         content.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).stroke(Theme.line, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: Atelier.cardRadius, style: .continuous).fill(Theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: Atelier.cardRadius, style: .continuous).stroke(Theme.line, lineWidth: 1))
+            .shadow(color: Atelier.shadow, radius: 14, y: 6)
     }
 }
 extension View {
@@ -112,8 +114,8 @@ struct Chip: View {
         Button(action: action) {
             Text(title).font(.subheadline.weight(.medium)).lineLimit(1)
                 .foregroundStyle(selected ? Theme.onAccent : Theme.ink)
-                .padding(.horizontal, 14).frame(minHeight: 40)
-                .background(Capsule().fill(selected ? Theme.accent : Theme.panel))
+                .padding(.horizontal, 16).frame(minHeight: 40)
+                .background(Capsule().fill(selected ? Theme.accent : Theme.paper2))
                 .overlay(Capsule().stroke(selected ? Color.clear : Theme.line, lineWidth: 1))
         }
         .buttonStyle(.plain)
@@ -232,8 +234,9 @@ enum Appearance {
         UINavigationBar.appearance().tintColor = accent
 
         let tab = UITabBarAppearance()
-        tab.configureWithOpaqueBackground()
-        tab.backgroundColor = paper
+        tab.configureWithDefaultBackground()                   // translucent blur, so photographs scroll softly under the bar
+        tab.backgroundEffect = UIBlurEffect(style: .systemChromeMaterial)
+        tab.backgroundColor = paper.withAlphaComponent(0.72)
         tab.shadowColor = line
         for item in [tab.stackedLayoutAppearance, tab.inlineLayoutAppearance, tab.compactInlineLayoutAppearance] {
             item.normal.iconColor = mute

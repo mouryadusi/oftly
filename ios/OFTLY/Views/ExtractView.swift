@@ -181,13 +181,11 @@ struct ExtractView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                MagHero(title: "Add from", emphasis: "photos", text: "Choose several outfit photos at once. OFTLY finds every garment, you check them, and one tap adds them all to your closet.")
+                PageHeader(eyebrow: "Photo recognition", title: "Add from", emphasis: "photos", subtitle: "Choose several outfit photos at once. OFTLY finds every garment, you check them, and one tap adds them all to your closet.")
+                StepIndicator(steps: ["Choose", "Analyse", "Review", "Done"], current: { switch model.stage { case .select: return 0; case .processing: return 1; case .review: return 2; case .done: return 3 } }())
                 notices
                 if let e = model.error {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(e).font(.footnote).foregroundStyle(Theme.danger).accessibilityLabel("Error: \(e)")
-                        if model.stage == .processing { Button("Check again") { model.checkAgain() }.font(.footnote.weight(.semibold)) }
-                    }
+PremiumError(message: e, retry: model.stage == .processing ? { model.checkAgain() } : nil).accessibilityLabel("Error: \(e)")
                 }
                 switch model.stage {
                 case .select: selectStage
@@ -217,10 +215,7 @@ struct ExtractView: View {
 
     @ViewBuilder private var notices: some View {
         if let s = status, !s.available {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(s.reason ?? "Garment cut-outs are not available on this server.").foregroundStyle(Theme.danger)
-                Text("Nothing is added until a recognition model is set up on the server. You can still add items by hand or from a product link.").font(.footnote).foregroundStyle(Theme.mute)
-            }.oftlyCard()
+PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", message: (s.reason ?? "Garment cut-outs are not available on this server.") + " Nothing is added until a recognition model is set up. You can still add items by hand or from a product link.")
         } else if let s = status, !(s.evaluation?.claimsAllowed ?? false) {
             Text("Garment recognition is experimental and has not been accuracy-tested yet. Check every item before it is added.").font(.footnote).foregroundStyle(Theme.mute).oftlyCard()
         }
@@ -237,10 +232,10 @@ struct ExtractView: View {
                 Button { camera = true } label: { Label("Take photograph", systemImage: "camera").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
             }
             if !model.photos.isEmpty {
-                SectionTitle("\(model.photos.count) photo\(model.photos.count == 1 ? "" : "s") selected")
+                SectionHeader(title: "\(model.photos.count) photo\(model.photos.count == 1 ? "" : "s") selected")
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
                     ForEach(Array(model.photos.enumerated()), id: \.element.id) { i, p in
-                        Image(uiImage: p.image).resizable().scaledToFill().frame(height: 128).frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        Image(uiImage: p.image).resizable().scaledToFill().frame(height: 140).frame(maxWidth: .infinity).photoFrame(radius: 14)
                             .overlay(alignment: .topTrailing) {
                                 VStack(spacing: 0) {
                                 Button { model.remove(p) } label: { Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6)).frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
@@ -267,14 +262,14 @@ struct ExtractView: View {
     private var processingStage: some View {
         let j = model.job
         return VStack(alignment: .leading, spacing: 12) {
-            Text("Analysing your photos").font(.oftlyHeading).foregroundStyle(Theme.ink)
+            Text("Analysing your photos").font(.system(.title2, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink)
             ProgressView(value: Double(j?.done ?? 0), total: Double(max(1, j?.total ?? 1))).tint(Theme.accent)
                 .accessibilityLabel("Analysed \(j?.done ?? 0) of \(j?.total ?? 0) photos")
             Text("Photo \(min((j?.done ?? 0) + 1, j?.total ?? 1)) of \(j?.total ?? 0) · \(j?.outfits ?? 0) outfit\(j?.outfits == 1 ? "" : "s") · \(j?.garments ?? 0) garment\(j?.garments == 1 ? "" : "s") found so far")
                 .font(.footnote).foregroundStyle(Theme.mute)
             Text("You can keep this screen open; nothing is added to your closet until you confirm.").font(.footnote).foregroundStyle(Theme.mute)
             Button("Cancel", role: .destructive) { Task { await model.cancelJob() } }.buttonStyle(GhostButtonStyle())
-        }.oftlyCard()
+        }.softCard()
     }
 
     // MARK: 3. review
@@ -282,7 +277,7 @@ struct ExtractView: View {
     private var reviewStage: some View {
         let j = model.job
         return VStack(alignment: .leading, spacing: 14) {
-            Text(model.drafts.isEmpty ? "Nothing to add" : "We found \(model.drafts.count) garment\(model.drafts.count == 1 ? "" : "s")").font(.oftlyHeading).foregroundStyle(Theme.ink)
+            Text(model.drafts.isEmpty ? "Nothing to add" : "We found \(model.drafts.count) garment\(model.drafts.count == 1 ? "" : "s")").font(.system(.title2, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink)
             Text("\(j?.outfits ?? 0) outfit\(j?.outfits == 1 ? "" : "s") in \(j?.total ?? 0) photo\(j?.total == 1 ? "" : "s"). Nothing is in your closet yet.").font(.footnote).foregroundStyle(Theme.mute)
             if !model.drafts.isEmpty {
                 HStack {
@@ -307,7 +302,7 @@ struct ExtractView: View {
                 let names = Array(NSOrderedSet(array: mine.compactMap { model.groupName[$0.token] })) as? [String] ?? []
                 ForEach(names.isEmpty ? ["Photo \(p.index + 1)"] : names, id: \.self) { title in
                     let rows = mine.filter { model.groupName[$0.token] == title }
-                    SectionTitle(title)
+                    SectionHeader(title: title)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                         ForEach(rows) { d in card(d) }
                     }

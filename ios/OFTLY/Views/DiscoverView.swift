@@ -11,49 +11,60 @@ struct DiscoverView: View {
     @State private var error: String?
     @State private var saving: InspoLook?
 
+    private var columns: ([InspoLook], [InspoLook]) {
+        var l: [InspoLook] = [], r: [InspoLook] = []
+        for (i, x) in looks.enumerated() { if i % 2 == 0 { l.append(x) } else { r.append(x) } }
+        return (l, r)
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                MagHero(title: "Ideas worth", emphasis: "wearing", text: "Looks to borrow from. Open one to see how much of it your own wardrobe can already make.")
-                HStack(spacing: 8) {
-                    TextField("Try “old money aesthetic”", text: $term).submitLabel(.search).onSubmit { Task { await load() } }
-                        .padding(.horizontal, 14).frame(minHeight: Theme.minTap)
-                        .background(RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous).fill(Theme.panel))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous).stroke(Theme.line, lineWidth: 1))
-                    Button("Search") { Task { await load() } }.buttonStyle(QuietButtonStyle())
-                }
+            VStack(alignment: .leading, spacing: 18) {
+                PageHeader(eyebrow: "Discover", title: "Ideas worth", emphasis: "wearing", subtitle: "Looks to borrow from. Open one to see how much of it your own wardrobe can already make.")
+                SearchField(text: $term, prompt: "Try “old money aesthetic”") { Task { await load() } }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         Chip(title: "All", selected: group.isEmpty && searched.isEmpty) { group = ""; term = ""; Task { await load() } }
                         ForEach(groups, id: \.self) { g in Chip(title: g, selected: group == g) { group = g; term = ""; Task { await load() } } }
-                    }
+                    }.padding(.vertical, 2)
                 }
                 if !searched.isEmpty { Text("\(looks.count) look\(looks.count == 1 ? "" : "s") for “\(searched)”. Search matches the words in looks; it does not read pictures.").font(.footnote).foregroundStyle(Theme.mute) }
-                if let error { Text(error).foregroundStyle(Theme.danger) }
-                if loading && looks.isEmpty { ProgressView().frame(maxWidth: .infinity, minHeight: 160) }
-                else if looks.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("No looks match that yet").font(.oftlySubheading)
-                        Text("Try a different word, or ask the stylist to build something from your wardrobe.").foregroundStyle(Theme.mute)
-                    }.oftlyCard()
+                if let error { PremiumError(message: error) { Task { await load() } } }
+                if loading && looks.isEmpty {
+                    HStack(alignment: .top, spacing: 12) { VStack(spacing: 12) { Skeleton(height: 200); Skeleton(height: 150) }; VStack(spacing: 12) { Skeleton(height: 150); Skeleton(height: 200) } }
+                } else if looks.isEmpty && error == nil {
+                    PremiumEmpty(icon: "magnifyingglass", title: "No looks match that yet", message: "Try a different word, or ask the stylist to build something from your wardrobe.")
                 }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    ForEach(looks) { l in
-                        NavigationLink { LookDetailView(look: l) } label: { LookTile(look: l) }.buttonStyle(.plain)
-                            .overlay(alignment: .topTrailing) {
-                                Button { saving = l } label: {
-                                    Image(systemName: (l.savedIn ?? []).isEmpty ? "heart" : "heart.fill").foregroundStyle(Theme.rose).frame(width: 44, height: 44)
-                                }.accessibilityLabel((l.savedIn ?? []).isEmpty ? "Save \(l.title)" : "Saved. Change collections for \(l.title)")
-                            }
-                    }
+                HStack(alignment: .top, spacing: 12) {
+                    LazyVStack(spacing: 18) { ForEach(Array(columns.0.enumerated()), id: \.element.id) { i, l in card(l, tall: i % 2 == 0) } }
+                    LazyVStack(spacing: 18) { ForEach(Array(columns.1.enumerated()), id: \.element.id) { i, l in card(l, tall: i % 2 == 1) } }
                 }
-            }.padding(Theme.space)
+            }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
         }
         .background(Theme.paper)
         .navigationTitle("Discover").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { NavigationLink { CollectionsView() } label: { Image(systemName: "rectangle.stack") }.accessibilityLabel("Collections") } }
         .sheet(item: $saving) { l in SaveToCollectionSheet(look: l) { Task { await load() } } }
         .refreshable { await load() }
         .task { await load() }
+    }
+
+    /// Image-first card: the look's palette as a cover, a save heart on it, title and group beneath.
+    private func card(_ l: InspoLook, tall: Bool) -> some View {
+        NavigationLink { LookDetailView(look: l) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                PaletteCover(colours: l.palette, title: nil, height: tall ? 230 : 160)
+                    .overlay(alignment: .topTrailing) {
+                        Button { saving = l; Haptics.tap() } label: {
+                            Image(systemName: (l.savedIn ?? []).isEmpty ? "heart" : "heart.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle((l.savedIn ?? []).isEmpty ? Theme.ink : Theme.rose)
+                                .frame(width: 36, height: 36).background(Circle().fill(Theme.paper.opacity(0.92)))
+                                .frame(width: 44, height: 44)
+                        }.accessibilityLabel((l.savedIn ?? []).isEmpty ? "Save \(l.title)" : "Saved. Change collections for \(l.title)")
+                    }
+                Text(l.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading).lineLimit(2)
+                Text(l.group).font(.caption).foregroundStyle(Theme.mute)
+            }
+        }.buttonStyle(.plain)
     }
 
     private func load() async {
@@ -79,11 +90,7 @@ struct LookTile: View {
     let look: InspoLook
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 0) {
-                ForEach(Array(look.palette.enumerated()), id: \.offset) { _, c in Rectangle().fill(ColourName.color(c)) }
-            }.frame(height: 110).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1))
-                .accessibilityHidden(true)
+            PaletteCover(colours: look.palette, title: nil, height: 110)
             Text(look.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading).lineLimit(2)
             Text(look.group).font(.caption).foregroundStyle(Theme.mute)
         }.frame(maxWidth: .infinity, alignment: .leading)
@@ -101,9 +108,8 @@ struct LookDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                LookTile(look: look)
-                Text(look.title).font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                Text(look.about).font(.oftlyTagline).foregroundStyle(Theme.mute)
+                PaletteCover(colours: look.palette, title: nil, height: 220)
+                PageHeader(eyebrow: look.group, title: look.title, subtitle: look.about)
                 if let error { Text(error).foregroundStyle(Theme.danger) }
                 if let m = match {
                     Text(m.summary).font(.body.weight(.semibold)).foregroundStyle(m.complete ? Theme.ok : Theme.ink)
@@ -111,7 +117,7 @@ struct LookDetailView: View {
                         ForEach(m.pieces) { p in
                             HStack(spacing: 12) {
                                 if let id = p.itemId, let it = m.items.first(where: { $0.id == id }) {
-                                    RemoteImage(path: it.imageUrl, label: it.name).frame(width: 56, height: 72).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    RemoteImage(path: it.imageUrl, label: it.name).frame(width: 56, height: 72).photoFrame(radius: 10)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(it.name).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
                                         Text("\(p.match == "exact" ? "Exact match" : p.match == "close" ? "Close match" : "Stand-in") for \(p.want)").font(.footnote).foregroundStyle(Theme.mute)
@@ -126,7 +132,7 @@ struct LookDetailView: View {
                                 Spacer(minLength: 0)
                             }
                         }
-                    }.oftlyCard()
+                    }.softCard()
                     ForEach(m.notes ?? [], id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.mute) }
                     if m.complete {
                         Button { Task { await saveOutfit(m) } } label: { Text(savedOutfit ? "Saved to your outfits" : "Save this as an outfit").frame(maxWidth: .infinity) }
@@ -221,27 +227,70 @@ struct CollectionsView: View {
     @State private var cols: [LookCollection] = []
     @State private var error: String?
     @State private var loaded = false
+    @State private var creating = false
+    @State private var newName = ""
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Collections").font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                Text("Looks you saved from Discover.").foregroundStyle(Theme.mute)
-                if let error { Text(error).foregroundStyle(Theme.danger) }
-                if loaded && cols.isEmpty { Text("Nothing here yet. Save a look from Discover and it appears in a collection.").foregroundStyle(Theme.mute) }
-                MenuGroup {
-                    ForEach(Array(cols.enumerated()), id: \.element.id) { i, c in
-                        NavigationLink { CollectionDetailView(id: c.id) } label: { MenuRow(title: c.name, detail: "\(c.looks ?? 0) look\((c.looks ?? 0) == 1 ? "" : "s")") }.buttonStyle(.plain)
-                        if i < cols.count - 1 { Divider().overlay(Theme.line) }
+            VStack(alignment: .leading, spacing: 18) {
+                PageHeader(eyebrow: "Collections", title: "Your", emphasis: "collections", subtitle: "Looks you saved from Discover, organised your way.")
+                if let error { PremiumError(message: error) { Task { await load() } } }
+                if !loaded { HStack(spacing: 12) { Skeleton(height: 170); Skeleton(height: 170) } }
+                else if cols.isEmpty && error == nil {
+                    PremiumEmpty(icon: "rectangle.stack", title: "No collections yet", message: "Save a look from Discover, or start an empty collection now.", action: "New collection") { newName = ""; creating = true }
+                }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
+                    ForEach(cols) { c in
+                        NavigationLink { CollectionDetailView(id: c.id) } label: { CollectionCard(col: c) }.buttonStyle(.plain)
                     }
                 }
-            }.padding(Theme.space)
+            }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
         }
         .background(Theme.paper).navigationTitle("Collections").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { newName = ""; creating = true } label: { Image(systemName: "plus") }.accessibilityLabel("New collection") } }
+        .alert("New collection", isPresented: $creating) {
+            TextField("Name", text: $newName)
+            Button("Create") { Task { await create() } }
+            Button("Cancel", role: .cancel) {}
+        }
         .refreshable { await load() }.task { await load() }
     }
     private func load() async {
         do { cols = try await APIClient.shared.get("/api/collections"); error = nil } catch { self.error = error.localizedDescription }
         loaded = true
+    }
+    private func create() async {
+        let n = newName.trimmingCharacters(in: .whitespaces); guard !n.isEmpty else { return }
+        do { let _: LookCollection = try await APIClient.shared.post("/api/collections", body: CollectionName(name: n)); Haptics.success(); await load() } catch { self.error = error.localizedDescription }
+    }
+}
+
+/// A collection as a 2 x 2 mosaic of its own looks' palettes (read from the collection itself), with its name and count.
+struct CollectionCard: View {
+    let col: LookCollection
+    @State private var looks: [InspoLook] = []
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ZStack {
+                if looks.isEmpty {
+                    Image(systemName: "rectangle.stack").font(.system(size: 28, weight: .light)).foregroundStyle(Theme.mute)
+                } else {
+                    let tiles = Array(looks.prefix(4))
+                    VStack(spacing: 2) {
+                        HStack(spacing: 2) { mosaic(tiles, 0); mosaic(tiles, 1) }
+                        HStack(spacing: 2) { mosaic(tiles, 2); mosaic(tiles, 3) }
+                    }
+                }
+            }
+            .frame(height: 170).frame(maxWidth: .infinity).photoFrame()
+            Text(col.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+            Text("\(col.looks ?? 0) look\((col.looks ?? 0) == 1 ? "" : "s")").font(.caption).foregroundStyle(Theme.mute)
+        }
+        .accessibilityElement(children: .combine)
+        .task { if let d: CollectionDetail = try? await APIClient.shared.get("/api/collections/\(col.id)") { looks = d.looks } }
+    }
+    @ViewBuilder private func mosaic(_ t: [InspoLook], _ i: Int) -> some View {
+        if i < t.count { HStack(spacing: 0) { ForEach(Array(t[i].palette.enumerated()), id: \.offset) { _, c in Rectangle().fill(ColourName.color(c)) } } }
+        else { Rectangle().fill(Theme.sand) }
     }
 }
 
@@ -258,10 +307,10 @@ struct CollectionDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if let error { Text(error).foregroundStyle(Theme.danger) }
+                if let error { PremiumError(message: error) { Task { await load() } } }
                 if let c = col {
-                    Text(c.name).font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                    if c.looks.isEmpty { Text("Empty for now. Save a look from Discover and it will appear here.").foregroundStyle(Theme.mute) }
+                    PageHeader(eyebrow: "Collection", title: c.name, subtitle: "\(c.looks.count) look\(c.looks.count == 1 ? "" : "s")")
+                    if c.looks.isEmpty { PremiumEmpty(icon: "rectangle.stack", title: "Empty for now", message: "Save a look from Discover and it will appear here.") }
                     ForEach(c.looks) { l in
                         VStack(alignment: .leading, spacing: 6) {
                             NavigationLink { LookDetailView(look: l) } label: { LookTile(look: l) }.buttonStyle(.plain)
@@ -270,9 +319,9 @@ struct CollectionDetailView: View {
                                 Menu("Move") { ForEach(others.filter { $0.id != id }) { o in Button(o.name) { Task { await move(l, o) } } } }.font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent)
                                 Button("Remove") { Task { await remove(l) } }.buttonStyle(GhostButtonStyle()).foregroundStyle(Theme.danger)
                             }
-                        }.oftlyCard()
+                        }.softCard()
                     }
-                } else if error == nil { ProgressView() }
+                } else if error == nil { Skeleton(height: 200) }
             }.padding(Theme.space)
         }
         .background(Theme.paper).navigationTitle(col?.name ?? "Collection").navigationBarTitleDisplayMode(.inline)

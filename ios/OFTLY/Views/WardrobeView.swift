@@ -36,7 +36,7 @@ struct WardrobeView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                MagHero(title: "Your", emphasis: "closet", text: "Everything you own, in one place.")
+                PageHeader(eyebrow: "Closet", title: "Your", emphasis: "closet", subtitle: items.isEmpty ? "Everything you own, in one place." : "\(items.count) piece\(items.count == 1 ? "" : "s") in your \(section.title.lowercased()).")
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.space).padding(.top, 4)
                 HStack(spacing: 8) {
                     ForEach(WardrobeSection.allCases) { sec in Chip(title: sec.tab, selected: section == sec) { section = sec } }
@@ -94,11 +94,12 @@ struct WardrobeView: View {
 
     @ViewBuilder private var content: some View {
         if loading && items.isEmpty { ClosetSkeleton() }
-        else if let error, items.isEmpty { ErrorState(message: error, retry: { Task { await load() } }) }
+        else if let error, items.isEmpty { PremiumError(message: error) { Task { await load() } }.padding(Theme.space) }
         else if shown.isEmpty {
-            EmptyState(title: query.isEmpty && status.isEmpty ? "Nothing on the \(section.title.lowercased()) yet" : "Nothing matches",
-                       text: query.isEmpty && status.isEmpty ? "Add a photo and OFTLY will place it here once you confirm what it is." : "Clear the search or the status filter to see everything.",
-                       action: query.isEmpty && status.isEmpty ? "Add clothes" : nil) { addHub = true }
+            PremiumEmpty(icon: "hanger", title: query.isEmpty && status.isEmpty ? "Nothing on the \(section.title.lowercased()) yet" : "Nothing matches",
+                         message: query.isEmpty && status.isEmpty ? "Add a photo and OFTLY will place it here once you confirm what it is." : "Clear the search or the status filter to see everything.",
+                         action: query.isEmpty && status.isEmpty ? "Add clothes" : nil) { addHub = true }
+            Spacer(minLength: 0)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20, pinnedViews: [.sectionHeaders]) {
@@ -106,7 +107,7 @@ struct WardrobeView: View {
                         Section {
                             GarmentGrid(items: group.1, selection: selecting ? $selected : nil)
                         } header: {
-                            Text("\(group.0) · \(group.1.count)").font(.oftlySubheading).foregroundStyle(Theme.ink)
+                            Text("\(group.0) · \(group.1.count)").font(.system(.headline, design: .serif)).foregroundStyle(Theme.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.space).padding(.vertical, 6).background(Theme.paper)
                                 .accessibilityAddTraits(.isHeader)
                         }
@@ -262,11 +263,19 @@ struct GarmentDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                RemoteImage(path: garment.imagePath, label: "Photo of \(garment.name)").frame(maxWidth: .infinity).frame(height: 360)
-                    .background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
-                Text(garment.name).font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+                RemoteImage(path: garment.imagePath, label: "Photo of \(garment.name)").frame(maxWidth: .infinity).frame(height: 420)
+                    .photoFrame(radius: 22)
+                PageHeader(eyebrow: garment.categoryLabel ?? garment.category, title: garment.name)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach([garment.primaryColor, garment.pattern, garment.brand, garment.status.capitalized].compactMap { $0 }.filter { !$0.isEmpty }, id: \.self) { t in
+                            Text(t).font(.footnote.weight(.medium)).foregroundStyle(Theme.ink).padding(.horizontal, 12).frame(minHeight: 32)
+                                .background(Capsule().fill(Theme.paper2)).overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+                        }
+                    }
+                }
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionTitle("Details")
+                    SectionHeader(title: "Details")
                     row("Section", garment.wardrobeSection.title); row("Category", garment.categoryLabel ?? garment.category); row("Colour", garment.primaryColor)
                     row("Pattern", garment.pattern); row("Brand", garment.brand); row("Fabric", garment.material); row("Status", garment.status.capitalized); row("Notes", garment.notes)
                     if let d = garment.createdAt { row("Added", String(d.prefix(10))) }
@@ -274,14 +283,14 @@ struct GarmentDetail: View {
                     if let p = garment.price, p > 0, let n = garment.wearCount, n > 0 { row("Cost per wear", String(format: "%.2f (%.0f over %d %@)", p / Double(n), p, n, n == 1 ? "wear" : "wears")) }
                 }.oftlyCard()
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionTitle("Wear history")
+                    SectionHeader(title: "Wear history")
                     if let u = usage {
                         if u.wears.isEmpty { Text("Not worn yet. Wearing is recorded when you log an outfit.").foregroundStyle(Theme.mute) }
                         ForEach(u.wears) { Text($0.date).foregroundStyle(Theme.ink) }
                     } else { ProgressView() }
                 }.oftlyCard()
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionTitle("In saved outfits")
+                    SectionHeader(title: "In saved outfits")
                     if let u = usage {
                         if u.outfits.isEmpty { Text("Not part of a saved outfit.").foregroundStyle(Theme.mute) }
                         ForEach(u.outfits) { Text($0.name.isEmpty ? "Outfit \($0.id)" : $0.name).foregroundStyle(Theme.ink) }

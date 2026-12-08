@@ -117,7 +117,7 @@ struct LooksList: View {
             if model.loading && model.looks.isEmpty && model.failure == nil { VStack(spacing: 14) { Skeleton(height: 200); Skeleton(height: 120) } }
             else if let f = model.failure, model.looks.isEmpty { SectionNotice(title: "Your outfits didn’t load", failure: f) { model.reload() } }
             else if let m = model.message, model.looks.isEmpty {
-                VStack(alignment: .leading, spacing: 8) { Text("Nothing to style yet").font(.oftlySubheading); Text(m).foregroundStyle(Theme.mute) }.oftlyCard()
+                PremiumEmpty(icon: "hanger", title: "Nothing to style yet", message: m)
             }
             if let f = model.failure, !model.looks.isEmpty { SectionNotice(title: "Couldn’t refresh your outfits", failure: f) { model.reload() } }
             ForEach(Array(model.looks.enumerated()), id: \.element.id) { index, look in
@@ -141,7 +141,7 @@ struct LooksView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                MagHero(title: anchor == nil ? "Style" : "Styled around", emphasis: anchor?.name ?? "me", text: "Outfits built only from clothes you own.")
+                PageHeader(eyebrow: "Stylist", title: anchor == nil ? "Style" : "Styled around", emphasis: anchor?.name ?? "me", subtitle: "Outfits built only from clothes you own.")
                 OccasionChips(selection: $occasion)
                 LooksList(model: model)
                 Button("Show other outfits") { Task { await model.load(occasion: occasion, reshuffle: true) } }.buttonStyle(QuietButtonStyle())
@@ -182,12 +182,12 @@ struct LookCard: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(look.items) { g in
-                        RemoteImage(path: g.imagePath, label: g.name).frame(width: 112, height: 144)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        RemoteImage(path: g.imagePath, label: g.name).frame(width: 132, height: 172)
+                            .photoFrame(radius: 14)
                     }
                 }
             }
-            if let t = look.style?.title, !t.isEmpty { Text(t).font(.oftlySubheading).foregroundStyle(Theme.ink) }
+            if let t = look.style?.title, !t.isEmpty { Text(t).font(.system(.title3, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader) }
             Text(look.items.map(\.name).joined(separator: ", ")).font(.subheadline).foregroundStyle(Theme.ink)
             if let story = look.style?.story, !story.isEmpty { Text(story).font(.footnote).foregroundStyle(Theme.mute) }
             else if !look.reason.isEmpty { Text(look.reason).font(.footnote).foregroundStyle(Theme.mute) }
@@ -199,7 +199,7 @@ struct LookCard: View {
                 Button("Not for me") { Task { await onReject() } }.buttonStyle(GhostButtonStyle()).foregroundStyle(Theme.mute)
             }
         }
-        .oftlyCard()
+        .softCard()
         .sheet(item: Binding(get: { changingSlot.map { SlotID(id: $0) } }, set: { if $0 == nil { changingSlot = nil } })) { s in
             ChoosePieceSheet(slot: s.id, current: look.items.first(where: { $0.slot == s.id }), options: options, loading: loadingOptions) { o in
                 changingSlot = nil; Task { await onSwap(o) }
@@ -257,7 +257,7 @@ struct VerdictBanner: View {
             }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.sand))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.paper2))
         .accessibilityElement(children: .combine)
     }
 }

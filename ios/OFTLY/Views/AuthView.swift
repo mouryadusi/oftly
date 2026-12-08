@@ -21,8 +21,7 @@ struct AuthView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Wordmark().padding(.top, 24)
-                MagHero(title: creating ? "Create your" : "Welcome", emphasis: creating ? "wardrobe" : "back", text: "Edit your closet, not your budget.")
+                AuthHero(creating: creating)
                 if let n = session.notice { Text(n).font(.footnote).foregroundStyle(Theme.mute) }
                 VStack(spacing: 12) {
                     if creating {
@@ -66,7 +65,7 @@ struct AuthView: View {
                             .overlay(RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous).stroke(Theme.line, lineWidth: 1))
                     }
                 }
-                if let error { Text(error).foregroundStyle(Theme.danger).accessibilityLabel("Error: \(error)") }
+                if let error { PremiumError(message: error).accessibilityLabel("Error: \(error)") }
                 Button(action: submit) { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text(creating ? "Create account" : "Sign in") } }.frame(maxWidth: .infinity) }
                     .buttonStyle(PrimaryButtonStyle()).disabled(busy || !valid)
                 Button(creating ? "I already have an account" : "Create an account") { creating.toggle(); error = nil; touched = []; confirm = "" }
@@ -79,7 +78,7 @@ struct AuthView: View {
                     Button("Help") { web = WebPage(url: Legal.supportURL) }
                     Button("Accessibility") { showA11y = true }
                 }.font(.footnote).foregroundStyle(Theme.mute).frame(maxWidth: .infinity)
-            }.padding(Theme.space)
+            }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
         }
         .background(Theme.paper.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
@@ -90,9 +89,9 @@ struct AuthView: View {
     }
 
     private func field<C: View>(_ label: String, @ViewBuilder _ c: () -> C) -> some View {
-        c().padding(.horizontal, 14).frame(minHeight: Theme.minTap)
-            .background(RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: Theme.buttonRadius, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        c().padding(.horizontal, 16).frame(minHeight: Theme.minTap)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.paper2))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.line, lineWidth: 1))
             .accessibilityLabel(label)
     }
 
@@ -165,5 +164,40 @@ enum Legal {
         let s = (Bundle.main.object(forInfoDictionaryKey: key) as? String) ?? ""
         if let u = URL(string: s), s.hasPrefix("http"), !s.contains("YOUR_WEBSITE") { return u }
         return pageURL(page)
+    }
+}
+
+
+/// Welcome panel: the mark, a serif headline and the three things OFTLY does. Shown on sign in and create account (the first-run onboarding is this screen plus the "Let's build your wardrobe" sheet; there is no long walkthrough).
+struct AuthHero: View {
+    let creating: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Wordmark().padding(.top, 8)
+            VStack(alignment: .leading, spacing: 10) {
+                PageHeader(eyebrow: creating ? "Welcome to OFTLY" : "Good to see you", title: creating ? "Build your" : "Welcome", emphasis: creating ? "wardrobe" : "back",
+                           subtitle: "Edit your closet, not your budget.")
+                if creating {
+                    VStack(alignment: .leading, spacing: 12) {
+                        point("camera", "Photograph your clothes", "Several at once, or a whole outfit.")
+                        point("wand.and.stars", "OFTLY sorts them", "Garments are found, cut out and organised for you to check.")
+                        point("sparkles", "Get styled from what you own", "Outfits and ideas built from your own wardrobe.")
+                    }.padding(.top, 6)
+                }
+            }
+            .padding(Atelier.gutter)
+            .background(RoundedRectangle(cornerRadius: Atelier.cardRadius + 4, style: .continuous).fill(Theme.paper2))
+            .overlay(RoundedRectangle(cornerRadius: Atelier.cardRadius + 4, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        }
+    }
+    private func point(_ icon: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
+                .frame(width: 32, height: 32).background(Circle().fill(Theme.panel)).overlay(Circle().stroke(Theme.line, lineWidth: 1)).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text(detail).font(.footnote).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
+            }
+        }.accessibilityElement(children: .combine)
     }
 }

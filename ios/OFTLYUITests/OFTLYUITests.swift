@@ -38,11 +38,11 @@ final class OFTLYUITests: XCTestCase {
         field.tap(); field.typeText(email)
         let pass = app.secureTextFields["Password"]; pass.tap(); pass.typeText(pw)
         app.buttons["Sign in"].tap()
-        for tab in ["Style Me", "Closet", "Face-Off", "Refresh", "You"] {
+        for tab in ["Home", "Closet", "Discover", "Stylist", "You"] {
             XCTAssertTrue(app.tabBars.buttons[tab].waitForExistence(timeout: 20), "\(tab) tab missing")
         }
         app.tabBars.buttons["You"].tap()
-        XCTAssertTrue(app.staticTexts["Discover"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Face-Off"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Closet"].tap()
         XCTAssertTrue(app.buttons["Add item"].waitForExistence(timeout: 10))
     }
