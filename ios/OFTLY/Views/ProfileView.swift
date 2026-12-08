@@ -149,23 +149,30 @@ struct PreferencesView: View {
     @State private var loaded = false
 
     var body: some View {
-        Form {
-            Section("About you") {
-                TextField("Preferred name", text: $name).textContentType(.givenName)
-                TextField("Body type (optional)", text: $body_)
-                TextField("Clothing size (optional)", text: $clothing)
-                TextField("Shoe size (optional)", text: $shoe)
-            }
-            Section { TextField("Home city (for weather)", text: $city).textContentType(.addressCity)
-                      Toggle("Use weather for suggestions", isOn: $useWeather) }
-                header: { Text("Weather") } footer: { Text("Off by default. When on, only the place name is sent to the Open-Meteo weather service, never your account, photos or wardrobe.") }
-            Section { TextField("Styles, e.g. minimal, classic", text: $styles).textInputAutocapitalization(.never)
-                      TextField("Favourite colours, e.g. navy, cream", text: $colours).textInputAutocapitalization(.never) }
-                header: { Text("Your taste") } footer: { Text("Separate with commas. Sizes and body type are kept for you and are not used to score outfits.") }
-            if let error { Section { Text(error).foregroundStyle(Theme.danger) } }
-            Section { Button(busy ? "Saving" : "Save") { Task { await save() } }.disabled(busy).buttonStyle(PrimaryButtonStyle()).listRowInsets(EdgeInsets()) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                PageHeader(eyebrow: "Profile", title: "Edit your", emphasis: "profile")
+                VStack(alignment: .leading, spacing: 16) {
+                    LabeledField(title: "Preferred name", text: $name)
+                    LabeledField(title: "Body type (optional)", text: $body_)
+                    LabeledField(title: "Clothing size (optional)", text: $clothing)
+                    LabeledField(title: "Shoe size (optional)", text: $shoe)
+                }.softCard()
+                VStack(alignment: .leading, spacing: 14) {
+                    LabeledField(title: "Home city (for weather)", text: $city)
+                    Toggle("Use weather for suggestions", isOn: $useWeather).tint(Theme.accent).font(.body.weight(.medium))
+                    Text("Off by default. When on, only the place name is sent to the Open-Meteo weather service, never your account, photos or wardrobe.").font(.footnote).foregroundStyle(Theme.mute)
+                }.softCard()
+                VStack(alignment: .leading, spacing: 14) {
+                    LabeledField(title: "Styles", text: $styles, prompt: "minimal, classic", lowercase: true)
+                    LabeledField(title: "Favourite colours", text: $colours, prompt: "navy, cream", lowercase: true)
+                    Text("Separate with commas. Sizes and body type are kept for you and are not used to score outfits.").font(.footnote).foregroundStyle(Theme.mute)
+                }.softCard()
+                if let error { PremiumError(message: error) }
+                Button { Task { await save() } } label: { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text("Save") } }.frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle()).disabled(busy)
+            }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
         }
-        .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
+        .background(Theme.paper).tint(Theme.accent)
         .navigationTitle("Edit profile").navigationBarTitleDisplayMode(.inline)
         .task {
             guard !loaded else { return }

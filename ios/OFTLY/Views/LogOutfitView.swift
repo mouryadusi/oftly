@@ -101,7 +101,7 @@ struct LogOutfitView: View {
                     HStack(alignment: .top, spacing: 12) {
                         if let cut = e.cutUrl { RemoteImage(path: cut, label: "Cut-out of the \(e.name.lowercased())").frame(width: 76, height: 96).photoFrame(radius: 10) }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(e.name).font(.oftlySubheading).foregroundStyle(Theme.ink)
+                            Text(e.name).font(.system(.headline, design: .serif)).foregroundStyle(Theme.ink)
                             Text(stateLabel(e) + (e.confidence.map { ", \(Int(($0 * 100).rounded()))% sure" } ?? "")).font(.footnote).foregroundStyle(Theme.mute)
                             if let m = e.match { Text("Matches \(m.name)").font(.footnote).foregroundStyle(Theme.ink) }
                             if let r = e.reason { Text(r).font(.footnote).foregroundStyle(Theme.mute) }
@@ -183,17 +183,30 @@ private struct CorrectSheet: View {
     @State private var error: String?
     var body: some View {
         NavigationStack {
-            List {
-                Section("In this outfit") {
-                    ForEach(view.outfit?.items ?? []) { i in toggle(i.name, keep.contains(i.id)) { flip(&keep, i.id) } }
-                }
-                Section("Add from your closet") {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageHeader(eyebrow: "Outfit log", title: "Correct", emphasis: "garments", subtitle: "Keep or remove what was recognised, and add pieces from your closet. An outfit needs at least two.")
                     let have = Set((view.outfit?.items ?? []).map(\.id))
-                    ForEach(closet.filter { !have.contains($0.id) && $0.status == "available" }) { g in toggle(g.name, add.contains(g.id)) { flip(&add, g.id) } }
-                }
-                if let error { Section { Text(error).foregroundStyle(Theme.danger) } }
+                    RowGroup(title: "In this outfit") {
+                        let items = view.outfit?.items ?? []
+                        ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
+                            toggle(it.name, keep.contains(it.id)) { flip(&keep, it.id) }
+                            if i < items.count - 1 { Divider().overlay(Theme.line).padding(.leading, 16) }
+                        }
+                    }
+                    let extras = closet.filter { !have.contains($0.id) && $0.status == "available" }
+                    if !extras.isEmpty {
+                        RowGroup(title: "Add from your closet") {
+                            ForEach(Array(extras.enumerated()), id: \.element.id) { i, g in
+                                toggle(g.name, add.contains(g.id)) { flip(&add, g.id) }
+                                if i < extras.count - 1 { Divider().overlay(Theme.line).padding(.leading, 16) }
+                            }
+                        }
+                    }
+                    if let error { PremiumError(message: error) }
+                }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
             }
-            .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
+            .background(Theme.paper).tint(Theme.accent)
             .navigationTitle("Correct garments").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -204,7 +217,7 @@ private struct CorrectSheet: View {
     }
     private func flip(_ s: inout Set<Int>, _ id: Int) { if s.contains(id) { s.remove(id) } else { s.insert(id) } }
     private func toggle(_ t: String, _ on: Bool, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) { HStack { Text(t).foregroundStyle(Theme.ink); Spacer(); Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(Theme.accent) } }
+        Button(action: a) { HStack { Text(t).font(.body.weight(.medium)).foregroundStyle(Theme.ink); Spacer(); Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Theme.accent : Theme.mute) }.padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(on ? [.isSelected] : [])
     }
     private func save() async {
         do { let v: LogView = try await APIClient.shared.patch("/api/log-outfit/\(view.id)", body: LogCorrectBody(itemIds: Array(keep.union(add)))); onSaved(v); dismiss() }

@@ -138,7 +138,7 @@ struct LookDetailView: View {
                         Button { Task { await saveOutfit(m) } } label: { Text(savedOutfit ? "Saved to your outfits" : "Save this as an outfit").frame(maxWidth: .infinity) }
                             .buttonStyle(PrimaryButtonStyle()).disabled(savedOutfit)
                     }
-                } else if error == nil { ProgressView() }
+                } else if error == nil { Skeleton(height: 200) }
                 if let notice { Text(notice).font(.footnote).foregroundStyle(Theme.mute) }
                 HStack(spacing: 10) {
                     Button { saving = true } label: { Text("Save to a collection").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
@@ -175,21 +175,26 @@ struct SaveToCollectionSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("Collections") {
-                    ForEach(cols) { c in
-                        Button { Task { await toggle(c) } } label: {
-                            HStack { Text(c.name).foregroundStyle(Theme.ink); Spacer(); if inCols.contains(c.id) { Image(systemName: "checkmark").foregroundStyle(Theme.accent) } }
-                        }.accessibilityAddTraits(inCols.contains(c.id) ? [.isSelected] : [])
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageHeader(eyebrow: "Save look", title: look.title, subtitle: "Choose where to keep it.")
+                    if let error { PremiumError(message: error) }
+                    RowGroup(title: "Collections") {
+                        ForEach(Array(cols.enumerated()), id: \.element.id) { i, c in
+                            Button { Task { await toggle(c) } } label: {
+                                HStack { Text(c.name).font(.body.weight(.medium)).foregroundStyle(Theme.ink); Spacer(); Image(systemName: inCols.contains(c.id) ? "checkmark.circle.fill" : "circle").foregroundStyle(inCols.contains(c.id) ? Theme.accent : Theme.mute) }
+                                    .padding(.horizontal, 16).frame(minHeight: 52).contentShape(Rectangle())
+                            }.buttonStyle(.plain).accessibilityAddTraits(inCols.contains(c.id) ? [.isSelected] : [])
+                            if i < cols.count - 1 { Divider().overlay(Theme.line).padding(.leading, 16) }
+                        }
                     }
-                }
-                Section("New collection") {
-                    TextField("Name", text: $newName)
-                    Button("Create and save") { Task { await create() } }.disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-                if let error { Section { Text(error).foregroundStyle(Theme.danger) } }
+                    VStack(alignment: .leading, spacing: 10) {
+                        LabeledField(title: "New collection", text: $newName, prompt: "Name")
+                        Button("Create and save") { Task { await create() } }.buttonStyle(QuietButtonStyle()).disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }.softCard()
+                }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
             }
-            .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
+            .background(Theme.paper).tint(Theme.accent)
             .navigationTitle("Save look").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { onDone(); dismiss() } } }
             .task { await load() }

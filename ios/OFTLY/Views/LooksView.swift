@@ -269,7 +269,7 @@ struct ChoosePieceSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if loading { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+                if loading { Skeleton(height: 200).frame(maxWidth: .infinity, minHeight: 200) }
                 else if options.isEmpty {
                     Text("You have no other available \(slot) to try. Add more to your wardrobe and they will show up here.").foregroundStyle(Theme.mute).padding(Theme.space)
                 } else {

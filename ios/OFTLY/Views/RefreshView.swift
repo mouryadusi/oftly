@@ -12,74 +12,75 @@ struct RefreshView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                MagHero(title: "Your wardrobe has more potential.", emphasis: "Let’s unlock it.", text: "Based on your actual wear history and pieces. Nothing here is estimated.")
-                if let error { ErrorState(message: error) { Task { await load() } }.frame(height: 180) }
-                if loading && ins == nil { ProgressView().frame(maxWidth: .infinity, minHeight: 160) }
+            VStack(alignment: .leading, spacing: Atelier.section) {
+                PageHeader(eyebrow: "Closet refresh", title: "Your wardrobe has more", emphasis: "potential.", subtitle: "Based on your actual wear history and pieces. Nothing here is estimated.")
+                if let error { PremiumError(message: error) { Task { await load() } } }
+                if loading && ins == nil { Skeleton(height: 220) }
                 if let ins {
-                    block("Underused items") {
-                        if resting.isEmpty { Text("Everything has had a recent outing.").foregroundStyle(Theme.mute) }
+                    section("Underused items", sub: resting.isEmpty ? nil : "\(ins.dormant90d ?? resting.count) not worn in the last 90 days (\(ins.neverWorn) never worn).") {
+                        if resting.isEmpty { PremiumEmpty(icon: "checkmark.seal", title: "Everything has had an outing", message: "Nothing has been resting for 90 days.").softCard(padding: 0) }
                         else {
-                            let n = ins.dormant90d ?? resting.count
-                            Text("\(n) item\(n == 1 ? "" : "s") not worn in the last 90 days (\(ins.neverWorn) never worn).").font(.footnote).foregroundStyle(Theme.mute)
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(alignment: .top, spacing: 12) {
-                                    ForEach(resting) { g in
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            RemoteImage(path: g.imagePath, label: g.name).frame(width: 130, height: 168).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                            Text(g.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(2).frame(width: 130, alignment: .leading)
-                                            Text(g.lastWorn.map { "Last worn " + $0 } ?? "Never worn").font(.caption).foregroundStyle(Theme.mute)
-                                        }
+                            Rail { ForEach(resting) { g in
+                                NavigationLink(value: g) {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        GarmentCard(garment: g, width: 150)
+                                        Text(g.lastWorn.map { "Last worn " + $0 } ?? "Never worn").font(.caption2).foregroundStyle(Theme.rose).padding(.horizontal, 2)
                                     }
-                                }
-                            }
+                                }.buttonStyle(.plain)
+                            } }
                         }
                     }
-                    block("Style differently") {
+                    section("Style differently", sub: nil) {
                         if let once {
-                            Text("You’ve only worn your \(once.name) once.").foregroundStyle(Theme.mute)
-                            Button("See new looks with it") { askText = "Style my \(once.name)" }.buttonStyle(GhostButtonStyle())
+                            HStack(spacing: 12) {
+                                Text("You’ve only worn your \(once.name) once.").font(.subheadline).foregroundStyle(Theme.ink)
+                                Spacer(minLength: 0)
+                                Button("See new looks") { askText = "Style my \(once.name)" }.buttonStyle(QuietButtonStyle())
+                            }.softCard()
                         }
                         if let w = ed?.onePieceWays, !w.ways.isEmpty {
-                            Text("Your \(w.item.name) works in \(w.ways.count) different outfits.").foregroundStyle(Theme.mute)
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(alignment: .top, spacing: 12) {
-                                    ForEach(w.ways) { way in
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            LazyVGrid(columns: [GridItem(.fixed(72), spacing: 6), GridItem(.fixed(72), spacing: 6)], spacing: 6) {
-                                                ForEach(way.items.prefix(4)) { x in RemoteImage(path: x.imageUrl, label: x.name).frame(width: 72, height: 90).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous)) }
-                                            }.frame(width: 150, alignment: .leading)
-                                            Text(way.style?.title ?? "").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 150, alignment: .leading)
-                                        }
-                                    }
+                            Text("Your \(w.item.name) works in \(w.ways.count) different outfits.").font(.footnote).foregroundStyle(Theme.mute)
+                            Rail { ForEach(w.ways) { way in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    LazyVGrid(columns: [GridItem(.fixed(72), spacing: 6), GridItem(.fixed(72), spacing: 6)], spacing: 6) {
+                                        ForEach(way.items.prefix(4)) { x in RemoteImage(path: x.imageUrl, label: x.name).frame(width: 72, height: 90).photoFrame(radius: 12) }
+                                    }.frame(width: 150, alignment: .leading)
+                                    Text(way.style?.title ?? "").font(.system(.subheadline, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 150, alignment: .leading)
                                 }
-                            }
-                        } else if once == nil { Text("Add a few more pieces and OFTLY will show new ways to wear them.").foregroundStyle(Theme.mute) }
+                            } }
+                        } else if once == nil { PremiumEmpty(icon: "sparkles", title: "Nothing to restyle yet", message: "Add a few more pieces and OFTLY will show new ways to wear them.").softCard(padding: 0) }
                     }
-                    block("Missing pieces") {
-                        if let u = ins.unlock {
-                            Text("1 \(u.label.replacingOccurrences(of: "^an? ", with: "", options: .regularExpression)) could add \(u.gain) new outfit combination\(u.gain == 1 ? "" : "s").").font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
-                            if let b = u.basis { Text("Counted from \(b). It counts combinations, not how good each one is.").font(.footnote).foregroundStyle(Theme.mute) }
-                        }
-                        if let g = ins.gaps, !g.isEmpty { ForEach(g) { Text("• " + $0.message).foregroundStyle(Theme.ink) } }
-                        else { Text("No gaps found in your core pieces.").foregroundStyle(Theme.mute) }
-                        if let d = ins.duplicates, !d.isEmpty {
-                            Text("Possible duplicates").font(.oftlySubheading).foregroundStyle(Theme.ink).padding(.top, 6)
-                            ForEach(d) { x in Text("• " + (x.names ?? []).joined(separator: " and ") + (x.reason.map { " · " + $0 } ?? "")).font(.subheadline).foregroundStyle(Theme.ink) }
-                        }
+                    section("Missing pieces", sub: nil) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            if let u = ins.unlock {
+                                Text("1 \(u.label.replacingOccurrences(of: "^an? ", with: "", options: .regularExpression)) could add \(u.gain) new outfit combination\(u.gain == 1 ? "" : "s").").font(.system(.title3, design: .serif).weight(.medium)).foregroundStyle(Theme.ink)
+                                if let b = u.basis { Text("Counted from \(b). It counts combinations, not how good each one is.").font(.footnote).foregroundStyle(Theme.mute) }
+                            }
+                            if let g = ins.gaps, !g.isEmpty { ForEach(g) { x in Label { Text(x.message).font(.subheadline).foregroundStyle(Theme.ink) } icon: { Image(systemName: "circle.fill").font(.system(size: 5)).foregroundStyle(Theme.mute) } } }
+                            else { Text("No gaps found in your core pieces.").font(.subheadline).foregroundStyle(Theme.mute) }
+                            if let d = ins.duplicates, !d.isEmpty {
+                                Eyebrow("Possible duplicates").padding(.top, 6)
+                                ForEach(d) { x in Text((x.names ?? []).joined(separator: " and ") + (x.reason.map { " · " + $0 } ?? "")).font(.subheadline).foregroundStyle(Theme.ink) }
+                            }
+                        }.softCard()
                     }
                 }
-            }.padding(Theme.space)
+            }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
         }
         .background(Theme.paper)
         .oftlyChrome()
+        .navigationDestination(for: Garment.self) { GarmentDetail(garment: $0, onChange: { Task { await load() } }) }
         .navigationDestination(item: $askText) { AskView(initial: $0) }
         .refreshable { await load() }
         .task { await load() }
     }
 
-    private func block<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) { SectionTitle(title); c() }.oftlyCard()
+    private func section<C: View>(_ title: String, sub: String?, @ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: title)
+            if let sub { Text(sub).font(.footnote).foregroundStyle(Theme.mute) }
+            c()
+        }
     }
 
     private func load() async {

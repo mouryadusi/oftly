@@ -91,20 +91,6 @@ struct GhostButtonStyle: ButtonStyle {
     }
 }
 
-/// White card with a hairline border (website .card, .mod).
-struct CardStyle: ViewModifier {
-    var padding: CGFloat = 16
-    func body(content: Content) -> some View {
-        content.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Atelier.cardRadius, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: Atelier.cardRadius, style: .continuous).stroke(Theme.line, lineWidth: 1))
-            .shadow(color: Atelier.shadow, radius: 14, y: 6)
-    }
-}
-extension View {
-    func oftlyCard(padding: CGFloat = 16) -> some View { modifier(CardStyle(padding: padding)) }
-}
-
 /// A rounded filter chip (website .chip, .on = selected).
 struct Chip: View {
     let title: String
@@ -120,58 +106,6 @@ struct Chip: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
-    }
-}
-
-/// Serif section heading (website h2 in .mod).
-struct SectionTitle: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.oftlyHeading).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader) }
-}
-
-/// Page opening: serif headline with an optional italic rose tail, and a muted line under it (website .mag-hero).
-struct MagHero: View {
-    let title: String
-    var emphasis: String? = nil
-    var text: String? = nil
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Group {
-                if let emphasis { Text(title + " ").foregroundStyle(Theme.ink) + Text(emphasis).italic().foregroundStyle(Theme.rose) }
-                else { Text(title).foregroundStyle(Theme.ink) }
-            }
-            .font(.oftlyTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            if let text { Text(text).font(.oftlyTagline).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true) }
-        }
-    }
-}
-
-/// One row of a menu list (website ul.menu).
-struct MenuRow: View {
-    let title: String
-    var detail: String? = nil
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
-                if let detail { Text(detail).font(.footnote).foregroundStyle(Theme.mute) }
-            }
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.mute).accessibilityHidden(true)
-        }
-        .padding(.horizontal, 16).frame(minHeight: 56).contentShape(Rectangle())
-    }
-}
-
-/// A group of rows in one bordered card.
-struct MenuGroup<Content: View>: View {
-    @ViewBuilder var content: () -> Content
-    var body: some View {
-        VStack(spacing: 0) { content() }
-            .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).stroke(Theme.line, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
     }
 }
 

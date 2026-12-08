@@ -71,12 +71,15 @@ struct UnreachableView: View {
 /// Five destinations: Home, Closet, Discover, Stylist, You. Face-Off and Refresh (the website's other tools) live in You > Tools so nothing was removed.
 struct MainTabs: View {
     @State private var tab = 0
+    @State private var hub = false
     @State private var adding = false
+    @State private var extracting = false
+    @State private var pending: AddChoice?
     @State private var refreshToken = 0
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack { TodayView(onAdd: { adding = true }).id(refreshToken) }
+            NavigationStack { TodayView(onAdd: { hub = true }).id(refreshToken) }
                 .tabItem { Label("Home", systemImage: tab == 0 ? "house.fill" : "house") }.tag(0)
             WardrobeView().tabItem { Label("Closet", systemImage: tab == 1 ? "tshirt.fill" : "tshirt") }.tag(1)
             NavigationStack { DiscoverView() }.tabItem { Label("Discover", systemImage: tab == 2 ? "sparkle.magnifyingglass" : "magnifyingglass") }.tag(2)
@@ -85,6 +88,11 @@ struct MainTabs: View {
         }
         .animation(Motion.off ? nil : .easeInOut(duration: 0.2), value: tab)
         .tint(Theme.accent)
+        .sheet(isPresented: $hub, onDismiss: {
+            switch pending { case .photos: extracting = true; case .manual: adding = true; case nil: break }
+            pending = nil
+        }) { AddClothesHub { pending = $0; hub = false }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible) }
         .sheet(isPresented: $adding) { GarmentEditor { _ in refreshToken += 1 } }
+        .sheet(isPresented: $extracting, onDismiss: { refreshToken += 1 }) { NavigationStack { ExtractView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { extracting = false } } } } }
     }
 }

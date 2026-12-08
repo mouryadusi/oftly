@@ -226,3 +226,108 @@ struct Toast: View {
             .shadow(color: .black.opacity(0.15), radius: 10, y: 4).accessibilityAddTraits(.isStaticText)
     }
 }
+
+// MARK: - Closet and home building blocks (R4 correction)
+
+/// The one garment card used everywhere a garment is shown (closet grid, home rails): a studio-lit portrait photograph, a serif name,
+/// a colour dot with the category, and how often it was worn. Favourite and status are badges on the photograph.
+struct GarmentCard: View {
+    let garment: Garment
+    var width: CGFloat? = nil
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            RemoteImage(path: garment.imagePath, label: "").aspectRatio(3.0 / 4.0, contentMode: .fit)
+                .frame(width: width)
+                .background(LinearGradient(colors: [Theme.paper2, Theme.sand], startPoint: .top, endPoint: .bottom))
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                .shadow(color: Atelier.shadow, radius: 10, y: 5)
+                .overlay(alignment: .topTrailing) {
+                    if garment.favorite {
+                        Image(systemName: "heart.fill").font(.caption.weight(.bold)).foregroundStyle(Theme.rose)
+                            .frame(width: 28, height: 28).background(Circle().fill(Theme.paper.opacity(0.94))).padding(8)
+                    }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if garment.status != "available" {
+                        Text(garment.status.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.onAccent)
+                            .padding(.horizontal, 9).padding(.vertical, 4).background(Capsule().fill(Theme.accent)).padding(8)
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if (A11yGlobal.s["cvd"] ?? "off") != "off", !garment.primaryColor.isEmpty {
+                        Text(garment.primaryColor.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 8).padding(.vertical, 4).background(Capsule().fill(Theme.paper.opacity(0.94))).padding(8)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(garment.name).font(.system(.subheadline, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                HStack(spacing: 6) {
+                    if !garment.primaryColor.isEmpty { Circle().fill(ColourName.color(garment.primaryColor)).frame(width: 9, height: 9).overlay(Circle().stroke(Theme.line, lineWidth: 1)).accessibilityHidden(true) }
+                    Text(garment.categoryLabel ?? garment.category.capitalized).font(.caption).foregroundStyle(Theme.mute).lineLimit(1)
+                }
+                if let n = garment.wearCount { Text(n == 0 ? "Not worn yet" : "Worn \(n)×").font(.caption2).foregroundStyle(Theme.mute) }
+            }.padding(.horizontal, 2)
+        }
+        .frame(width: width)
+    }
+}
+
+/// Capsule segmented control (replaces rows of chips where exactly one choice is always active).
+struct SegmentPill<T: Hashable>: View {
+    let items: [T]
+    let title: (T) -> String
+    @Binding var selection: T
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(items, id: \.self) { i in
+                Button { selection = i } label: {
+                    Text(title(i)).font(.subheadline.weight(.semibold)).foregroundStyle(selection == i ? Theme.onAccent : Theme.ink)
+                        .frame(maxWidth: .infinity, minHeight: 40).background(Capsule().fill(selection == i ? Theme.accent : Color.clear))
+                }.buttonStyle(.plain).accessibilityAddTraits(selection == i ? [.isSelected] : [])
+            }
+        }
+        .padding(4).background(Capsule().fill(Theme.paper2)).overlay(Capsule().stroke(Theme.line, lineWidth: 1))
+        .animation(Motion.off ? nil : .easeInOut(duration: 0.2), value: selection)
+    }
+}
+
+/// Round icon over a short label: Home's quick actions. Wrap in a Button or NavigationLink.
+struct QuickAction: View {
+    let icon: String
+    let title: String
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon).font(.system(size: 20, weight: .regular)).foregroundStyle(Theme.ink)
+                .frame(width: 58, height: 58).background(Circle().fill(Theme.paper2)).overlay(Circle().stroke(Theme.line, lineWidth: 1)).accessibilityHidden(true)
+            Text(title).font(.caption.weight(.medium)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
+        }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+    }
+}
+
+/// A labelled text field in the app's own style (replaces Form rows).
+struct LabeledField: View {
+    let title: String
+    @Binding var text: String
+    var prompt: String = ""
+    var keyboard: UIKeyboardType = .default
+    var lowercase = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Eyebrow(title)
+            TextField(prompt, text: $text).keyboardType(keyboard).textInputAutocapitalization(lowercase ? .never : .sentences).autocorrectionDisabled(lowercase)
+                .foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(minHeight: 48)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.paper2))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        }
+    }
+}
+
+/// Horizontal rail of fixed-width items with the app's standard gutter.
+struct Rail<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) { HStack(alignment: .top, spacing: 14) { content() }.padding(.horizontal, Atelier.gutter) }
+            .padding(.horizontal, -Atelier.gutter)
+    }
+}

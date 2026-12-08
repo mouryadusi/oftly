@@ -134,7 +134,7 @@ struct AgeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Wordmark().padding(.top, 24)
-                MagHero(title: "One quick", emphasis: "question", text: "A range only, never a birth date. It can't be changed afterwards.")
+                PageHeader(title: "One quick", emphasis: "question", subtitle: "A range only, never a birth date. It can't be changed afterwards.")
                 Picker("Your age", selection: $band) {
                     Text("Choose your age range").tag(AgeBand?.none)
                     ForEach(AgeBand.allCases) { Text($0.label).tag(AgeBand?.some($0)) }

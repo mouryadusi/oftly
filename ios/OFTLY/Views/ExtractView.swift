@@ -185,7 +185,8 @@ struct ExtractView: View {
                 StepIndicator(steps: ["Choose", "Analyse", "Review", "Done"], current: { switch model.stage { case .select: return 0; case .processing: return 1; case .review: return 2; case .done: return 3 } }())
                 notices
                 if let e = model.error {
-PremiumError(message: e, retry: model.stage == .processing ? { model.checkAgain() } : nil).accessibilityLabel("Error: \(e)")
+if model.stage == .processing { PremiumError(message: e) { model.checkAgain() }.accessibilityLabel("Error: \(e)") }
+                    else { PremiumError(message: e).accessibilityLabel("Error: \(e)") }
                 }
                 switch model.stage {
                 case .select: selectStage
@@ -217,31 +218,40 @@ PremiumError(message: e, retry: model.stage == .processing ? { model.checkAgain(
         if let s = status, !s.available {
 PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", message: (s.reason ?? "Garment cut-outs are not available on this server.") + " Nothing is added until a recognition model is set up. You can still add items by hand or from a product link.")
         } else if let s = status, !(s.evaluation?.claimsAllowed ?? false) {
-            Text("Garment recognition is experimental and has not been accuracy-tested yet. Check every item before it is added.").font(.footnote).foregroundStyle(Theme.mute).oftlyCard()
+            Label("Recognition is experimental and has not been accuracy-tested yet. Check every item before it is added.", systemImage: "info.circle").font(.footnote).foregroundStyle(Theme.mute).softCard(padding: 14)
         }
     }
 
     // MARK: 1. choose
 
     private var selectStage: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            PhotosPicker(selection: $picks, maxSelectionCount: BatchModel.maxPhotos - model.photos.count, matching: .images) {
-                Label("Upload multiple photos", systemImage: "photo.on.rectangle.angled").frame(maxWidth: .infinity)
-            }.buttonStyle(PrimaryButtonStyle()).disabled(model.photos.count >= BatchModel.maxPhotos)
-            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button { camera = true } label: { Label("Take photograph", systemImage: "camera").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
-            }
-            if !model.photos.isEmpty {
-                SectionHeader(title: "\(model.photos.count) photo\(model.photos.count == 1 ? "" : "s") selected")
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
+            if model.photos.isEmpty {
+                PhotosPicker(selection: $picks, maxSelectionCount: BatchModel.maxPhotos - model.photos.count, matching: .images) {
+                    VStack(spacing: 14) {
+                        Image(systemName: "photo.on.rectangle.angled").font(.system(size: 34, weight: .light)).foregroundStyle(Theme.ink)
+                        Text("Choose photos").font(.system(.title3, design: .serif).weight(.medium)).foregroundStyle(Theme.ink)
+                        Text("Up to \(BatchModel.maxPhotos) at once. Whole outfits are fine.").font(.footnote).foregroundStyle(Theme.mute)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 200)
+                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.paper2))
+                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 6])))
+                }.buttonStyle(.plain).accessibilityLabel("Upload multiple photos")
+            } else {
+                HStack {
+                    SectionHeader(title: "\(model.photos.count) photo\(model.photos.count == 1 ? "" : "s") selected")
+                    PhotosPicker(selection: $picks, maxSelectionCount: BatchModel.maxPhotos - model.photos.count, matching: .images) { Label("Add more", systemImage: "plus").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).frame(minHeight: 44) }
+                        .disabled(model.photos.count >= BatchModel.maxPhotos)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10)], spacing: 10) {
                     ForEach(Array(model.photos.enumerated()), id: \.element.id) { i, p in
-                        Image(uiImage: p.image).resizable().scaledToFill().frame(height: 140).frame(maxWidth: .infinity).photoFrame(radius: 14)
+                        Image(uiImage: p.image).resizable().scaledToFill().frame(height: 150).frame(maxWidth: .infinity).clipped().photoFrame(radius: 16)
                             .overlay(alignment: .topTrailing) {
                                 VStack(spacing: 0) {
-                                Button { model.remove(p) } label: { Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6)).frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
-                                    .accessibilityLabel("Remove photo \(i + 1)")
-                                Button { model.rotate(p) } label: { Image(systemName: "rotate.right").font(.callout).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6)).frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
-                                    .accessibilityLabel("Rotate photo \(i + 1)")
+                                    Button { model.remove(p) } label: { Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6)).frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
+                                        .accessibilityLabel("Remove photo \(i + 1)")
+                                    Button { model.rotate(p) } label: { Image(systemName: "rotate.right").font(.callout).symbolRenderingMode(.palette).foregroundStyle(.white, .black.opacity(0.6)).frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }
+                                        .accessibilityLabel("Rotate photo \(i + 1)")
                                 }
                             }
                             .accessibilityLabel("Photo \(i + 1) of \(model.photos.count)")
@@ -251,7 +261,10 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
                     Group { if model.busy { ProgressView().tint(Theme.onAccent) } else { Text("Analyse \(model.photos.count) photo\(model.photos.count == 1 ? "" : "s")") } }.frame(maxWidth: .infinity)
                 }.buttonStyle(PrimaryButtonStyle()).disabled(model.busy || !(status?.available ?? false))
             }
-            Text("JPEG or PNG, up to \(BatchModel.maxPhotos) photos. Show the whole outfit in good light; several people or outfits in one photo are fine. Photos stay private to your account and the originals are deleted once they have been analysed.")
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button { camera = true } label: { Label("Take a photograph", systemImage: "camera").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+            }
+            Label("JPEG or PNG. Show the whole outfit in good light; several people or outfits in one photo are fine. Photos stay private to your account and the originals are deleted once they have been analysed.", systemImage: "lock")
                 .font(.footnote).foregroundStyle(Theme.mute)
             Button { adding = true } label: { Label("Add an item by hand instead", systemImage: "plus").frame(maxWidth: .infinity) }.buttonStyle(GhostButtonStyle())
         }
@@ -319,14 +332,16 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
 
     private func card(_ d: ExtractDraft) -> some View {
         let low = !d.uncertain.isEmpty || (d.confidence ?? 1) < 0.6
-        return VStack(alignment: .leading, spacing: 6) {
-            RemoteImage(path: d.imageUrl, label: d.name).aspectRatio(3.0 / 4.0, contentMode: .fit).background(Theme.sand)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(d.included ? Theme.accent : Theme.line, lineWidth: d.included ? 2 : 1))
+        return VStack(alignment: .leading, spacing: 8) {
+            RemoteImage(path: d.imageUrl, label: d.name).aspectRatio(3.0 / 4.0, contentMode: .fit)
+                .background(LinearGradient(colors: [Theme.paper2, Theme.sand], startPoint: .top, endPoint: .bottom))
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(d.needsCheck ? Theme.rose : (d.included ? Theme.accent : Theme.line), lineWidth: d.included || d.needsCheck ? 2 : 1))
+                .shadow(color: Atelier.shadow, radius: 10, y: 5)
                 .overlay(alignment: .topLeading) {
                     Button { if let i = model.drafts.firstIndex(where: { $0.token == d.token }) { model.drafts[i].included.toggle() } } label: {
                         Image(systemName: d.included ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(d.included ? Theme.accent : Theme.mute)
-                            .padding(6).frame(minWidth: Theme.minTap, minHeight: Theme.minTap)
+                            .frame(width: 34, height: 34).background(Circle().fill(Theme.paper.opacity(0.94))).frame(minWidth: Theme.minTap, minHeight: Theme.minTap)
                     }.accessibilityLabel("Add \(d.name) to my closet").accessibilityValue(d.included ? "selected" : "not selected")
                 }
                 .overlay(alignment: .topTrailing) {
@@ -335,12 +350,18 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
                         Button { model.remove(token: d.token) } label: { Image(systemName: "trash").frame(minWidth: Theme.minTap, minHeight: Theme.minTap) }.accessibilityLabel("Remove \(d.name) from this list")
                     }.font(.footnote).foregroundStyle(Theme.ink)
                 }
-            Text(d.name).font(.subheadline.weight(.semibold)).foregroundStyle(d.included ? Theme.ink : Theme.mute).lineLimit(2)
-            Text(categoryLabel(d.category) + (d.colour.isEmpty ? "" : " · " + d.colour.capitalized)).font(.caption).foregroundStyle(Theme.mute).lineLimit(1)
+            Text(d.name).font(.system(.subheadline, design: .serif).weight(.semibold)).foregroundStyle(d.included ? Theme.ink : Theme.mute).lineLimit(2)
             HStack(spacing: 6) {
-                if let c = d.confidence { Text("\(Int((c * 100).rounded()))% sure").font(.caption2).foregroundStyle(low ? Theme.danger : Theme.mute) }
-                if low { Text("Please check").font(.caption2.weight(.semibold)).foregroundStyle(Theme.rose) }
+                if !d.colour.isEmpty { Circle().fill(ColourName.color(d.colour)).frame(width: 9, height: 9).overlay(Circle().stroke(Theme.line, lineWidth: 1)).accessibilityHidden(true) }
+                Text(categoryLabel(d.category) + (d.colour.isEmpty ? "" : " · " + d.colour.capitalized)).font(.caption).foregroundStyle(Theme.mute).lineLimit(1)
             }
+            if let c = d.confidence {
+                HStack(spacing: 8) {
+                    ProgressView(value: min(max(c, 0), 1)).tint(low ? Theme.rose : Theme.accent).frame(width: 54)
+                    Text("\(Int((c * 100).rounded()))% model score").font(.caption2).foregroundStyle(low ? Theme.rose : Theme.mute)
+                }.accessibilityElement(children: .combine)
+            }
+            if low && !d.needsCheck { Text("Please check").font(.caption2.weight(.semibold)).foregroundStyle(Theme.rose) }
             if !d.uncertain.isEmpty { Text(d.uncertain.joined(separator: ", ")).font(.caption2).foregroundStyle(Theme.mute).lineLimit(2) }
             if d.needsCheck { categoryCheck(d) }
         }
@@ -369,7 +390,7 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
         return VStack(spacing: 8) {
             if !chosen.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) { ForEach(chosen) { d in RemoteImage(path: d.imageUrl, label: d.name).frame(width: 34, height: 44).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous)) } }
+                    HStack(spacing: 6) { ForEach(chosen) { d in RemoteImage(path: d.imageUrl, label: d.name).frame(width: 36, height: 46).photoFrame(radius: 8) } }
                 }.frame(height: 44).accessibilityLabel("Preview of \(chosen.count) garments to add")
             }
             if let n = model.job?.autoAdded?.count, n > 0, model.undoneCount == nil {
@@ -380,10 +401,10 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
                 Text("\(model.needCheck.count) item\(model.needCheck.count == 1 ? "" : "s") need a category check before they can be added.").font(.caption).foregroundStyle(Theme.rose)
             }
             Button { Task { await model.addAll() } } label: {
-                Group { if model.busy { HStack { ProgressView().tint(Theme.onAccent); Text("Adding…") } } else { Text(chosen.isEmpty ? "Select garments to add" : "ADD ALL TO CLOSET (\(chosen.count))") } }.frame(maxWidth: .infinity)
+                Group { if model.busy { HStack { ProgressView().tint(Theme.onAccent); Text("Adding…") } } else { Text(chosen.isEmpty ? "Select garments to add" : "Add \(chosen.count) to my closet") } }.frame(maxWidth: .infinity)
             }.buttonStyle(PrimaryButtonStyle()).disabled(chosen.isEmpty || model.busy)
         }
-        .padding(.horizontal, Theme.space).padding(.top, 10).padding(.bottom, 8).background(.bar)
+        .padding(.horizontal, Atelier.gutter).padding(.top, 10).padding(.bottom, 8).background(.bar)
     }
 
     // MARK: 4. result
@@ -393,7 +414,7 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
         let failed = model.failedTokens
         let dups = model.drafts.filter { model.outcome[$0.token]?.status == "duplicate" }
         return VStack(alignment: .leading, spacing: 12) {
-            Text(saved > 0 ? "Added \(saved) item\(saved == 1 ? "" : "s") to your closet" : "Nothing was added").font(.oftlyHeading).foregroundStyle(Theme.ink)
+            Text(saved > 0 ? "Added \(saved) item\(saved == 1 ? "" : "s") to your closet" : "Nothing was added").font(.system(.title2, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink)
             if let n = model.undoneCount {
                 Text("Removed \(n) of \(model.addedIDs.count) item\(model.addedIDs.count == 1 ? "" : "s") you just added.").font(.footnote).foregroundStyle(Theme.mute)
             } else if !model.addedIDs.isEmpty {
@@ -414,7 +435,7 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
                         Text("\(d.name): \(model.outcome[d.token]?.reason ?? "Please try again.")").font(.footnote).foregroundStyle(Theme.mute)
                     }
                     Button { Task { await model.addAll(only: failed) } } label: { Text("Retry the \(failed.count) that failed").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle()).disabled(model.busy)
-                }.oftlyCard()
+                }.softCard()
             }
             outfitButtons
             Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle()).padding(.top, 4)
@@ -451,15 +472,29 @@ struct DraftEditor: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Name") { TextField("Name", text: $draft.name) }
-                Section("Category") {
-                    Picker("Category", selection: $draft.category) { ForEach(categories) { Text($0.label).tag($0.id) } }
-                }
-                Section("Colour") { TextField("e.g. navy, camel, charcoal", text: $draft.colour).textInputAutocapitalization(.never) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    PageHeader(eyebrow: "Correct item", title: "Fix the", emphasis: "details", subtitle: "Change anything the recognition got wrong. Nothing is added until you confirm.")
+                    RemoteImage(path: draft.imageUrl, label: draft.name).frame(maxWidth: .infinity).frame(height: 220).photoFrame(radius: 20)
+                    VStack(alignment: .leading, spacing: 16) {
+                        LabeledField(title: "Name", text: $draft.name)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Eyebrow("Category")
+                            Picker("Category", selection: $draft.category) { ForEach(categories) { Text($0.label).tag($0.id) } }
+                                .pickerStyle(.menu).tint(Theme.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).frame(minHeight: 48)
+                                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.paper2))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                        }
+                        LabeledField(title: "Colour", text: $draft.colour, prompt: "navy, camel, charcoal", lowercase: true)
+                    }.softCard()
+                }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
+            }
+            .background(Theme.paper)
+            .safeAreaInset(edge: .bottom) {
+                Button { draft.needsCheck = false; dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle())
+                    .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty).padding(.horizontal, Atelier.gutter).padding(.vertical, 10).background(.bar)
             }
             .navigationTitle("Correct item").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { draft.needsCheck = false; dismiss() }.disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty) } }
         }
     }
 }

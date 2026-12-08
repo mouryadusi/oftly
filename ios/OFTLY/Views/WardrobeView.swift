@@ -36,28 +36,31 @@ struct WardrobeView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                PageHeader(eyebrow: "Closet", title: "Your", emphasis: "closet", subtitle: items.isEmpty ? "Everything you own, in one place." : "\(items.count) piece\(items.count == 1 ? "" : "s") in your \(section.title.lowercased()).")
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.space).padding(.top, 4)
-                HStack(spacing: 8) {
-                    ForEach(WardrobeSection.allCases) { sec in Chip(title: sec.tab, selected: section == sec) { section = sec } }
-                    Spacer(minLength: 0)
-                }.padding(.horizontal, Theme.space).padding(.vertical, 10)
-                if categoriesHere.count > 1 {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            Chip(title: "All", selected: categoryFilter.isEmpty) { categoryFilter = "" }
-                            ForEach(categoriesHere, id: \.id) { c in Chip(title: c.label, selected: categoryFilter == c.id) { categoryFilter = c.id } }
-                        }.padding(.horizontal, Theme.space)
-                    }.padding(.bottom, 8)
-                }
-                if let justAdded { Text(justAdded).font(.subheadline).padding(10).frame(maxWidth: .infinity).background(Theme.sand) }
+                VStack(alignment: .leading, spacing: 14) {
+                    PageHeader(eyebrow: "Closet", title: "Your", emphasis: "closet", subtitle: items.isEmpty ? "Everything you own, in one place." : "\(items.count) piece\(items.count == 1 ? "" : "s") in your \(section.tab.lowercased()).")
+                    SegmentPill(items: WardrobeSection.allCases, title: { $0.tab }, selection: $section)
+                    SearchField(text: $query, prompt: "Search your \(section.tab.lowercased())") { Task { await load() } }
+                    if categoriesHere.count > 1 {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                Chip(title: "All", selected: categoryFilter.isEmpty) { categoryFilter = "" }
+                                ForEach(categoriesHere, id: \.id) { c in Chip(title: c.label, selected: categoryFilter == c.id) { categoryFilter = c.id } }
+                            }.padding(.vertical, 2)
+                        }
+                    }
+                    if let justAdded { Toast(text: justAdded).transition(.opacity).onTapGesture { self.justAdded = nil } }
+                }.padding(.horizontal, Atelier.gutter).padding(.top, 4).padding(.bottom, 10)
                 content
             }
             .background(Theme.paper)
-            .oftlyChrome(onAdd: { addHub = true })
+            .oftlyChrome(onAdd: nil)
+            .overlay(alignment: .bottomTrailing) {
+                if !selecting {
+                    Button { addHub = true } label: { Label("Add clothes", systemImage: "plus").font(.subheadline.weight(.semibold)) }
+                        .buttonStyle(PrimaryButtonStyle()).shadow(color: .black.opacity(0.18), radius: 12, y: 6).padding(.trailing, Atelier.gutter).padding(.bottom, 16)
+                }
+            }
             .navigationDestination(for: Garment.self) { GarmentDetail(garment: $0, onChange: { Task { await load() } }) }
-            .searchable(text: $query, prompt: "Search this section")
-            .onSubmit(of: .search) { Task { await load() } }
             .onChange(of: query) { _, v in if v.isEmpty { Task { await load() } } }
             .onChange(of: section) { _, _ in items = []; loading = true; categoryFilter = ""; selecting = false; selected = []; Task { await load() } }
             .onChange(of: sort) { _, _ in Task { await load() } }
@@ -107,12 +110,16 @@ struct WardrobeView: View {
                         Section {
                             GarmentGrid(items: group.1, selection: selecting ? $selected : nil)
                         } header: {
-                            Text("\(group.0) · \(group.1.count)").font(.system(.headline, design: .serif)).foregroundStyle(Theme.ink)
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.space).padding(.vertical, 6).background(Theme.paper)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(group.0).font(.system(.title3, design: .serif).weight(.medium)).foregroundStyle(Theme.ink)
+                                Text("\(group.1.count)").font(.footnote.weight(.medium)).foregroundStyle(Theme.mute)
+                                Spacer()
+                            }
+                                .padding(.horizontal, Atelier.gutter).padding(.vertical, 8).background(Theme.paper)
                                 .accessibilityAddTraits(.isHeader)
                         }
                     }
-                }.padding(.bottom, 24)
+                }.padding(.bottom, 96)
             }
             .safeAreaInset(edge: .bottom) { if selecting { bulkBar } }
         }
@@ -120,11 +127,11 @@ struct WardrobeView: View {
 
     /// Bulk actions on the selected garments. Each runs per item, so one failure never blocks the others; the result says how many worked.
     private var bulkBar: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             HStack {
-                Text(selected.isEmpty ? "Select garments" : "\(selected.count) selected").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text(selected.isEmpty ? "Select garments" : "\(selected.count) selected").font(.system(.headline, design: .serif)).foregroundStyle(Theme.ink)
                 Spacer()
-                Button(selected.count == shown.count ? "Select none" : "Select all") { selected = selected.count == shown.count ? [] : Set(shown.map(\.id)) }.font(.subheadline)
+                Button(selected.count == shown.count ? "Select none" : "Select all") { selected = selected.count == shown.count ? [] : Set(shown.map(\.id)) }.font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink).frame(minHeight: 44)
             }
             HStack(spacing: 8) {
                 Button { Task { await bulk(GarmentPatch(favorite: true)) } } label: { Label("Favourite", systemImage: "heart").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
@@ -132,7 +139,9 @@ struct WardrobeView: View {
                 Button(role: .destructive) { confirmBulkDelete = true } label: { Label("Delete", systemImage: "trash").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
             }.disabled(selected.isEmpty || bulkBusy)
         }
-        .padding(.horizontal, Theme.space).padding(.vertical, 10).background(.bar)
+        .padding(16).background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.panel))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        .shadow(color: .black.opacity(0.12), radius: 16, y: 6).padding(.horizontal, 12).padding(.bottom, 6)
         .confirmationDialog("Delete \(selected.count) garment\(selected.count == 1 ? "" : "s")?", isPresented: $confirmBulkDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await bulkDelete() } }
         } message: { Text("This removes them from your closet and from outfits that use them.") }
@@ -207,44 +216,18 @@ struct GarmentGrid: View {
                     .accessibilityLabel("\(g.name)\(g.categoryLabel.map { ", \($0)" } ?? "")\(g.favorite ? ", favourite" : "")\(g.status != "available" ? ", \(g.status)" : "")")
                     .accessibilityAddTraits(.isButton)
             }
-        }.padding(.horizontal, Theme.space)
+        }.padding(.horizontal, Atelier.gutter)
     }
 
-    private func card(_ g: Garment) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            RemoteImage(path: g.imagePath, label: "").aspectRatio(3.0 / 4.0, contentMode: .fit)
-                .background(Theme.sand)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).stroke(Theme.line, lineWidth: 1))
-                                .overlay(alignment: .topTrailing) {
-                    if g.favorite { Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.rose).padding(8) }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    if (A11yGlobal.s["cvd"] ?? "off") != "off", !g.primaryColor.isEmpty {
-                        Text(g.primaryColor.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink)
-                            .padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(Theme.paper.opacity(0.92))).padding(6)
-                    }
-                }
-                .overlay(alignment: .bottomLeading) {
-                    if g.status != "available" {
-                        Text(g.status.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(Theme.onAccent)
-                            .padding(.horizontal, 7).padding(.vertical, 3).background(Capsule().fill(Theme.accent)).padding(6)
-                    }
-                }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(g.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
-                Text(g.categoryLabel ?? g.category.capitalized).font(.caption).foregroundStyle(Theme.mute).lineLimit(1)
-            }.padding(.horizontal, 2)
-        }
-    }
+    private func card(_ g: Garment) -> some View { GarmentCard(garment: g) }
 }
 
 /// Placeholder cards while the closet loads.
 struct ClosetSkeleton: View {
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 2), spacing: 18) {
-            ForEach(0..<6, id: \.self) { _ in Skeleton(height: 220, radius: 14) }
-        }.padding(Theme.space)
+            ForEach(0..<6, id: \.self) { _ in Skeleton(height: 250, radius: 20) }
+        }.padding(Atelier.gutter)
     }
 }
 
@@ -281,21 +264,21 @@ struct GarmentDetail: View {
                     if let d = garment.createdAt { row("Added", String(d.prefix(10))) }
                     if let n = garment.wearCount { row("Worn", n == 1 ? "1 time" : "\(n) times") }
                     if let p = garment.price, p > 0, let n = garment.wearCount, n > 0 { row("Cost per wear", String(format: "%.2f (%.0f over %d %@)", p / Double(n), p, n, n == 1 ? "wear" : "wears")) }
-                }.oftlyCard()
+                }.softCard()
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "Wear history")
                     if let u = usage {
                         if u.wears.isEmpty { Text("Not worn yet. Wearing is recorded when you log an outfit.").foregroundStyle(Theme.mute) }
                         ForEach(u.wears) { Text($0.date).foregroundStyle(Theme.ink) }
-                    } else { ProgressView() }
-                }.oftlyCard()
+                    } else { Skeleton(height: 40) }
+                }.softCard()
                 VStack(alignment: .leading, spacing: 8) {
                     SectionHeader(title: "In saved outfits")
                     if let u = usage {
                         if u.outfits.isEmpty { Text("Not part of a saved outfit.").foregroundStyle(Theme.mute) }
                         ForEach(u.outfits) { Text($0.name.isEmpty ? "Outfit \($0.id)" : $0.name).foregroundStyle(Theme.ink) }
-                    } else { ProgressView() }
-                }.oftlyCard()
+                    } else { Skeleton(height: 40) }
+                }.softCard()
                 if let error { Text(error).foregroundStyle(Theme.danger) }
                 VStack(spacing: 10) {
                     if garment.status == "available", ["top", "outer", "bottom", "dress", "shoes", "bag", "accessory"].contains(garment.slot ?? "") {
@@ -358,58 +341,24 @@ struct GarmentEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section(editing == nil ? "Photo (optional)" : "Replace photo (optional)") {
-                    if preview == nil, editing == nil, let im = g.image { RemoteImage(path: "/media/\(im)", label: "Imported photo").frame(height: 160) }
-                    if let preview { Image(uiImage: preview).resizable().scaledToFit().frame(maxHeight: 220).accessibilityLabel("Selected photo") }
-                    PhotosPicker(selection: $picked, matching: .images) { Label("Choose from your photos", systemImage: "photo").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { Label("Take a photo", systemImage: "camera").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle()) }
-                    if recognising { ProgressView("Checking the photo") }
-                }
-                if editing == nil {
-                    Section {
-                        TextField("https://shop.example/product", text: $link).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        Button(importing ? "Reading the page" : "Fetch details") { Task { await importLink() } }
-                            .disabled(importing || link.trimmingCharacters(in: .whitespaces).isEmpty)
-                    } header: { Text("Add from a product link (optional)") } footer: {
-                        Text(importNote ?? "OFTLY reads the public product page and fills what it finds. You check every field before saving. Nothing is saved until you tap Save.")
-                    }
-                }
-                Section {
-                    TextField("Name, for example White linen shirt", text: $g.name)
-                    Picker("Category", selection: $g.category) {
-                        Text("Choose").tag("")
-                        ForEach(WardrobeSection.allCases) { sec in
-                            let list = cats.filter { $0.section == sec }
-                            if !list.isEmpty { Section(sec.title) { ForEach(list) { Text($0.label).tag($0.id) } } }
-                        }
-                    }
-                    if let suggestion, suggestion.category != g.category, let c = cats.first(where: { $0.id == suggestion.category }) {
-                        Button("Suggested by the recognition model: \(c.label). Use it") { g.category = c.id }
-                    }
-                    TextField("Main colour", text: $g.primaryColor).textInputAutocapitalization(.never)
-                    if let note = colourNote {
-                        Text(note).font(.footnote).foregroundStyle(Theme.rose)
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack { ForEach(colourChoices, id: \.self) { c in
-                                Button(c.capitalized) { g.primaryColor = c; colourNote = nil }.buttonStyle(QuietButtonStyle()).accessibilityLabel("Set colour to \(c)")
-                            } }
-                        }
-                    }
-                    TextField("Brand (optional)", text: $g.brand)
-                    TextField("Fabric (optional)", text: $g.material)
-                    Stepper("Formality: \(g.formality) of 5", value: $g.formality, in: 1...5)
-                } footer: {
-                    Text(recognitionNote ?? "You choose the category yourself. OFTLY does not guess fabric, fit or style from photos.")
-                }
-                if let error { Section { Text(error).foregroundStyle(Theme.danger) } }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    PageHeader(eyebrow: editing == nil ? "New garment" : "Edit garment", title: editing == nil ? "Add a" : "Edit your", emphasis: "garment",
+                               subtitle: editing == nil ? "A photo, a product link or just the details. You check everything before it is saved." : nil)
+                    photoCard
+                    if editing == nil { linkCard }
+                    detailsCard
+                    if let error { PremiumError(message: error) }
+                }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
             }
-            .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
+            .background(Theme.paper).tint(Theme.accent)
+            .safeAreaInset(edge: .bottom) {
+                Button { Task { await save() } } label: { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text(editing == nil ? "Save garment" : "Save changes") } }.frame(maxWidth: .infinity) }
+                    .buttonStyle(PrimaryButtonStyle()).disabled(busy || recognising || g.name.isEmpty || g.category.isEmpty)
+                    .padding(.horizontal, Atelier.gutter).padding(.vertical, 10).background(.bar)
+            }
             .navigationTitle(editing == nil ? "Add a garment" : "Edit garment").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button(busy ? "Saving" : "Save") { Task { await save() } }.disabled(busy || recognising || g.name.isEmpty || g.category.isEmpty) }
-            }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .fullScreenCover(isPresented: $camera) { CameraPicker { img in setImage(img) }.ignoresSafeArea() }
             .onChange(of: picked) { _, item in Task { if let d = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: d) { setImage(img) } } }
             .task {
@@ -417,6 +366,64 @@ struct GarmentEditor: View {
                 if let e = editing { g = NewGarment(name: e.name, category: e.category, primaryColor: e.primaryColor, pattern: e.pattern, brand: e.brand, material: e.material, notes: e.notes, formality: e.formality, image: e.image) }
             }
         }
+    }
+
+    private var photoCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Eyebrow(editing == nil ? "Photo (optional)" : "Replace photo (optional)")
+            ZStack {
+                if let preview { Image(uiImage: preview).resizable().scaledToFit().accessibilityLabel("Selected photo") }
+                else if editing == nil, let im = g.image { RemoteImage(path: "/media/\(im)", label: "Imported photo") }
+                else { VStack(spacing: 8) { Image(systemName: "camera.viewfinder").font(.system(size: 34, weight: .light)); Text("No photo yet").font(.footnote) }.foregroundStyle(Theme.mute).accessibilityHidden(true) }
+                if recognising { ProgressView("Checking the photo").padding(14).background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.paper.opacity(0.95))) }
+            }
+            .frame(maxWidth: .infinity).frame(height: 240).photoFrame(radius: 20)
+            HStack(spacing: 10) {
+                PhotosPicker(selection: $picked, matching: .images) { Label("Library", systemImage: "photo").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+                if UIImagePickerController.isSourceTypeAvailable(.camera) { Button { camera = true } label: { Label("Camera", systemImage: "camera").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle()) }
+            }
+        }.softCard()
+    }
+
+    private var linkCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            LabeledField(title: "Product link (optional)", text: $link, prompt: "https://shop.example/product", keyboard: .URL, lowercase: true)
+            Button(importing ? "Reading the page" : "Fetch details") { Task { await importLink() } }
+                .buttonStyle(QuietButtonStyle()).disabled(importing || link.trimmingCharacters(in: .whitespaces).isEmpty)
+            Text(importNote ?? "OFTLY reads the public product page and fills what it finds. Nothing is saved until you tap Save.").font(.footnote).foregroundStyle(Theme.mute)
+        }.softCard()
+    }
+
+    private var detailsCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            LabeledField(title: "Name", text: $g.name, prompt: "White linen shirt")
+            VStack(alignment: .leading, spacing: 6) {
+                Eyebrow("Category")
+                Picker("Category", selection: $g.category) {
+                    Text("Choose").tag("")
+                    ForEach(WardrobeSection.allCases) { sec in
+                        let list = cats.filter { $0.section == sec }
+                        if !list.isEmpty { Section(sec.title) { ForEach(list) { Text($0.label).tag($0.id) } } }
+                    }
+                }.pickerStyle(.menu).tint(Theme.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).frame(minHeight: 48)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.paper2))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                if let suggestion, suggestion.category != g.category, let c = cats.first(where: { $0.id == suggestion.category }) {
+                    Button("Suggested by the recognition model: \(c.label). Use it") { g.category = c.id }.font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
+                }
+            }
+            LabeledField(title: "Main colour", text: $g.primaryColor, prompt: "navy", lowercase: true)
+            if let note = colourNote {
+                Text(note).font(.footnote).foregroundStyle(Theme.rose)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack { ForEach(colourChoices, id: \.self) { c in Chip(title: c.capitalized, selected: g.primaryColor == c) { g.primaryColor = c; colourNote = nil } } }
+                }
+            }
+            LabeledField(title: "Brand (optional)", text: $g.brand)
+            LabeledField(title: "Fabric (optional)", text: $g.material)
+            Stepper("Formality: \(g.formality) of 5", value: $g.formality, in: 1...5).font(.subheadline).foregroundStyle(Theme.ink)
+            Text(recognitionNote ?? "You choose the category yourself. OFTLY does not guess fabric, fit or style from photos.").font(.footnote).foregroundStyle(Theme.mute)
+        }.softCard()
     }
 
     /// Down-scales before upload so large libraries and cellular connections stay fast. The server re-encodes and strips metadata again.
@@ -500,77 +507,54 @@ struct CameraPicker: UIViewControllerRepresentable {
     }
 }
 
-struct EmptyState: View {
-    let title: String; let text: String; var action: String? = nil; var run: (() -> Void)? = nil
-    var body: some View {
-        VStack(spacing: 12) {
-            Text(title).font(.oftlyHeading).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
-            Text(text).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
-            if let action, let run { Button(action, action: run).buttonStyle(PrimaryButtonStyle()) }
-        }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-struct ErrorState: View {
-    let message: String; let retry: () -> Void
-    var body: some View {
-        VStack(spacing: 12) {
-            Text("That didn't load").font(.oftlyHeading).foregroundStyle(Theme.ink)
-            Text(message).foregroundStyle(Theme.mute).multilineTextAlignment(.center)
-            Button("Try again", action: retry).buttonStyle(PrimaryButtonStyle())
-        }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-
 /// Shown once to a new account with an empty closet. Two clear choices; no walkthrough.
 struct WelcomeSheet: View {
     let addClothes: () -> Void; let later: () -> Void
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Let's build your wardrobe.").font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-            Text("Upload photos of your clothes. OFTLY's AI will identify and organise them into your digital wardrobe. You review everything before it is saved.").font(.body).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 18) {
+            Image(systemName: "hanger").font(.system(size: 34, weight: .light)).foregroundStyle(Theme.ink)
+                .frame(width: 76, height: 76).background(Circle().fill(Theme.paper2)).overlay(Circle().stroke(Theme.line, lineWidth: 1)).accessibilityHidden(true)
+            PageHeader(title: "Let's build your", emphasis: "wardrobe.", subtitle: "Upload photos of your clothes. OFTLY finds each garment, cuts it out and sorts it into your closet. You review everything before it is saved.")
+                .multilineTextAlignment(.leading)
             Spacer(minLength: 4)
             Button(action: addClothes) { Text("Add My Clothes").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle())
             Button(action: later) { Text("Do This Later").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
         }
-        .padding(Theme.space * 1.5).background(Theme.paper)
+        .padding(Atelier.gutter + 4).background(Theme.paper)
     }
 }
 
 
 enum AddChoice { case photos, manual }
 
-/// One front door for adding clothes: photos (AI does the work), a product link, or one item by hand.
+/// One front door for adding clothes: photos first (the app does the work), then a product link, then one item by hand.
 struct AddClothesHub: View {
     let choose: (AddChoice) -> Void
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Add clothes").font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                Text("The quickest way is photos. OFTLY finds each garment, cuts it out and sorts it; you check the result.").font(.subheadline).foregroundStyle(Theme.mute)
-                    .fixedSize(horizontal: false, vertical: true)
-                row("photo.on.rectangle.angled", "Photos of your clothes", "Pick several photos at once, or take one. Outfit photos are split into separate items.", .photos, primary: true)
-                row("link", "Paste a product link", "Fills in the name, brand and photo when the shop allows it. You check the details.", .manual)
-                row("square.and.pencil", "Add one item by hand", "Enter the details yourself.", .manual)
-            }.padding(Theme.space * 1.25)
+            VStack(alignment: .leading, spacing: 16) {
+                PageHeader(eyebrow: "Add clothes", title: "Start with a", emphasis: "photo", subtitle: "OFTLY finds each garment, cuts it out and sorts it. Anything it is unsure about is flagged for you to check.")
+                Button { choose(.photos) } label: {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Image(systemName: "photo.on.rectangle.angled").font(.system(size: 26, weight: .light)).foregroundStyle(Theme.onAccent)
+                        Text("Photos of your clothes").font(.system(.title3, design: .serif).weight(.medium)).foregroundStyle(Theme.onAccent)
+                        Text("Pick several photos at once, or take one. A photo of a whole outfit becomes separate garments.").font(.footnote).foregroundStyle(Theme.onAccent.opacity(0.85)).multilineTextAlignment(.leading)
+                        HStack(spacing: 8) { step("Find"); step("Cut out"); step("Sort") }
+                    }
+                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.accent))
+                    .shadow(color: .black.opacity(0.14), radius: 16, y: 8)
+                }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityLabel("Photos of your clothes. Pick several photos at once, or take one.")
+                RowGroup {
+                    Button { choose(.manual) } label: { IconRow(icon: "link", title: "Paste a product link", detail: "Fills in the name, brand and photo when the shop allows it.") }.buttonStyle(.plain)
+                    RowDivider()
+                    Button { choose(.manual) } label: { IconRow(icon: "square.and.pencil", title: "Add one item by hand", detail: "Enter the details yourself.") }.buttonStyle(.plain)
+                }
+            }.padding(Atelier.gutter + 4)
         }.background(Theme.paper)
     }
-    private func row(_ icon: String, _ title: String, _ detail: String, _ c: AddChoice, primary: Bool = false) -> some View {
-        Button { choose(c) } label: {
-            HStack(alignment: .center, spacing: 14) {
-                Image(systemName: icon).font(.title3).foregroundStyle(primary ? Theme.onAccent : Theme.ink)
-                    .frame(width: 44, height: 44).background(Circle().fill(primary ? Theme.accent : Theme.sand))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.headline).foregroundStyle(Theme.ink)
-                    Text(detail).font(.footnote).foregroundStyle(Theme.mute).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.mute).accessibilityHidden(true)
-            }
-            .padding(14).frame(maxWidth: .infinity, minHeight: Theme.minTap)
-            .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).stroke(primary ? Theme.accent : Theme.line, lineWidth: primary ? 1.5 : 1))
-        }.buttonStyle(.plain).accessibilityElement(children: .combine)
+    private func step(_ t: String) -> some View {
+        Text(t).font(.caption.weight(.semibold)).foregroundStyle(Theme.onAccent).padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Capsule().fill(Theme.onAccent.opacity(0.16)))
     }
 }
