@@ -28,12 +28,12 @@ def outfit(ix, title, story, oid=None):
     o = {"items": its, "item_ids": [i["id"] for i in its], "score": 88, "signature": "-".join(map(str, ix)), "complete": True, "missing": [], "suggested_additions": [],
          "style": {"title": title, "story": story, "intention": story, "colour_story": "Neutral base with one warm accent.", "pieces": [{"id": i["id"], "note": "Keeps the palette calm."} for i in its],
                    "why_for_you": ["Neutrals keep it easy to repeat.", "Dark shoes tie the look together."], "practical": ["Layer for a cooler evening."], "not_assessed": "fit and fabric"}, "reason": story}
-    if oid: o.update({"id": oid, "name": title, "all_available": True})
+    if oid: o.update({"id": oid, "name": title, "all_available": True, "wear_count": 2, "notes": "", "favorite": False})
     return o
 GENERATED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt against deep navy, finished with dark leather."), outfit([4, 5, 3], "Soft and sure", "Sage and grey stay calm; the shoes add weight."), outfit([6, 1, 2], "Camel layers", "Warm cream under a camel coat.")]
 SAVED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt.", 1), outfit([4, 5, 3], "Soft and sure", "Sage and grey.", 2)]
 
-STATE = {"deleted": set(), "patched": [], "created": [], "stylist": []}
+STATE = {"deleted": set(), "patched": [], "created": [], "stylist": [], "opatch": [], "odel": [], "wear": []}
 def api(route, signed_in):
     u = route.request.url; p = re.sub(r"^.*?/api", "", u).split("?")[0]; m = route.request.method
     def j(x, s=200): route.fulfill(status=s, content_type="application/json", body=json.dumps(x))
@@ -66,6 +66,11 @@ def api(route, signed_in):
     if m == "POST" and p == "/outfits/evaluate": return j(GENERATED[1])
     if m == "POST" and p in ("/feedback",): return j({"ok": True}, 201)
     if p == "/outfits/generate": return j({"mode": "engine", "outfits": GENERATED, "message": "", "weather": {"available": False, "reason": "Weather is off."}, "destination": ""})
+    mo = re.fullmatch(r"/outfits/(\d+)", p)
+    if mo and m == "PATCH": STATE["opatch"].append(json.loads(route.request.post_data or "{}")); return j({**SAVED[int(mo.group(1)) - 1], **STATE["opatch"][-1]})
+    if mo and m == "DELETE": STATE["odel"].append(int(mo.group(1))); return route.fulfill(status=204)
+    if mo and re.search(r"/wear", p) is None: return j(SAVED[int(mo.group(1)) - 1])
+    if re.fullmatch(r"/outfits/\d+/wear", p): STATE["wear"].append(json.loads(route.request.post_data or "{}")); return j({"id": 3}, 201)
     if p == "/outfits": return j(SAVED)
     if p == "/calendar": return j([])
     if p == "/history": return j({"entries": [], "rotation": {"not_worn_recently": items()[:3]}})

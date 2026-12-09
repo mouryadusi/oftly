@@ -432,4 +432,65 @@
     if (S.text) await textRun(S.text);
   }
   pages.ask = pageStudio;
+
+  /* ---------- Saved outfits + outfit detail ---------- */
+  const miniStrip = o => `<span class="st-alt-ph">${o.items.slice(0, 3).map(x => `<span>${img(x)}</span>`).join("")}</span>`;
+  async function pageOutfitsList(_, q) {
+    document.body.dataset.page = "outfits";
+    const all = await api("/outfits"), favOnly = q.fav === "1", list = favOnly ? all.filter(o => o.favorite) : all;
+    main.innerHTML = `<div class="wd"><header class="wd-head"><div><p class="at-eyebrow">Saved outfits</p><h1 class="at-display">Looks you <em>love.</em></h1><p class="at-lead">${all.length ? `${all.length} saved ${all.length === 1 ? "look" : "looks"}` : "Nothing saved yet"}</p></div><a class="at-btn primary" href="#/ask">Create a look</a></header>
+      ${all.length ? `<div class="wd-cats" role="group" aria-label="Show"><a class="chip${favOnly ? "" : " on"}" href="#/outfits">All</a><a class="chip${favOnly ? " on" : ""}" href="#/outfits?fav=1">Favourites</a></div>` : ""}
+      ${list.length ? `<div class="of-grid">${list.map(o => `<a class="of-card${o.all_available ? "" : " warn"}" href="#/outfit/${o.id}">${miniStrip(o)}<b>${esc(o.name || "Outfit " + o.id)}${o.favorite ? ` <i class="of-heart" aria-label="Favourite">${HEARTI}</i>` : ""}</b><small>${o.items.length} pieces · worn ${o.wear_count}×${o.all_available ? "" : " · needs attention"}</small></a>`).join("")}</div>`
+        : all.length ? `<div class="at-empty"><h3>No favourites yet</h3><p>Open a saved look and tap the heart to keep it here.</p></div>`
+        : `<div class="at-empty"><h3>Save a look and it will live here</h3><p>Style something in the studio, then press Save.</p><div class="at-empty-actions"><a class="at-btn primary" href="#/ask">Open the styling studio</a></div></div>`}</div>`;
+  }
+  pages.outfits = pageOutfitsList;
+
+  const longDay = k => { const d = new Date(Date.now() + k * 864e5); return { iso: iso(d), label: k === 0 ? "Today" : k === 1 ? "Tomorrow" : d.toLocaleDateString(undefined, { weekday: "long" }), sub: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) }; };
+  const daySheet = (title, intro, onPick) => {
+    const d = sheet(`<h2>${esc(title)}</h2><p class="at-lead" style="font-size:.95rem">${esc(intro)}</p><div class="at-days">${Array.from({ length: 7 }, (_, k) => longDay(k)).map(x => `<button type="button" class="at-day" data-d="${x.iso}"><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></button>`).join("")}</div>
+      <label class="at-datepick">Another date<input type="date" id="at-other" value="${iso(new Date())}"></label><div class="at-sheet-foot"><button class="at-btn" type="button" id="at-otherok">Use this date</button><button class="at-btn" type="button" data-close>Cancel</button></div>`);
+    d.querySelector("[data-close]").onclick = closeSheet;
+    d.querySelectorAll("[data-d]").forEach(b => b.onclick = guard(async () => { b.disabled = true; await onPick(b.dataset.d, b.querySelector("b").textContent); closeSheet(); }));
+    d.querySelector("#at-otherok").onclick = guard(async () => { const v = d.querySelector("#at-other").value; if (v) { await onPick(v, v); closeSheet(); } });
+  };
+
+  window.renderOutfit = function renderOutfit() {
+    const o = OUTFIT, cols = [...new Set(o.items.map(x => x.primary_color).filter(Boolean))].slice(0, 6);
+    const note = id => ""; /* per-piece notes arrive with the explanation below */
+    const [first, ...rest] = o.items;
+    const pc = (it, big) => `<figure class="st-piece${big ? " big" : ""}"><a class="st-ph" href="#/item/${it.id}" aria-label="Open ${esc(it.name)}">${img(it)}</a><figcaption><span><b>${esc(it.name)}</b><small>${esc(it.category_label || "")}${it.status !== "available" ? " · " + esc(it.status) : ""}</small></span><button class="st-swap" type="button" data-act="swap" data-id="${it.id}" aria-label="Replace ${esc(it.name)}">Replace</button></figcaption></figure>`;
+    main.innerHTML = `<div class="hm"><a class="at-link od-back" href="#/outfits">← Saved outfits</a>
+      <article class="st od" data-id="${o.id}"><div class="st-pieces n${Math.min(4, o.items.length)}">${first ? pc(first, true) : ""}${rest.map(x => pc(x, false)).join("")}</div>
+        <div class="st-panel"><p class="at-eyebrow">${o.wear_count ? `Worn ${o.wear_count} ${o.wear_count === 1 ? "time" : "times"}` : "Not worn yet"} · ${o.items.length} pieces</p>
+          <h1 class="st-title">${esc(o.name || "Outfit " + o.id)}</h1>
+          ${o.all_available ? "" : `<p class="st-note"><b>Needs attention.</b> Some pieces are in the laundry or no longer owned. Replace them to keep this look usable.</p>`}
+          <div class="st-cols" aria-label="Colour coordination"><span class="swatches" aria-hidden="true">${cols.map(c => `<i style="background:${hex(c)}"></i>`).join("")}</span><span id="od-cols">${esc(cols.map(cap).join(", ") || "Colours not set")}</span></div>
+          <div class="st-why" id="od-why"><h3>Why it works</h3><p class="at-lead" style="font-size:.95rem">Reading this look…</p></div>
+          ${o.notes ? `<div class="st-why"><h3>Your notes</h3><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ""}
+          <div class="st-actions"><button class="at-btn primary" type="button" id="od-wear">Wear this</button><button class="at-btn heart" type="button" id="od-fav" aria-pressed="${!!o.favorite}">${HEARTI}<span>${o.favorite ? "Saved" : "Favourite"}</span></button><button class="at-btn" type="button" id="od-plan">Add to planner</button></div>
+          <div class="st-sub"><button class="at-link" type="button" id="od-edit">Edit name and notes</button><button class="at-link" type="button" id="od-copy">Copy summary</button><button class="at-link danger" type="button" id="od-del">Delete</button></div></div></article></div>`;
+    $("#od-fav").onclick = guard(async () => { OUTFIT = await api(`/outfits/${o.id}`, { method: "PATCH", body: { favorite: !o.favorite } }); renderOutfit(); toast(OUTFIT.favorite ? "Added to favourites" : "Removed from favourites"); });
+    $("#od-wear").onclick = guard(async () => { if (!o.all_available) { toast("Replace the unavailable pieces first"); return; } daySheet("Wear this look", "Log it as worn on a day.", async (d, label) => { await api(`/outfits/${o.id}/wear`, { method: "POST", body: { date: d } }); OUTFIT = await api(`/outfits/${o.id}`); toast(`Logged as worn ${label.toLowerCase()}`); renderOutfit(); }); });
+    $("#od-plan").onclick = guard(async () => daySheet("Add to planner", "Pick the day you plan to wear it.", async (d, label) => { await api("/calendar", { method: "POST", body: { date: d, outfit_id: o.id } }); toast(`Planned for ${label.toLowerCase()}`); }));
+    $("#od-edit").onclick = () => {
+      const d = sheet(`<h2>Edit look</h2><form class="f" id="od-form"><label>Name<input name="name" maxlength="120" value="${esc(o.name)}"></label><label class="wide">Notes<textarea name="notes" maxlength="2000">${esc(o.notes || "")}</textarea></label><div class="wide row"><button class="at-btn primary" type="submit">Save</button><button class="at-btn" type="button" data-close>Cancel</button></div></form>`);
+      d.querySelector("[data-close]").onclick = closeSheet;
+      d.querySelector("#od-form").onsubmit = guard(async e => { e.preventDefault(); const f = e.target; OUTFIT = await api(`/outfits/${o.id}`, { method: "PATCH", body: { name: f.elements.name.value, notes: f.elements.notes.value } }); closeSheet(); toast("Saved"); renderOutfit(); });
+    };
+    $("#od-copy").onclick = guard(async () => { await navigator.clipboard.writeText(`${o.name || "Outfit"} (OFTLY)\n` + o.items.map(i => `- ${i.name} (${i.category_label}${i.primary_color ? ", " + i.primary_color : ""})`).join("\n") + (o.notes ? `\nNotes: ${o.notes}` : "")); toast("Summary copied"); });
+    $("#od-del").onclick = () => {
+      const d = sheet(`<h2>Delete this look?</h2><p class="at-lead" style="font-size:.95rem">Its planner entries will be removed too. This can’t be undone.</p><div class="wd-menu"><button class="at-btn danger" type="button" id="od-yes">Yes, delete</button><button class="at-btn" type="button" data-close>Keep it</button></div>`);
+      d.querySelector("[data-close]").onclick = closeSheet;
+      d.querySelector("#od-yes").onclick = guard(async () => { await api(`/outfits/${o.id}`, { method: "DELETE" }); closeSheet(); toast("Look deleted"); location.hash = "#/outfits"; });
+    };
+    /* the explanation comes from the same scoring engine as the stylist; if it is unavailable we say so and show nothing invented */
+    evaluate(o.item_ids, { occasion: "", day: 0 }).then(ev => {
+      const w = $("#od-why"); if (!w || !OUTFIT || OUTFIT.id !== o.id) return; const s = ev.style || {};
+      const lines = [...(s.why_for_you || []).slice(0, 3)];
+      w.innerHTML = `<h3>Why it works</h3>${s.story || s.intention ? `<p class="at-lead" style="font-size:.95rem;margin:0 0 .6rem">${esc(s.story || s.intention)}</p>` : ""}${lines.length ? `<ul>${lines.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${!lines.length && !(s.story || s.intention) ? `<p class="at-lead" style="font-size:.95rem">No explanation is available for this combination.</p>` : ""}`;
+      if (s.colour_story) $("#od-cols").textContent = s.colour_story;
+    }).catch(() => { const w = $("#od-why"); if (w) w.innerHTML = `<h3>Why it works</h3><p class="at-lead" style="font-size:.95rem">The explanation could not be loaded right now.</p>`; });
+  };
+  pages.outfit = async function pageOutfitDetail(id) { document.body.dataset.page = "outfit"; OUTFIT = await api(`/outfits/${id}`); renderOutfit(); };
 })();

@@ -149,7 +149,36 @@ def flow_stylist(b):
     check("stylist(phone): no horizontal scroll", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
     ctx.close()
 
-FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist}
+def flow_outfits(b):
+    for k in ("opatch", "odel", "wear"): STATE[k].clear()
+    URLS.clear()
+    ctx, pg, errs, calls = open_page(b, "#/outfits")
+    check("outfits: list shows saved looks with names and piece counts", pg.locator(".of-card").count() == 2 and "3 pieces" in pg.inner_text(".of-card"))
+    pg.click(".of-card >> nth=0"); pg.wait_for_selector(".od", timeout=4000); pg.wait_for_timeout(500)
+    check("outfit: detail shows real item images that load", pg.evaluate("[...document.querySelectorAll('.od .st-pieces img')].filter(i=>i.complete&&i.naturalWidth>0).length") == 3)
+    check("outfit: colour coordination and 'why it works' are shown", pg.locator(".od .swatches i").count() >= 2 and pg.locator("#od-why li").count() >= 1)
+    pg.click("#od-fav"); pg.wait_for_timeout(400)
+    check("outfit: favourite toggles via PATCH", STATE["opatch"] and STATE["opatch"][-1] == {"favorite": True} and pg.get_attribute("#od-fav", "aria-pressed") == "true", str(STATE["opatch"]))
+    pg.click(".st-swap >> nth=1"); pg.wait_for_timeout(500)
+    check("outfit: tap-to-replace opens real alternatives", pg.locator("[data-pick]").count() >= 1)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    pg.click("#od-plan"); pg.wait_for_timeout(200); pg.locator(".at-day").nth(2).click(); pg.wait_for_timeout(500)
+    check("outfit: Add to planner posts a calendar entry", ("POST", "/calendar") in calls)
+    pg.click("#od-wear"); pg.wait_for_timeout(200); pg.locator(".at-day").nth(0).click(); pg.wait_for_timeout(500)
+    check("outfit: Wear this logs a wear for the chosen day", len(STATE["wear"]) == 1 and len(STATE["wear"][-1].get("date", "")) == 10, str(STATE["wear"]))
+    pg.click("#od-edit"); pg.fill("#od-form [name=name]", "Renamed look"); pg.click("#od-form [type=submit]"); pg.wait_for_timeout(500)
+    check("outfit: edit name saves via PATCH", any(p.get("name") == "Renamed look" for p in STATE["opatch"]))
+    pg.click("#od-del"); pg.click("[data-close]"); 
+    check("outfit: delete is confirmed first and can be cancelled", not STATE["odel"])
+    pg.click("#od-del"); pg.click("#od-yes"); pg.wait_for_timeout(600)
+    check("outfit: confirmed delete calls DELETE and returns to the list", STATE["odel"] == [1] and pg.url.endswith("#/outfits"), pg.url)
+    check("outfit: no uncaught page errors", not errs, "; ".join(errs[:2]))
+    ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/outfit/2", w=390, h=800); pg.wait_for_selector(".od")
+    check("outfit(phone): no horizontal scroll", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+    ctx.close()
+
+FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits}
 def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch()
