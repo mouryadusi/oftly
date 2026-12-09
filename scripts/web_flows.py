@@ -274,7 +274,57 @@ def flow_item(b):
     check("item(phone): fits the screen", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
     ctx.close()
 
-FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits, "planner": flow_planner, "setup_profile": flow_setup_profile, "item": flow_item}
+def no_overflow(pg): return not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+
+def flow_more(b):
+    STATE["prefs_put"].clear() if hasattr(STATE["prefs_put"], "clear") else None
+    ctx, pg, errs, calls = open_page(b, "#/settings"); pg.wait_for_selector(".se")
+    check("settings: five sections and an index", pg.locator(".se-card").count() == 5 and pg.locator(".se-index button").count() == 5)
+    pg.click(".se-index button[data-goto=se-data]"); pg.wait_for_timeout(300)
+    check("settings: index jumps without breaking the route", pg.url.endswith("#/settings") and pg.evaluate("document.getElementById('se-data').getBoundingClientRect().top < 400"))
+    pg.fill("#pf [name=preferred_name]", "Maya R"); pg.click("#pf .se-save button"); pg.wait_for_timeout(500)
+    check("settings: saving sends PUT /preferences with the new name", any((x[1] if isinstance(x, tuple) else x).get("preferred_name") == "Maya R" for x in STATE["prefs_put"]) if STATE["prefs_put"] else False)
+    pg.once("dialog", lambda d: d.dismiss()); pg.click("#wipe"); pg.wait_for_timeout(300)
+    check("settings: delete-all asks first and cancelling does nothing", pg.url.endswith("#/settings"))
+    check("settings: no uncaught page errors", not errs, "; ".join(errs[:2])); ctx.close()
+
+    ctx, pg, errs, calls = open_page(b, "#/discover"); pg.wait_for_selector(".mo-looks")
+    check("discover: looks render as cards", pg.locator(".mo-looks .mcard").count() >= 1)
+    pg.fill("#sq", "linen"); pg.press("#sq", "Enter"); pg.wait_for_timeout(400)
+    check("discover: search goes to a query route", "q=linen" in pg.url, pg.url)
+    pg.goto(pg.url.split("#")[0] + "#/discover"); pg.wait_for_selector(".mo-looks"); pg.click(".at-chips a:nth-child(2)"); pg.wait_for_timeout(400)
+    check("discover: a category chip filters by group", "group=" in pg.url, pg.url)
+    pg.goto(pg.url.split("#")[0] + "#/discover"); pg.wait_for_selector(".mo-looks"); pg.click(".mo-looks .heart"); pg.wait_for_selector("dialog[open] h2")
+    check("discover: heart opens the save-to-collection sheet", "collection" in pg.inner_text("dialog[open] h2").lower())
+    pg.keyboard.press("Escape")
+    check("discover: no uncaught page errors", not errs, "; ".join(errs[:2])); ctx.close()
+
+    ctx, pg, errs, calls = open_page(b, "#/collections"); pg.wait_for_selector(".mo-col")
+    check("collections: each collection is a card with a count", pg.locator(".mo-col").count() >= 1 and "look" in pg.inner_text(".mo-col small"))
+    pg.click(".mo-col"); pg.wait_for_timeout(500)
+    check("collections: a card opens that collection", "#/collection/" in pg.url, pg.url)
+    check("collections: no uncaught page errors", not errs, "; ".join(errs[:2])); ctx.close()
+
+    for route, sel, what in [("#/learn", ".mo-guide", "learn: guides listed"), ("#/faceoff", ".mo-empty, .fo-vs", "faceoff: pair or honest empty state"), ("#/refresh", ".mo-sec", "refresh: sections render"),
+                             ("#/memory", "h1", "memory: loads"), ("#/diary", ".dy-grid", "diary: month grid"), ("#/log", ".lk-bar", "log: loads"), ("#/extract", ".lk-bar", "extract: loads"), ("#/help", ".faq", "help: questions listed")]:
+        ctx, pg, errs, calls = open_page(b, route); pg.wait_for_selector(sel)
+        check(what, True)
+        check(what.split(":")[0] + ": no uncaught page errors", not errs, "; ".join(errs[:2])); ctx.close()
+
+    ctx, pg, errs, calls = open_page(b, "#/learn"); pg.wait_for_selector(".mo-guide"); pg.click(".mo-guide"); pg.wait_for_selector(".mo-article")
+    check("learn: a guide opens and reads", pg.locator(".mo-article h2").count() >= 1); ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/diary"); pg.wait_for_selector(".dy-grid"); pg.click("#dyprev"); pg.wait_for_timeout(500)
+    check("diary: previous month changes the route", "m=2026-11" in pg.url, pg.url); ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/log"); pg.wait_for_selector("#lggo")
+    check("log: unavailable recognition is stated and logging is disabled", "not available" in pg.inner_text("#lgnote").lower() and pg.is_disabled("#lggo")); ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/help"); pg.wait_for_selector(".faq"); pg.fill("#hs", "zzzzqq"); pg.wait_for_timeout(200)
+    check("help: search with no match says so", "no answers" in pg.inner_text("#hs-n").lower()); ctx.close()
+
+    for route in ["#/settings", "#/discover", "#/collections", "#/learn", "#/faceoff", "#/refresh", "#/memory", "#/diary", "#/log", "#/extract", "#/help", "#/privacy"]:
+        ctx, pg, errs, calls = open_page(b, route, w=390, h=800); pg.wait_for_timeout(900)
+        check(f"more(phone) {route}: fits the screen", no_overflow(pg), pg.evaluate("[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>window.innerWidth+1).slice(0,4).map(e=>e.tagName+'.'+e.className+':'+Math.round(e.getBoundingClientRect().right)).join(' | ')")); ctx.close()
+
+FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits, "planner": flow_planner, "setup_profile": flow_setup_profile, "item": flow_item, "more": flow_more}
 def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch()

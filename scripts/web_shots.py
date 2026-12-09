@@ -65,7 +65,7 @@ def api(route, signed_in):
     if p == "/inspiration" or p.startswith("/inspiration/search"): return j({"groups": ["Work", "Weekend", "Evening"], "query": "", "kind": "keyword", "looks": [{"id": "l%d" % k, "title": t, "group": g, "occasion": g.lower(), "palette": ["navy", "white", "tan"], "pieces": ["navy trousers", "white shirt", "leather shoes"], "saved_in": []} for k, (t, g) in enumerate([("Quiet office", "Work"), ("Sunday market", "Weekend"), ("Dinner in linen", "Evening"), ("Soft tailoring", "Work")])]})
     if p == "/collections": return j([{"id": 1, "name": "Favourites", "cover": "quiet-office", "looks": 2}])
     if p == "/diary": return j({"today": __import__("datetime").date.today().isoformat(), "weekday_of_first": 1, "month": "2026-12", "days": [{"date": "2026-12-%02d" % d, "entries": []} for d in range(1, 32)], "totals": {"days_worn": 0, "outfits_worn": 0, "days_missing": 0}})
-    if p == "/style-memory": return j({"preferences": {}, "liked": items()[:2], "avoided": [], "signals": {}})
+    if p == "/style-memory": return j({"preferences": {}, "liked": items()[:2], "avoided": [], "signals": {}, "colour_min_observations": 3, "colour_learning": True, "colour_pairs": [{"a": "navy", "b": "tan", "lean": "pairs well", "observations": 4, "enough_evidence": True, "pair": "navy|tan", "forgotten": False}]})
     if p == "/auth/config": return j({"google": False, "apple": False, "password": True, "demo_enabled": False})
     if p == "/facets": return j({"colors": ["black", "white"], "brands": []})
     if m == "POST" and p == "/outfits": return j({"id": 99, "name": "Saved", "items": [], "item_ids": []}, 201)
