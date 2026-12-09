@@ -33,7 +33,7 @@ def outfit(ix, title, story, oid=None):
 GENERATED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt against deep navy, finished with dark leather."), outfit([4, 5, 3], "Soft and sure", "Sage and grey stay calm; the shoes add weight."), outfit([6, 1, 2], "Camel layers", "Warm cream under a camel coat.")]
 SAVED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt.", 1), outfit([4, 5, 3], "Soft and sure", "Sage and grey.", 2)]
 
-STATE = {"deleted": set(), "patched": [], "created": [], "stylist": [], "opatch": [], "odel": [], "wear": [], "cal": [], "prefs_put": [], "prefs": {"preferred_name": "Maya", "walkthrough_done": True, "use_weather": False, "city": "Dubai", "preferred_styles": ["classic"], "favorite_colors": ["navy"], "fit": "regular"}}
+STATE = {"deleted": set(), "patched": [], "created": [], "stylist": [], "opatch": [], "odel": [], "wear": [], "cal": [], "prefs_put": [], "prefs": {"preferred_name": "Maya", "walkthrough_done": True, "use_weather": False, "city": "Dubai", "preferred_styles": ["classic"], "favorite_colors": ["navy"], "fit": "regular", "disliked_colors": [], "hidden_categories": [], "preferred_categories": [], "preferred_occasions": [], "silhouettes": [], "gender": "", "body_type": "", "clothing_size": "", "shoe_size": "", "default_occasion": "", "default_season": "", "onboarded": True, "learn_colour_pairs": True, "ignored_colour_pairs": []}}
 def api(route, signed_in):
     u = route.request.url; p = re.sub(r"^.*?/api", "", u).split("?")[0]; m = route.request.method
     def j(x, s=200): route.fulfill(status=s, content_type="application/json", body=json.dumps(x))
@@ -62,6 +62,11 @@ def api(route, signed_in):
     if m == "POST" and p == "/uploads": return j({"image": "up_1.jpg", "image_url": "/mock/0.svg", "suggested_color": "white", "recognition": {"available": True, "suggestion": {"category": "shirts", "confidence": 0.9}, "attributes": []}}, 201)
     if m == "POST" and p == "/items": STATE["created"].append(json.loads(route.request.post_data or "{}")); return j({**items()[0], "id": 50, "name": STATE["created"][-1].get("name", "x")}, 201)
     if m == "POST" and p == "/stylist": STATE["stylist"].append(json.loads(route.request.post_data or "{}")); return j({"understood": ["occasion: work"], "not_understood": [], "outfits": GENERATED, "message": ""})
+    if p == "/inspiration" or p.startswith("/inspiration/search"): return j({"groups": ["Work", "Weekend", "Evening"], "query": "", "kind": "keyword", "looks": [{"id": "l%d" % k, "title": t, "group": g, "occasion": g.lower(), "palette": ["navy", "white", "tan"], "pieces": ["navy trousers", "white shirt", "leather shoes"], "saved_in": []} for k, (t, g) in enumerate([("Quiet office", "Work"), ("Sunday market", "Weekend"), ("Dinner in linen", "Evening"), ("Soft tailoring", "Work")])]})
+    if p == "/collections": return j([{"id": 1, "name": "Favourites", "cover": "quiet-office", "looks": 2}])
+    if p == "/diary": return j({"today": __import__("datetime").date.today().isoformat(), "weekday_of_first": 1, "month": "2026-12", "days": [{"date": "2026-12-%02d" % d, "entries": []} for d in range(1, 32)], "totals": {"days_worn": 0, "outfits_worn": 0, "days_missing": 0}})
+    if p == "/style-memory": return j({"preferences": {}, "liked": items()[:2], "avoided": [], "signals": {}})
+    if p == "/auth/config": return j({"google": False, "apple": False, "password": True, "demo_enabled": False})
     if p == "/facets": return j({"colors": ["black", "white"], "brands": []})
     if m == "POST" and p == "/outfits": return j({"id": 99, "name": "Saved", "items": [], "item_ids": []}, 201)
     if m == "POST" and p == "/calendar":

@@ -492,3 +492,21 @@ main:has(.lp), main:has(.au){max-width:none;padding:0;margin:0}
 .it-stats{grid-template-columns:repeat(3,1fr);margin:1rem 0}.it-stats .pf-stat{padding:.8rem 1rem}.it-stats .pf-stat b{font-size:1.7rem}
 .it-facts{margin:0 0 1rem}
 #dlg .ad-fields,.sheet .ad-fields{margin-top:1rem}
+
+/* ===== Secondary screens: bring the remaining shared legacy blocks onto the Atelier look ===== */
+main h1:not(.at-display):not(.st-title):not(.lp-h):not(.au-h){font:400 clamp(2.1rem,4.4vw,3.2rem)/1.08 var(--font-display);letter-spacing:-.01em;margin:.4rem 0 .6rem}
+main h1 em{font-style:italic;color:var(--taupe-ink)}
+main h2:not(.pf-h):not(.st-title){font-family:var(--font-display);font-weight:400}
+main .mag-hero{background:none;border:0;padding:0;margin:0 0 1.6rem;text-align:left}
+main .mag-hero p{color:var(--mute);max-width:56ch;font-size:1.05rem;line-height:1.6}
+main .mod{background:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:1.6rem 0;margin:0}
+main .mod h2{font-size:1.5rem;margin:0 0 .8rem}
+main .empty{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:2.4rem 1.4rem;text-align:center;box-shadow:none}
+main .empty h3,main .empty h2{font:400 1.6rem var(--font-display);margin:0 0 .4rem}
+main ul.menu{list-style:none;margin:1rem 0;padding:0;border-top:1px solid var(--line);background:none;border-radius:0;box-shadow:none}
+main ul.menu li{border-bottom:1px solid var(--line);background:none}
+main ul.menu a{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.95rem .2rem;color:inherit;text-decoration:none}
+main ul.menu a:hover{background:var(--bg2)}main ul.menu b{font-weight:500}main ul.menu small{display:block;color:var(--mute);font-size:.82rem}
+main > p > a[href^="#/"]:first-child,main > p:first-child > a{font:500 .9rem var(--font-body);color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+main form.f label{font:500 .85rem var(--font-body);color:var(--mute)}
+main .stickybar{background:var(--bg);border:0;box-shadow:none}
