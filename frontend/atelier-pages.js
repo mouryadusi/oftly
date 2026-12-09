@@ -553,4 +553,84 @@
     $("#pl-grid").addEventListener("click", e => { const b = e.target.closest("[data-open],[data-entry]"); if (!b) return; if (b.dataset.entry) { const ent = cal.find(x => x.id === +b.dataset.entry); return openDay(ent.date); } openDay(b.dataset.open); });
   }
   pages.planner = pagePlannerStudio;
+
+  /* ---------- Profile setup wizard (#/start): visual choices, back/edit, saved through PUT /preferences ---------- */
+  const STYLE_SUB = { casual: "Easy everyday", "smart-casual": "Neat, not stiff", formal: "Tailored and sharp", sporty: "Active, comfortable", streetwear: "Relaxed, graphic", classic: "Timeless basics", minimalist: "Clean and quiet", ethnic: "Traditional pieces", bohemian: "Soft and free" };
+  const FIT = [["relaxed", "Relaxed", "Room to move"], ["regular", "Regular", "True to size"], ["fitted", "Fitted", "Close to the body"]];
+  async function pageSetup(_, qs) {
+    document.body.dataset.page = "start";
+    const replay = !!(qs && qs.replay), P = PREFS || {};
+    const A = { name: P.preferred_name || "", styles: [...(P.preferred_styles || [])], occ: [...(P.preferred_occasions || [])], colors: [...(P.favorite_colors || [])], fit: P.fit || "", city: P.city || "", weather: !!P.use_weather };
+    const steps = [
+      { id: "name", t: "What should we <em>call you?</em>", p: "Your first name is enough. It is only used to greet you." },
+      { id: "styles", t: "Which styles feel like <em>you?</em>", p: "Choose any that appeal. You can change this later." },
+      { id: "occ", t: "What do you <em>dress for?</em>", p: "Pick the occasions you style most often." },
+      { id: "colors", t: "Colours you <em>reach for</em>", p: "These guide your looks. Choose as many as you like." },
+      { id: "fit", t: "How do you like clothes <em>to fit?</em>", p: "A preference only. Sizes are never used to score outfits." },
+      { id: "city", t: "Dress for <em>the weather</em>", p: "Optional. Add a home city and OFTLY can style around the forecast. Only the city name is sent to the weather service." },
+    ];
+    let n = 0;
+    const tile = (grp, val, label, sub, on, sw) => `<button type="button" class="sd-tile su-card${on ? " on" : ""}" data-grp="${grp}" data-val="${esc(val)}" aria-pressed="${on}">${sw ? `<i class="su-sw" style="background:${hex(val)}"></i>` : ""}<b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
+    const body = id => id === "name" ? `<label class="sr" for="su-name">Your first name</label><input id="su-name" class="su-input" maxlength="60" autocomplete="given-name" placeholder="First name" value="${esc(A.name)}">`
+      : id === "styles" ? `<div class="su-grid">${STYLES.map(x => tile("styles", x, cap(x.replace("-", " ")), STYLE_SUB[x], A.styles.includes(x))).join("")}</div>`
+      : id === "occ" ? `<div class="su-grid">${OCC.map(x => tile("occ", x, cap(x), OCC_SUB[x], A.occ.includes(x))).join("")}</div>`
+      : id === "colors" ? `<div class="su-grid colors">${COLORS.map(x => tile("colors", x, cap(x), "", A.colors.includes(x), true)).join("")}</div>`
+      : id === "fit" ? `<div class="su-grid three">${FIT.map(([v, l, sub]) => tile("fit", v, l, sub, A.fit === v)).join("")}</div>`
+      : `<label class="su-lab" for="su-city">Home city</label><input id="su-city" class="su-input" maxlength="80" autocomplete="address-level2" placeholder="e.g. Dubai" value="${esc(A.city)}"><label class="ad-check su-wx"><input type="checkbox" id="su-wx" ${A.weather ? "checked" : ""}> Style around the forecast</label>`;
+    const save = async done => {
+      const body = { preferred_name: A.name, preferred_styles: A.styles, preferred_occasions: A.occ, favorite_colors: A.colors, fit: A.fit, city: A.city, use_weather: !!(A.city && A.weather) };
+      if (done && !replay) { body.walkthrough_done = true; body.onboarded = true; }
+      PREFS = await api("/preferences", { method: "PUT", body });
+    };
+    const draw = () => {
+      const s = steps[n], last = n === steps.length - 1;
+      main.innerHTML = `<section class="su" aria-labelledby="su-h"><div class="su-top"><div class="su-prog" role="progressbar" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${n + 1}" aria-label="Setup progress"><i style="width:${((n + 1) / steps.length) * 100}%"></i></div><p class="at-eyebrow">Step ${n + 1} of ${steps.length}</p></div>
+        <h1 class="at-display" id="su-h" tabindex="-1">${s.t}</h1><p class="at-lead">${s.p}</p><div class="su-body">${body(s.id)}</div><p class="err" id="su-err" role="alert"></p>
+        <div class="su-actions">${n ? `<button class="at-btn" type="button" id="su-back">Back</button>` : `<span></span>`}<span class="su-r">${s.id !== "name" ? `<button class="at-link" type="button" id="su-skip">Skip</button>` : ""}<button class="at-btn primary lg" type="button" id="su-next">${last ? "Finish setup" : "Continue"}</button></span></div></section>`;
+      $("#su-h").focus({ preventScroll: true });
+      $$(".su-card").forEach(b => b.onclick = () => {
+        const g = b.dataset.grp, v = b.dataset.val;
+        if (g === "fit") { A.fit = A.fit === v ? "" : v; $$(".su-card").forEach(x => { const on = x.dataset.val === A.fit; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); return; }
+        const arr = A[g], i = arr.indexOf(v); i < 0 ? arr.push(v) : arr.splice(i, 1);
+        const on = i < 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+      });
+      const nm = $("#su-name"); if (nm) { nm.addEventListener("keydown", e => { if (e.key === "Enter") $("#su-next").click(); }); nm.focus(); }
+      $("#su-back") && ($("#su-back").onclick = () => { collect(); n--; draw(); });
+      $("#su-skip") && ($("#su-skip").onclick = () => { n++; draw(); });
+      $("#su-next").onclick = guard(async () => {
+        collect();
+        if (s.id === "name" && !A.name) { $("#su-err").textContent = "Please enter a name, or any name you like to be called."; return; }
+        if (!last) { n++; draw(); return; }
+        $("#su-next").disabled = true; await save(true); finish();
+      });
+    };
+    const collect = () => { const nm = $("#su-name"); if (nm) A.name = nm.value.trim(); const c = $("#su-city"); if (c) { A.city = c.value.trim(); A.weather = $("#su-wx").checked; } };
+    const finish = () => {
+      main.innerHTML = `<section class="su done"><p class="at-eyebrow">All set</p><h1 class="at-display">Welcome, <em>${esc(A.name)}.</em></h1><p class="at-lead">${replay ? "Your preferences are updated." : "Your profile is ready. Add a few pieces and OFTLY will start styling what you own."}</p>
+        <div class="at-empty-actions" style="justify-content:flex-start"><a class="at-btn primary lg" href="#/add">Add my first piece</a><a class="at-btn" href="${replay ? "#/settings" : "#/"}">${replay ? "Back to settings" : "Go to Home"}</a></div></section>`;
+      toast("Profile saved");
+    };
+    draw();
+  }
+  pages.start = pageSetup;
+
+  /* ---------- Profile: identity, counts, favourites, recently worn, account and help ---------- */
+  async function pageProfileStudio() {
+    document.body.dataset.page = "profile";
+    const [sum, outs, favs, hist] = await Promise.all([api("/summary"), api("/outfits"), api("/items?favorite=true&page_size=8"), api("/history?days=60")]);
+    const P = PREFS, name = P.preferred_name || (SESSION && SESSION.display_name) || "You", L = a => (a && a.length ? a.map(x => cap(String(x).replace("-", " "))).join(", ") : "");
+    const taste = [["Styles", L(P.preferred_styles)], ["Occasions", L(P.preferred_occasions)], ["Colours", L(P.favorite_colors)], ["Fit", cap(P.fit || "")], ["Home city", P.city || ""]];
+    const stat = (n, l, h) => `<a class="pf-stat" href="${h}"><b>${n}</b><span>${l}</span></a>`;
+    const link = (h, t, s) => `<li><a href="${h}"><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ""}</span><i aria-hidden="true">›</i></a></li>`;
+    main.innerHTML = `<div class="pf"><header class="pf-head"><div class="hm-me big" aria-hidden="true"><span>${esc(initial(name))}</span></div><div><p class="at-eyebrow">Your profile</p><h1 class="at-display">${esc(name)}</h1>${SESSION && SESSION.email ? `<p class="at-lead" style="margin-top:.3rem">${esc(SESSION.email)}</p>` : ""}</div><a class="at-btn" href="#/start?replay=1">Edit style profile</a></header>
+      <div class="pf-stats">${stat(sum.total, sum.total === 1 ? "piece" : "pieces", "#/wardrobe")}${stat(outs.length, outs.length === 1 ? "saved look" : "saved looks", "#/outfits")}${stat(favs.total, favs.total === 1 ? "favourite" : "favourites", "#/wardrobe?favorite=true")}${stat(hist.entries.length, "worn recently", "#/diary")}</div>
+      <section class="hm-sec"><div class="at-sec"><h2>Your <em>taste</em></h2><a class="at-link" href="#/start?replay=1">Edit</a></div><dl class="pf-taste">${taste.map(([k, v]) => `<div><dt>${k}</dt><dd>${v ? esc(v) : `<a href="#/start?replay=1">Add</a>`}</dd></div>`).join("")}</dl></section>
+      ${favs.items.length ? `<section class="hm-sec"><div class="at-sec"><h2>Favourite <em>pieces</em></h2><a class="at-link" href="#/wardrobe?favorite=true">See all</a></div><div class="hm-rail rail-x">${favs.items.map(it => atCard(it)).join("")}</div></section>` : ""}
+      ${hist.entries.length ? `<section class="hm-sec"><div class="at-sec"><h2>Recently <em>worn</em></h2><a class="at-link" href="#/diary">Diary</a></div><div class="hm-saved rail-x">${hist.entries.slice(0, 8).map(e => `<a class="st-alt" href="#/outfit/${e.outfit_id}">${miniStrip(e.outfit)}<b>${esc(e.outfit.name || "Outfit " + e.outfit_id)}</b><small>${esc(e.date)}</small></a>`).join("")}</div></section>` : ""}
+      <div class="pf-menus"><section><h2 class="pf-h">Your style</h2><ul class="pf-menu">${link("#/outfits", "Saved outfits", "Looks you kept")}${link("#/diary", "Outfit diary", "What you wore, day by day")}${link("#/collections", "Collections", "Saved from Discover")}${link("#/faceoff", "Face-Off", "Compare two looks")}${link("#/refresh", "Closet refresh", "Underused pieces and gaps")}${link("#/memory", "What OFTLY has learned", "See and clear your taste history")}${link("#/learn", "Style guides", "Short, practical reading")}</ul></section>
+        <section><h2 class="pf-h">Account and help</h2><ul class="pf-menu">${link("#/settings", "Settings", "Account, accessibility, your data")}${link("#/settings", "Privacy and data", "Export or delete what OFTLY holds, in Settings")}${link("#/help", "Help and support")}${link("#/privacy", "Privacy policy")}${link("#/terms", "Terms")}</ul>
+          <button class="at-btn" type="button" id="pf-out">Sign out</button></section></div></div>`;
+    $("#pf-out").onclick = guard(async () => { await api("/auth/logout", { method: "POST" }); SESSION = null; PREFS = {}; window.OFTLY_OPEN && OFTLY_OPEN.clear(); document.body.dataset.auth = "out"; location.hash = "#/login?msg=signedout"; });
+  }
+  pages.profile = pageProfileStudio;
 })();

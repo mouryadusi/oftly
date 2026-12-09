@@ -33,14 +33,16 @@ def outfit(ix, title, story, oid=None):
 GENERATED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt against deep navy, finished with dark leather."), outfit([4, 5, 3], "Soft and sure", "Sage and grey stay calm; the shoes add weight."), outfit([6, 1, 2], "Camel layers", "Warm cream under a camel coat.")]
 SAVED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt.", 1), outfit([4, 5, 3], "Soft and sure", "Sage and grey.", 2)]
 
-STATE = {"deleted": set(), "patched": [], "created": [], "stylist": [], "opatch": [], "odel": [], "wear": [], "cal": []}
+STATE = {"deleted": set(), "patched": [], "created": [], "stylist": [], "opatch": [], "odel": [], "wear": [], "cal": [], "prefs_put": [], "prefs": {"preferred_name": "Maya", "walkthrough_done": True, "use_weather": False, "city": "Dubai", "preferred_styles": ["classic"], "favorite_colors": ["navy"], "fit": "regular"}}
 def api(route, signed_in):
     u = route.request.url; p = re.sub(r"^.*?/api", "", u).split("?")[0]; m = route.request.method
     def j(x, s=200): route.fulfill(status=s, content_type="application/json", body=json.dumps(x))
     if p == "/auth/config": return j({"demo_enabled": False, "invite_required": False, "recovery_available": True})
     if p == "/auth/me": return j({"email": "test@example.com", "age_needed": False}) if signed_in else j({"detail": "no"}, 401)
     if p == "/categories": return j(CATS)
-    if p == "/preferences": return j({"preferred_name": "Maya", "walkthrough_done": True, "use_weather": False, "city": "Dubai"})
+    if p == "/preferences" and m == "PUT":
+        STATE["prefs_put"].append(json.loads(route.request.post_data or "{}")); STATE["prefs"].update(STATE["prefs_put"][-1]); return j(STATE["prefs"])
+    if p == "/preferences": return j(STATE["prefs"])
     live = lambda: [x for x in items() if x["id"] not in STATE["deleted"]]
     mm = re.fullmatch(r"/items/(\d+)", p)
     if mm and m == "PATCH": STATE["patched"].append((int(mm.group(1)), json.loads(route.request.post_data or "{}"))); return j(items()[int(mm.group(1)) - 1])

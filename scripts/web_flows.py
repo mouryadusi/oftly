@@ -213,7 +213,45 @@ def flow_planner(b):
     check("planner(phone): month fits the screen", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
     ctx.close(); STATE["cal"] = []
 
-FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits, "planner": flow_planner}
+def flow_setup_profile(b):
+    STATE["prefs_put"].clear(); saved = dict(STATE["prefs"]); STATE["prefs"].update({"walkthrough_done": False, "preferred_name": "", "preferred_styles": [], "favorite_colors": [], "fit": ""})
+    ctx, pg, errs, calls = open_page(b, "#/")
+    pg.wait_for_selector(".su", timeout=5000)
+    check("setup: a new account is taken to the step-by-step setup", "#/start" in pg.url and "step 1 of 6" in pg.inner_text(".su").lower())
+    pg.click("#su-next"); pg.wait_for_timeout(200)
+    check("setup: name is required with a friendly message", "name" in pg.inner_text("#su-err").lower())
+    pg.fill("#su-name", "Asha"); pg.click("#su-next"); pg.wait_for_selector("[data-grp=styles]")
+    check("setup: styles are visual selection cards", pg.locator("[data-grp=styles]").count() == 9)
+    pg.click("[data-val=minimalist]"); pg.click("[data-val=classic]"); pg.click("#su-next"); pg.wait_for_selector("[data-grp=occ]")
+    pg.click("[data-val=work]"); pg.click("#su-next"); pg.wait_for_selector("[data-grp=colors]")
+    pg.click("[data-grp=colors][data-val=navy]"); pg.click("[data-grp=colors][data-val=beige]")
+    pg.click("#su-back"); pg.wait_for_selector("[data-grp=occ]")
+    check("setup: Back keeps earlier choices", pg.get_attribute("[data-grp=occ][data-val=work]", "aria-pressed") == "true")
+    pg.click("#su-next"); pg.wait_for_selector("[data-grp=colors]")
+    check("setup: choices persist when moving back and forward", pg.get_attribute("[data-grp=colors][data-val=navy]", "aria-pressed") == "true")
+    pg.click("#su-next"); pg.wait_for_selector("[data-grp=fit]"); pg.click("[data-grp=fit][data-val=relaxed]"); pg.click("#su-next"); pg.wait_for_selector("#su-city")
+    pg.fill("#su-city", "Dubai"); pg.check("#su-wx"); pg.click("#su-next"); pg.wait_for_timeout(500)
+    body = STATE["prefs_put"][-1] if STATE["prefs_put"] else {}
+    check("setup: finishing saves every choice through the preferences API", body.get("preferred_name") == "Asha" and set(body.get("preferred_styles", [])) == {"minimalist", "classic"} and body.get("preferred_occasions") == ["work"] and set(body.get("favorite_colors", [])) == {"navy", "beige"} and body.get("fit") == "relaxed" and body.get("city") == "Dubai" and body.get("use_weather") is True and body.get("walkthrough_done") is True, str(body))
+    check("setup: completion screen offers next steps", pg.locator(".su.done a").count() == 2)
+    check("setup: no uncaught page errors", not errs, "; ".join(errs[:2]))
+    ctx.close(); STATE["prefs"].update(saved)
+    ctx, pg, errs, calls = open_page(b, "#/profile")
+    pg.wait_for_selector(".pf")
+    check("profile: identity, counts and taste summary", "Maya" in pg.inner_text(".pf-head") and pg.locator(".pf-stat").count() == 4 and "Classic" in pg.inner_text(".pf-taste"))
+    check("profile: favourites and recently worn sections have real images", pg.evaluate("[...document.querySelectorAll('.pf img')].filter(i=>i.complete&&i.naturalWidth>0).length") >= 3)
+    check("profile: account and help links are present", all(h in pg.inner_html(".pf-menus") for h in ("#/settings", "#/help", "#/privacy", "#/terms")))
+    pg.click("#pf-out"); pg.wait_for_timeout(500)
+    check("profile: sign out calls the API and returns to sign-in", ("POST", "/auth/logout") in calls and "#/login" in pg.url, pg.url)
+    ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/profile", w=390, h=800); pg.wait_for_selector(".pf")
+    check("profile(phone): fits the screen", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+    ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/start", w=390, h=800); pg.wait_for_selector(".su")
+    check("setup(phone): fits the screen", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+    ctx.close()
+
+FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits, "planner": flow_planner, "setup_profile": flow_setup_profile}
 def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch()
