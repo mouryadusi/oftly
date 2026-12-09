@@ -9,8 +9,10 @@ RESULTS = []
 def check(name, ok, detail=""):
     RESULTS.append((name, bool(ok), detail)); print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
 
+LOADED = "[...document.images].filter(i => i.complete && i.naturalWidth > 0).length"
+
 def open_page(b, hash_, signed=True, w=1440, h=900):
-    ctx = b.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce"); pg = ctx.new_page(); errs = []
+    ctx = b.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce", service_workers="block"); pg = ctx.new_page(); errs = []
     calls = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     def handler(r):
@@ -25,7 +27,7 @@ def open_page(b, hash_, signed=True, w=1440, h=900):
 def flow_home(b):
     ctx, pg, errs, calls = open_page(b, "#/")
     check("home: renders greeting and one outfit", pg.locator(".hm h1").count() == 1 and pg.locator(".st-title").inner_text() == "Quiet confidence")
-    check("home: outfit shows 3 real item images", pg.locator(".st-pieces img").count() == 3)
+    check("home: outfit shows 3 item images that actually load", pg.evaluate("[...document.querySelectorAll('.st-pieces img')].filter(i => i.complete && i.naturalWidth > 0).length") == 3)
     pg.click(".st-actions [data-act=save]"); pg.wait_for_timeout(300)
     check("home: Save posts the outfit and pressed state turns on", ("POST", "/outfits") in calls and pg.get_attribute(".st-actions [data-act=save]", "aria-pressed") == "true")
     pg.click(".st-swap >> nth=1"); pg.wait_for_timeout(400)
@@ -49,7 +51,7 @@ def flow_wardrobe(b):
     STATE["deleted"].clear(); STATE["patched"].clear()
     ctx, pg, errs, calls = open_page(b, "#/wardrobe")
     check("wardrobe: shows all 8 pieces with names", pg.locator(".wd-item").count() == 8 and "8 pieces" in pg.inner_text("#wd-count"))
-    check("wardrobe: real images rendered", pg.locator(".wd-ph img").count() == 8)
+    check("wardrobe: all 8 images actually load", pg.evaluate("[...document.querySelectorAll('.wd-ph img')].filter(i => i.complete && i.naturalWidth > 0).length") == 8)
     pg.fill("#wq", "coat"); pg.wait_for_timeout(700)
     check("wardrobe: search filters the grid", pg.locator(".wd-item").count() == 2 and "2 pieces match" in pg.inner_text("#wd-count"))
     pg.fill("#wq", "zzz"); pg.wait_for_timeout(700)
@@ -82,7 +84,37 @@ def flow_wardrobe(b):
     check("wardrobe(phone): no horizontal scroll", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
     ctx.close()
 
-FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe}
+def flow_add(b):
+    STATE["created"].clear()
+    ctx, pg, errs, calls = open_page(b, "#/add")
+    check("add: offers gallery, camera and manual entry", pg.locator(".ad-opt").count() == 3)
+    check("add: no technical AI wording on the first screen", not re.search(r"\b(AI|model|recognition|confidence|machine)\b", pg.inner_text(".ad"), re.I))
+    import base64, tempfile, os
+    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+    fp = os.path.join(tempfile.gettempdir(), "oftly_test.png"); open(fp, "wb").write(png)
+    pg.set_input_files("#ad-file", fp); pg.wait_for_selector("#adform", timeout=6000)
+    check("add: upload reaches the review step and posts the photo", ("POST", "/uploads") in calls)
+    pg.wait_for_timeout(300); check("add: uploaded image is shown (and loads) in the review step", pg.evaluate("(() => { const i = document.querySelector('#ad-prev img'); return !!i && i.complete && i.naturalWidth > 0; })()"))
+    check("add: category suggestion is applied, reversible and plain-spoken", "We think this is a" in pg.inner_text("#ad-note") and pg.get_attribute("[name=category]", "value") == "shirts")
+    pg.click("#ad-undo"); check("add: Undo clears the suggested category", pg.get_attribute("[name=category]", "value") in ("", None))
+    pg.click("#adform [type=submit]"); pg.wait_for_timeout(200)
+    check("add: name is required with a friendly message", "name" in pg.inner_text("#ad-err").lower() and not STATE["created"])
+    pg.fill("[name=name]", "My white shirt"); pg.click("#adform [type=submit]"); pg.wait_for_timeout(200)
+    check("add: category is required with a friendly message", "category" in pg.inner_text("#ad-err").lower() and not STATE["created"])
+    pg.click(".cp-card[data-id=shirts]"); pg.wait_for_timeout(200)
+    pg.click("#ad-usec"); pg.check("input[name=occasions][value=work]"); pg.click("#adform [type=submit]"); pg.wait_for_timeout(500)
+    c = STATE["created"][-1] if STATE["created"] else {}
+    check("add: saves with the real uploaded image, name, category, colour, occasion", c.get("image") == "up_1.jpg" and c.get("name") == "My white shirt" and c.get("category") == "shirts" and c.get("primary_color") == "white" and c.get("occasions") == ["work"], str(c))
+    check("add: success screen offers add another / view / wardrobe", pg.locator("#ad-again").count() == 1 and pg.locator(".ad-done a").count() == 2)
+    pg.click("#ad-again"); pg.click("#ad-manual"); pg.wait_for_selector("#adform")
+    check("add: manual entry works without a photo", pg.locator("#ad-prev .noimg").count() == 1)
+    check("add: no uncaught page errors", not errs, "; ".join(errs[:2]))
+    ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/add", w=390, h=800)
+    check("add(phone): no horizontal scroll", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+    ctx.close()
+
+FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add}
 def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch()

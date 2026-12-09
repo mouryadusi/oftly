@@ -232,4 +232,140 @@
     await draw();
   }
   pages.wardrobe = pageWardrobe;
+
+  /* ---------- Add clothing: photo first, then review, then done ---------- */
+  const AIC = {
+    gallery: '<svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="4"/><circle cx="18" cy="20" r="3.2"/><path d="M8 35l10-9 7 6 6-5 10 9"/></svg>',
+    camera: '<svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 17h8l3-5h10l3 5h8v22H8z"/><circle cx="24" cy="27" r="7"/></svg>',
+    manual: '<svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M9 39l3-10L33 8l7 7-21 21z"/><path d="M28 13l7 7"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' };
+  const STAGES = ["Uploading your clothing", "Organising your wardrobe", "Your item is ready"];
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  async function pageAddClothing(_, q) {
+    document.body.dataset.page = "add";
+    const root = document.createElement("div"); root.className = "ad"; main.replaceChildren(root);
+    let urlsToFree = [];
+    const free = () => { urlsToFree.forEach(u => URL.revokeObjectURL(u)); urlsToFree = []; };
+
+    /* step 1 */
+    const start = (msg) => {
+      free();
+      root.innerHTML = `<header class="ad-head"><p class="at-eyebrow">Add clothing</p><h1 class="at-display">Add a piece to your <em>wardrobe.</em></h1><p class="at-lead">Start with a photo. Your original picture is kept exactly as you took it.</p></header>
+        ${msg ? `<p class="ad-msg" role="alert">${esc(msg)}</p>` : ""}
+        <div class="ad-opts">
+          <label class="ad-opt" for="ad-file">${AIC.gallery}<b>Choose from gallery</b><small>JPEG, PNG, WebP or HEIC</small></label><input id="ad-file" class="sr-file" type="file" accept="image/*">
+          <label class="ad-opt" for="ad-cam">${AIC.camera}<b>Take a photo</b><small>Use your camera</small></label><input id="ad-cam" class="sr-file" type="file" accept="image/*" capture="environment">
+          <button class="ad-opt" type="button" id="ad-manual">${AIC.manual}<b>Enter details manually</b><small>No photo needed</small></button></div>
+        <div class="ad-alt"><a class="at-link" href="#/extract">Several pieces in one outfit photo? Add them together</a>
+          <details class="ad-link"><summary class="at-link">Import from a product link</summary><div class="ad-link-body"><label>Product page address<span class="ad-row"><input id="ad-url" type="url" inputmode="url" placeholder="https://…" autocomplete="off"><button class="at-btn" type="button" id="ad-imp">Fetch details</button></span></label><p class="ad-hint" id="ad-impmsg" role="status" aria-live="polite">Some shops block automatic import. If it doesn’t work, add the piece with a photo instead.</p></div></details></div>`;
+      const pick = e => { const f = e.target.files[0]; e.target.value = ""; if (f) upload(f); };
+      $("#ad-file").onchange = pick; $("#ad-cam").onchange = pick;
+      $("#ad-manual").onclick = () => review({});
+      $("#ad-imp").onclick = guard(importLink);
+    };
+
+    /* friendly progress while the photo is prepared and uploaded */
+    async function upload(file) {
+      free(); const local = URL.createObjectURL(file); urlsToFree.push(local);
+      const paint = n => { root.querySelector(".ad-stages").innerHTML = STAGES.map((t, i) => `<li class="${i < n ? "done" : i === n ? "now" : ""}"${i === n ? ' aria-current="step"' : ""}><span class="ad-dot">${i < n ? AIC.tick : ""}</span>${t}</li>`).join(""); };
+      root.innerHTML = `<div class="ad-prog"><div class="ad-prev"><img src="${local}" alt="Your photo"></div><div><p class="at-eyebrow">One moment</p><h1 class="at-display sm">Getting it ready…</h1><ol class="ad-stages" role="status" aria-live="polite"></ol></div></div>`;
+      paint(0);
+      try {
+        const fd = new FormData(); fd.append("file", await OFTLY_CATS.preparePhoto(file));
+        const d = await api("/uploads", { method: "POST", body: fd });
+        paint(1); await wait(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450);
+        paint(3); await wait(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 350);
+        review({ image: d.image, image_url: d.image_url, _d: d });
+      } catch (err) { start(`We couldn’t use that photo. ${err.message || ""} Please try another, or enter the details manually.`); }
+    }
+
+    /* step 2: review, every suggestion is editable and reversible */
+    function review(seed) {
+      free(); const d = seed._d || {}; let image = seed.image || null;
+      const hint = (d.recognition && d.recognition.available && d.recognition.suggestion) ? d.recognition.suggestion : null;
+      const catLabelOf = id => (CATS.find(c => c.id === id) || {}).label || id;
+      root.innerHTML = `<header class="ad-head"><p class="at-eyebrow">Step 2 of 2</p><h1 class="at-display">Check the <em>details.</em></h1><p class="at-lead">Everything below is yours to change. Only the name and category are needed.</p></header>
+        <form class="ad-form" id="adform" novalidate>
+          <div class="ad-photo"><div class="ad-prev lg" id="ad-prev">${seed.image_url ? `<img src="${esc(seed.image_url)}" alt="Your photo of this piece">` : `<div class="noimg"><span>No photo</span></div>`}</div>
+            <div class="ad-photo-actions"><label class="at-btn" for="ad-file2">${seed.image_url ? "Replace photo" : "Add a photo"}</label><input id="ad-file2" class="sr-file" type="file" accept="image/*"><p class="ad-hint" id="ad-note" role="status" aria-live="polite"></p></div></div>
+          <div class="ad-fields">
+            <label>Name<input name="name" required maxlength="120" placeholder="e.g. White cotton shirt" autocomplete="off"></label>
+            <div class="ad-cat">${OFTLY_CATS.picker("")}</div>
+            <label>Main colour<input name="primary_color" list="ad-colors" placeholder="e.g. Navy" autocomplete="off"></label><datalist id="ad-colors">${COLORS.map(c => `<option value="${c}">`).join("")}</datalist>
+            <p class="ad-hint" id="ad-col" role="status" aria-live="polite" hidden></p>
+            <fieldset class="ad-occ"><legend>Occasions</legend>${checks("occasions", OCC, [])}</fieldset>
+            <details class="ad-more"><summary class="at-link">More details</summary><div class="ad-grid">
+              <label>Brand<input name="brand" maxlength="80"></label><label>Fabric<input name="material" maxlength="60" placeholder="e.g. 100% cotton"></label>
+              <label>Price<input name="price" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Pattern<select name="pattern">${opts(PATTERNS, "solid")}</select></label>
+              <label>Style<select name="style">${opts(STYLES, "", "Not set")}</select></label><label>Formality <output id="ad-fo">${FORMAL[3]}</output><input name="formality" type="range" min="1" max="5" value="3"></label>
+              <div class="ad-wide"><span class="ad-lab">Seasons it suits</span>${checks("seasons", SEASONS, [])}</div>
+              <label class="ad-wide">Notes<textarea name="notes" maxlength="2000"></textarea></label>
+              <label class="ad-check ad-wide"><input type="checkbox" name="favorite"> Add to favourites</label></div></details>
+            <p class="err" id="ad-err" role="alert"></p>
+            <div class="ad-actions"><button class="at-btn primary lg" type="submit">Add to wardrobe</button><button class="at-btn" type="button" id="ad-back">Start over</button></div></div></form>`;
+      const form = $("#adform"), touched = new Set();
+      form.addEventListener("input", e => e.target.name && touched.add(e.target.name)); form.addEventListener("change", e => e.target.name && touched.add(e.target.name));
+      form.elements.formality.oninput = () => $("#ad-fo").textContent = FORMAL[form.elements.formality.value];
+      const picker = OFTLY_CATS.mountPicker(form.querySelector("[data-cp]"));
+      const note = $("#ad-note");
+      const apply = dd => {                       /* suggestions never overwrite what the person chose */
+        const r = dd.recognition, sg = r && r.available && r.suggestion; let line = "";
+        if (sg) {
+          const before = picker.get();
+          if (!touched.has("category") && !before) { picker.set(sg.category, { fire: false }); line = `We think this is a <b>${esc(catLabelOf(sg.category))}</b>. Not right? Choose another category below. <button type="button" class="at-link" id="ad-undo">Undo</button>`; }
+        }
+        note.innerHTML = line;
+        const u = $("#ad-undo"); if (u) u.onclick = () => { picker.set("", { fire: false }); note.textContent = "Suggestion removed."; };
+        const col = $("#ad-col");
+        if (dd.suggested_color && !touched.has("primary_color")) { col.hidden = false; col.innerHTML = `The main colour looks like <b>${esc(dd.suggested_color)}</b>. <button type="button" class="at-link" id="ad-usec">Use it</button>`; $("#ad-usec").onclick = () => { form.elements.primary_color.value = dd.suggested_color; col.textContent = "Colour set."; }; }
+      };
+      apply(d);
+      $("#ad-file2").onchange = guard(async e => {
+        const f = e.target.files[0]; e.target.value = ""; if (!f) return; note.textContent = "Uploading your clothing…";
+        try { const fd = new FormData(); fd.append("file", await OFTLY_CATS.preparePhoto(f)); const nd = await api("/uploads", { method: "POST", body: fd }); image = nd.image; $("#ad-prev").innerHTML = `<img src="${esc(nd.image_url)}" alt="Your photo of this piece">`; apply(nd); if (!note.innerHTML) note.textContent = "Photo replaced."; }
+        catch (err) { note.textContent = `We couldn’t use that photo. ${err.message || ""}`; }
+      });
+      $("#ad-back").onclick = () => start();
+      form.onsubmit = guard(async e => {
+        e.preventDefault(); const err = $("#ad-err"); err.textContent = ""; const v = n => form.elements[n].value.trim();
+        if (!v("name")) { err.textContent = "Give this piece a name."; form.elements.name.focus(); return; }
+        if (!form.elements.category.value) { err.textContent = "Choose a category: swipe the row above."; form.querySelector(".cp-card").focus(); return; }
+        const body = { name: v("name"), category: form.elements.category.value, subcategory: seed.subcategory || "", primary_color: v("primary_color"), pattern: v("pattern"), brand: v("brand"), material: v("material"),
+          product_url: seed.product_url || "", price: v("price") === "" ? null : +v("price"), description: seed.description || "", style: v("style"), formality: +v("formality"), status: "available",
+          notes: v("notes"), favorite: form.elements.favorite.checked, occasions: checked(form, "occasions"), seasons: checked(form, "seasons"),
+          secondary_colors: seed.secondary_colors || [], image };
+        const btn = form.querySelector("[type=submit]"); btn.disabled = true;
+        try { const saved = await api("/items", { method: "POST", body }); done(saved); } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
+      });
+      /* a product link fills these fields in; fields the person already typed are never replaced */
+      if (seed._fill) Object.entries(seed._fill).forEach(([k, val]) => { const el = form.elements[k]; if (el && val != null && val !== "") { el.value = val; if (k === "category") picker.set(val); } });
+      form.elements.name.focus({ preventScroll: true });
+    }
+
+    /* step 3 */
+    function done(item) {
+      free();
+      root.innerHTML = `<div class="ad-done"><div class="ad-prev lg">${img(item)}</div><div><p class="at-eyebrow">Added</p><h1 class="at-display">${esc(item.name)} is <em>in your wardrobe.</em></h1><p class="at-lead">It is ready to be styled with the rest of your pieces.</p>
+        <div class="at-empty-actions" style="justify-content:flex-start"><button class="at-btn primary" type="button" id="ad-again">Add another piece</button><a class="at-btn" href="#/item/${item.id}">View this piece</a><a class="at-btn" href="#/wardrobe">Open wardrobe</a></div></div></div>`;
+      $("#ad-again").onclick = () => start();
+      toast("Added to your wardrobe");
+    }
+
+    /* product link: keeps the existing import API; the result lands in the review form for checking */
+    async function importLink() {
+      const b = $("#ad-imp"), msg = $("#ad-impmsg"), url = $("#ad-url").value.trim();
+      if (!url) { msg.textContent = "Paste a product link first."; return; }
+      b.disabled = true; msg.textContent = "Reading the product page… this can take up to 20 seconds.";
+      try {
+        const r = await api("/import-url", { method: "POST", body: { url } });
+        if (!r.ok) { msg.textContent = (r.error || "The import did not work.") + " Nothing was changed. You can still add this piece with a photo."; return; }
+        const fill = {}; for (const row of r.report || []) if (row.status === "filled" && ["name", "brand", "primary_color", "price", "category", "pattern", "material"].includes(row.field)) fill[row.field] = row.value;
+        review({ image: r.image || null, image_url: r.image_url || null, product_url: url, subcategory: (r.fields || {}).subcategory || "", description: (r.fields || {}).description || "", secondary_colors: (r.fields || {}).secondary_colors || [], _fill: fill, _d: r });
+        const n = $("#ad-note"); if (n) n.textContent = "We filled in what the page told us. Please check each field before saving.";
+      } finally { b.disabled = false; }
+    }
+    start();
+  }
+  pages.add = pageAddClothing;
 })();
