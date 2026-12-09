@@ -6,6 +6,7 @@ sys.argv = [sys.argv[0], "/tmp/oftly_flow_unused"] + sys.argv[1:]
 exec(open(__file__.replace("web_flows.py", "web_shots.py")).read().split("def main():")[0])
 
 RESULTS = []
+URLS = []
 def check(name, ok, detail=""):
     RESULTS.append((name, bool(ok), detail)); print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
 
@@ -16,7 +17,7 @@ def open_page(b, hash_, signed=True, w=1440, h=900):
     calls = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     def handler(r):
-        calls.append((r.request.method, re.sub(r"^.*?/api", "", r.request.url).split("?")[0])); api(r, signed)
+        calls.append((r.request.method, re.sub(r"^.*?/api", "", r.request.url).split("?")[0])); URLS.append(r.request.url); api(r, signed)
     pg.route("**/api/**", handler)
     pg.route("**/mock/*.svg", lambda r: r.fulfill(content_type="image/svg+xml", body=svg(*[(x[3], x[4]) for x in ITEMS][int(re.search(r"(\d+)\.svg", r.request.url).group(1))])))
     pg.route("**/media/**", lambda r: r.fulfill(status=404, body=""))
@@ -114,7 +115,41 @@ def flow_add(b):
     check("add(phone): no horizontal scroll", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
     ctx.close()
 
-FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add}
+def flow_stylist(b):
+    STATE["stylist"].clear(); URLS.clear()
+    ctx, pg, errs, calls = open_page(b, "#/ask")
+    check("stylist: studio shows occasion, direction, piece and where/when controls", pg.locator("[data-occ]").count() == 9 and pg.locator("[data-dir]").count() == 3 and pg.locator("[data-anchor]").count() >= 8 and pg.locator("#sd-dest").count() == 1)
+    check("stylist: nothing is generated before the person asks", not [u for u in URLS if "/outfits/generate" in u])
+    pg.click("[data-occ=work]"); pg.click("#sd-style"); pg.wait_for_selector(".st-title"); 
+    g = [u for u in URLS if "/outfits/generate" in u]
+    check("stylist: Style me generates for the chosen occasion", g and "occasion=work" in g[-1], str(g[-1:]))
+    check("stylist: result shows real item images, why-it-works and actions", pg.evaluate("[...document.querySelectorAll('.st-pieces img')].filter(i=>i.complete&&i.naturalWidth>0).length") == 3 and pg.locator(".st-why li").count() >= 1 and pg.locator("[data-act=save]").count() == 1)
+    pg.click(".sd-piece[data-anchor='2']"); pg.click("#sd-style"); pg.wait_for_timeout(600)
+    g = [u for u in URLS if "/outfits/generate" in u]
+    check("stylist: building around a piece sends that piece as the anchor", "anchor=2" in g[-1], g[-1])
+    check("stylist: the anchor is shown and can be cleared", pg.locator(".anchor-bar").count() == 1)
+    pg.click(".sd-piece[data-anchor='']"); pg.click("[data-dir='more casual']"); pg.click("#sd-style"); pg.wait_for_timeout(600)
+    t = STATE["stylist"][-1]["text"] if STATE["stylist"] else ""
+    check("stylist: a direction becomes a request the engine understands", "more casual" in t and "work" in t, t)
+    check("stylist: direction note explains the forecast is not used", pg.locator("#sd-dirnote").is_visible())
+    first = pg.inner_text(".st-title"); pg.click(".st-sub [data-act=more]"); pg.wait_for_timeout(300)
+    check("stylist: Shuffle shows the next look", pg.inner_text(".st-title") != first)
+    pg.click(".sd-free summary"); pg.fill("#sd-text", "style my white shirt for work"); pg.click("#sd-textgo"); pg.wait_for_timeout(500)
+    check("stylist: free-text request reaches the stylist endpoint", STATE["stylist"][-1]["text"] == "style my white shirt for work")
+    check("stylist: understood line is shown honestly", "Understood" in pg.inner_text("#sd-understood"))
+    pg.click(".st-actions [data-act=save]"); pg.wait_for_timeout(300)
+    check("stylist: Save works from the studio", ("POST", "/outfits") in calls)
+    check("stylist: no uncaught page errors", not errs, "; ".join(errs[:2]))
+    ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/ask?q=elegant%20dinner")
+    pg.wait_for_selector(".st-title", timeout=5000)
+    check("stylist: deep link ?q= runs the request", STATE["stylist"][-1]["text"] == "elegant dinner")
+    ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/ask", w=390, h=800)
+    check("stylist(phone): no horizontal scroll", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+    ctx.close()
+
+FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist}
 def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch()
