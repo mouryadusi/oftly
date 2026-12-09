@@ -33,7 +33,7 @@ def outfit(ix, title, story, oid=None):
 GENERATED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt against deep navy, finished with dark leather."), outfit([4, 5, 3], "Soft and sure", "Sage and grey stay calm; the shoes add weight."), outfit([6, 1, 2], "Camel layers", "Warm cream under a camel coat.")]
 SAVED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt.", 1), outfit([4, 5, 3], "Soft and sure", "Sage and grey.", 2)]
 
-STATE = {"deleted": set(), "patched": [], "created": [], "stylist": [], "opatch": [], "odel": [], "wear": []}
+STATE = {"deleted": set(), "patched": [], "created": [], "stylist": [], "opatch": [], "odel": [], "wear": [], "cal": []}
 def api(route, signed_in):
     u = route.request.url; p = re.sub(r"^.*?/api", "", u).split("?")[0]; m = route.request.method
     def j(x, s=200): route.fulfill(status=s, content_type="application/json", body=json.dumps(x))
@@ -61,7 +61,8 @@ def api(route, signed_in):
     if m == "POST" and p == "/stylist": STATE["stylist"].append(json.loads(route.request.post_data or "{}")); return j({"understood": ["occasion: work"], "not_understood": [], "outfits": GENERATED, "message": ""})
     if p == "/facets": return j({"colors": ["black", "white"], "brands": []})
     if m == "POST" and p == "/outfits": return j({"id": 99, "name": "Saved", "items": [], "item_ids": []}, 201)
-    if m == "POST" and p == "/calendar": return j({"id": 7}, 201)
+    if m == "POST" and p == "/calendar":
+        b = json.loads(route.request.post_data or "{}"); STATE["cal"].append({"id": 100 + len(STATE["cal"]), "date": b["date"], "outfit_id": b["outfit_id"], "worn": False, "notes": b.get("notes", ""), "outfit": SAVED[(b["outfit_id"] - 1) % 2]}); return j({"id": 7}, 201)
     if m == "POST" and p == "/outfits/alternatives": return j({"alternatives": [{"item": items()[4], "score": 81, "item_ids": [5, 2, 4]}]})
     if m == "POST" and p == "/outfits/evaluate": return j(GENERATED[1])
     if m == "POST" and p in ("/feedback",): return j({"ok": True}, 201)
@@ -72,8 +73,17 @@ def api(route, signed_in):
     if mo and re.search(r"/wear", p) is None: return j(SAVED[int(mo.group(1)) - 1])
     if re.fullmatch(r"/outfits/\d+/wear", p): STATE["wear"].append(json.loads(route.request.post_data or "{}")); return j({"id": 3}, 201)
     if p == "/outfits": return j(SAVED)
-    if p == "/calendar": return j([])
-    if p == "/history": return j({"entries": [], "rotation": {"not_worn_recently": items()[:3]}})
+    mc = re.fullmatch(r"/calendar/(\d+)", p)
+    if p == "/calendar" and m == "GET":
+        from urllib.parse import urlparse, parse_qs
+        qs = {k: v[0] for k, v in parse_qs(urlparse(u).query).items()}
+        return j([e for e in STATE["cal"] if qs.get("start", "") <= e["date"] <= qs.get("end", "9999")])
+    if mc and m == "PATCH":
+        for e in STATE["cal"]:
+            if e["id"] == int(mc.group(1)): e.update(json.loads(route.request.post_data or "{}"))
+        return j({"id": int(mc.group(1))})
+    if mc and m == "DELETE": STATE["cal"] = [e for e in STATE["cal"] if e["id"] != int(mc.group(1))]; return route.fulfill(status=204)
+    if p == "/history": return j({"entries": [{"date": "2026-12-01", "outfit_id": 1, "outfit": SAVED[0], "repeat_of": None, "recent_items": []}], "rotation": {"not_worn_recently": items()[:3]}})
     if p == "/insights": return j({"total": 8, "worn_30d": 5, "dormant_60d": 2, "never_worn": 1, "cost_per_wear": [], "colours": [["navy", 2], ["white", 2], ["black", 2]], "gaps": [], "duplicates": []})
     if p == "/editorial": return j({"versatile": [], "colours_to_try": [], "one_piece_ways": None, "week_edit": []})
     return j({})

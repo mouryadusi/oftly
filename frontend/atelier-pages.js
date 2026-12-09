@@ -493,4 +493,64 @@
     }).catch(() => { const w = $("#od-why"); if (w) w.innerHTML = `<h3>Why it works</h3><p class="at-lead" style="font-size:.95rem">The explanation could not be loaded right now.</p>`; });
   };
   pages.outfit = async function pageOutfitDetail(id) { document.body.dataset.page = "outfit"; OUTFIT = await api(`/outfits/${id}`); renderOutfit(); };
+
+  /* ---------- Planner: week and month, bottom-sheet add ---------- */
+  const monthStart = d => new Date(d.getFullYear(), d.getMonth(), 1);
+  const weekStartOf = d => addDays(d, -((d.getDay() + 6) % 7));
+  const dayName = d => d.toLocaleDateString(undefined, { weekday: "short" });
+  const thumbs = o => `<span class="pl-th">${o.items.slice(0, 3).map(x => `<span>${img(x)}</span>`).join("")}</span>`;
+  const entryHTML = e => `<button type="button" class="pl-entry${e.worn ? " worn" : ""}" data-entry="${e.id}" aria-label="${esc(e.outfit.name || "Outfit " + e.outfit_id)} on ${esc(e.date)}${e.worn ? ", worn" : ""}">${thumbs(e.outfit)}<span class="pl-en"><b>${esc(e.outfit.name || "Outfit " + e.outfit_id)}</b>${e.notes ? `<small>${esc(e.notes)}</small>` : ""}${e.worn ? `<small class="ok">Worn</small>` : ""}</span></button>`;
+
+  async function pagePlannerStudio(_, q) {
+    document.body.dataset.page = "planner";
+    const view = q.view === "month" ? "month" : "week", today = new Date(), todayIso = iso(today);
+    const baseDay = view === "month" ? (q.m ? new Date(q.m + "-01T12:00:00") : today) : (q.w ? new Date(q.w + "T12:00:00") : today);
+    const first = view === "month" ? weekStartOf(monthStart(baseDay)) : weekStartOf(baseDay);
+    const last = view === "month" ? addDays(first, 41) : addDays(first, 6);
+    const [cal, outfits, hist] = await Promise.all([api(`/calendar?start=${iso(first)}&end=${iso(last)}`), api("/outfits"), api("/history?days=60")]);
+    const byDay = {}; cal.forEach(e => (byDay[e.date] = byDay[e.date] || []).push(e));
+    const mo = monthStart(baseDay), moKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const prev = view === "month" ? `#/planner?view=month&m=${moKey(new Date(mo.getFullYear(), mo.getMonth() - 1, 1))}` : `#/planner?w=${iso(addDays(first, -7))}`;
+    const next = view === "month" ? `#/planner?view=month&m=${moKey(new Date(mo.getFullYear(), mo.getMonth() + 1, 1))}` : `#/planner?w=${iso(addDays(first, 7))}`;
+    const title = view === "month" ? mo.toLocaleDateString(undefined, { month: "long", year: "numeric" }) : `${first.toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${last.toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+    const dayCell = (d, outside) => { const k = iso(d), es = byDay[k] || [];
+      return `<div class="pl-day${k === todayIso ? " today" : ""}${outside ? " out" : ""}" data-day="${k}"><button type="button" class="pl-dh" data-open="${k}" aria-label="${esc(d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }))}, ${es.length ? es.length + " planned" : "nothing planned"}"><span class="pl-dn">${dayName(d)}</span><b>${d.getDate()}</b></button>
+        ${view === "week" ? `<div class="pl-list">${es.map(entryHTML).join("")}<button type="button" class="pl-add" data-open="${k}" aria-label="Plan a look for ${esc(d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }))}">+ Plan a look</button></div>`
+          : `<button type="button" class="pl-mini" data-open="${k}" tabindex="-1" aria-hidden="true">${es.slice(0, 1).map(e => thumbs(e.outfit)).join("")}${es.length > 1 ? `<i>+${es.length - 1}</i>` : ""}</button>`}</div>`; };
+    const cells = Array.from({ length: view === "month" ? 42 : 7 }, (_, k) => { const d = addDays(first, k); return dayCell(d, view === "month" && d.getMonth() !== mo.getMonth()); });
+    const rows = view === "month" && cells.length === 42 && addDays(first, 35).getMonth() !== mo.getMonth() ? cells.slice(0, 35) : cells;
+    const recent = hist.entries.slice(0, 8), rest = hist.rotation.not_worn_recently.slice(0, 8);
+    main.innerHTML = `<div class="pl">
+      <header class="wd-head"><div><p class="at-eyebrow">Planner</p><h1 class="at-display">Your week, <em>dressed.</em></h1><p class="at-lead">Plan a look for any day. Mark it worn when you wear it.</p></div><a class="at-btn primary" href="#/ask">Create a look</a></header>
+      <div class="pl-bar"><div class="wd-view" role="group" aria-label="Calendar view"><a class="pl-vt${view === "week" ? " on" : ""}" href="#/planner" aria-current="${view === "week"}">Week</a><a class="pl-vt${view === "month" ? " on" : ""}" href="#/planner?view=month" aria-current="${view === "month"}">Month</a></div>
+        <div class="pl-nav"><a class="at-btn sm" href="${prev}" aria-label="Previous ${view}">‹</a><b class="pl-title" aria-live="polite">${esc(title)}</b><a class="at-btn sm" href="${next}" aria-label="Next ${view}">›</a><a class="at-link" href="#/planner${view === "month" ? "?view=month" : ""}">Today</a></div></div>
+      ${view === "month" ? `<div class="pl-dow" aria-hidden="true">${Array.from({ length: 7 }, (_, k) => `<span>${dayName(addDays(first, k))}</span>`).join("")}</div>` : ""}
+      <div class="pl-grid ${view}" id="pl-grid">${rows.join("")}</div>
+      ${!cal.length ? `<p class="at-lead" style="margin-top:1.2rem">Nothing planned ${view === "month" ? "this month" : "this week"} yet. Tap a day to add a look.</p>` : ""}
+      ${recent.length ? `<section class="hm-sec"><div class="at-sec"><h2>Recently <em>worn</em></h2></div><div class="hm-saved rail-x">${recent.map(e => `<a class="st-alt" href="#/outfit/${e.outfit_id}">${miniStrip(e.outfit)}<b>${esc(e.outfit.name || "Outfit " + e.outfit_id)}</b><small>${esc(e.date)}${e.repeat_of ? " · repeat" : ""}</small></a>`).join("")}</div></section>` : ""}
+      ${rest.length ? `<section class="hm-sec"><div class="at-sec"><h2>Give these <em>a turn</em></h2><span class="at-lead" style="margin:0;font-size:.9rem">Not worn in the last 30 days</span></div><div class="hm-rail rail-x">${rest.map(it => atCard(it)).join("")}</div></section>` : ""}</div>`;
+
+    /* bottom sheet for one day: what is planned, and a way to add */
+    const openDay = k => {
+      const d = new Date(k + "T12:00:00"), es = byDay[k] || [];
+      const sh = sheet(`<h2>${esc(d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }))}</h2>
+        <div class="pl-sh-list">${es.length ? es.map(e => `<div class="pl-sh-entry" data-e="${e.id}">${thumbs(e.outfit)}<div class="pl-en"><a href="#/outfit/${e.outfit_id}"><b>${esc(e.outfit.name || "Outfit " + e.outfit_id)}</b></a>${e.notes ? `<small>${esc(e.notes)}</small>` : ""}</div>
+          <div class="pl-sh-act"><button class="at-link" type="button" data-worn="${e.id}" data-v="${e.worn ? 0 : 1}">${e.worn ? "Worn ✓ (undo)" : "Mark worn"}</button><button class="at-link danger" type="button" data-rm="${e.id}">Remove</button></div></div>`).join("") : `<p class="at-lead" style="font-size:.95rem">Nothing planned for this day.</p>`}</div>
+        <div class="pl-confirm" hidden><p><b>Remove this look from the planner?</b></p><div class="wd-menu"><button class="at-btn danger" type="button" id="pl-yes">Yes, remove</button><button class="at-btn" type="button" id="pl-no">Keep it</button></div></div>
+        <h3 class="pl-h3">Plan a look</h3>
+        ${outfits.length ? `<label class="pl-label">Label <small>(optional, e.g. Dinner)</small><input id="pl-label" maxlength="60" placeholder="Occasion or note"></label><div class="pl-pick rail-x" role="group" aria-label="Saved looks">${outfits.map(o => `<button type="button" class="st-alt" data-pick="${o.id}" aria-label="Plan ${esc(o.name || "Outfit " + o.id)}">${miniStrip(o)}<b>${esc(o.name || "Outfit " + o.id)}</b></button>`).join("")}</div>`
+          : `<p class="at-lead" style="font-size:.95rem">You have no saved looks yet. Create one in the studio, save it, then plan it here.</p><a class="at-btn primary" href="#/ask" id="pl-studio">Open the styling studio</a>`}
+        <div class="at-sheet-foot"><button class="at-btn" type="button" data-close>Close</button></div>`);
+      sh.querySelector("[data-close]").onclick = closeSheet;
+      const studio = sh.querySelector("#pl-studio"); if (studio) studio.onclick = closeSheet;
+      sh.querySelectorAll("[data-pick]").forEach(b => b.onclick = guard(async () => { b.disabled = true; await api("/calendar", { method: "POST", body: { date: k, outfit_id: +b.dataset.pick, notes: (sh.querySelector("#pl-label").value || "").trim() } }); closeSheet(); toast("Planned"); route(); }));
+      sh.querySelectorAll("[data-worn]").forEach(b => b.onclick = guard(async () => { await api(`/calendar/${b.dataset.worn}`, { method: "PATCH", body: { worn: b.dataset.v === "1" } }); closeSheet(); toast(b.dataset.v === "1" ? "Marked as worn" : "Worn status removed"); route(); }));
+      let rmId = null; const menu = sh.querySelector(".pl-sh-list"), conf = sh.querySelector(".pl-confirm");
+      sh.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { rmId = b.dataset.rm; menu.hidden = true; conf.hidden = false; sh.querySelector("#pl-no").focus(); });
+      sh.querySelector("#pl-no").onclick = () => { conf.hidden = true; menu.hidden = false; };
+      sh.querySelector("#pl-yes").onclick = guard(async () => { await api(`/calendar/${rmId}`, { method: "DELETE" }); closeSheet(); toast("Removed from planner"); route(); });
+    };
+    $("#pl-grid").addEventListener("click", e => { const b = e.target.closest("[data-open],[data-entry]"); if (!b) return; if (b.dataset.entry) { const ent = cal.find(x => x.id === +b.dataset.entry); return openDay(ent.date); } openDay(b.dataset.open); });
+  }
+  pages.planner = pagePlannerStudio;
 })();

@@ -178,7 +178,42 @@ def flow_outfits(b):
     check("outfit(phone): no horizontal scroll", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
     ctx.close()
 
-FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits}
+def flow_planner(b):
+    import datetime as dt
+    today = dt.date.today().isoformat()
+    STATE["cal"] = [{"id": 1, "date": today, "outfit_id": 1, "worn": False, "notes": "Dinner", "outfit": SAVED[0]}]
+    ctx, pg, errs, calls = open_page(b, "#/planner")
+    check("planner: week view shows 7 days, today highlighted", pg.locator(".pl-grid.week .pl-day").count() == 7 and pg.locator(".pl-day.today").count() == 1)
+    check("planner: planned look shows photos and its label", pg.locator(".pl-entry").count() == 1 and "Dinner" in pg.inner_text(".pl-entry") and pg.evaluate("[...document.querySelectorAll('.pl-entry img')].filter(i=>i.complete&&i.naturalWidth>0).length") == 3)
+    pg.click(".pl-entry"); pg.wait_for_timeout(300)
+    check("planner: tapping an entry opens the day sheet with Mark worn / Remove", pg.locator("[data-worn]").count() == 1 and pg.locator("[data-rm]").count() == 1)
+    pg.click("[data-worn]"); pg.wait_for_timeout(600)
+    check("planner: Mark worn updates the entry", STATE["cal"][0]["worn"] is True and pg.locator(".pl-entry.worn").count() == 1)
+    pg.click(".pl-entry"); pg.click("[data-rm]"); pg.click("#pl-no")
+    check("planner: removal asks first and can be cancelled", len(STATE["cal"]) == 1)
+    pg.click("[data-rm]"); pg.click("#pl-yes"); pg.wait_for_timeout(600)
+    check("planner: confirmed removal deletes the entry", len(STATE["cal"]) == 0 and pg.locator(".pl-entry").count() == 0)
+    pg.locator(".pl-add").nth(2).click(); pg.wait_for_timeout(300)
+    check("planner: bottom sheet offers saved looks to plan", pg.locator(".pl-pick [data-pick]").count() == 2)
+    pg.fill("#pl-label", "Gallery opening"); pg.click(".pl-pick [data-pick='2']"); pg.wait_for_timeout(700)
+    check("planner: planning saves the look with its label and shows it", len(STATE["cal"]) == 1 and STATE["cal"][0]["notes"] == "Gallery opening" and pg.locator(".pl-entry").count() == 1)
+    pg.click("a.pl-vt:has-text('Month')"); pg.wait_for_selector(".pl-grid.month")
+    check("planner: month view renders a full calendar grid", pg.locator(".pl-grid.month .pl-day").count() in (35, 42))
+    pg.click(".pl-day.today .pl-dh"); pg.wait_for_timeout(300)
+    check("planner: month day opens the same sheet", pg.locator(".pl-h3").count() == 1)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    pg.click(".pl-nav a[aria-label='Next month']"); pg.wait_for_timeout(500)
+    check("planner: next month navigates", "view=month&m=" in pg.url)
+    check("planner: no uncaught page errors", not errs, "; ".join(errs[:2]))
+    ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/planner", w=390, h=800)
+    check("planner(phone): week fits the screen", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+    ctx.close()
+    ctx, pg, errs, calls = open_page(b, "#/planner?view=month", w=390, h=800)
+    check("planner(phone): month fits the screen", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+    ctx.close(); STATE["cal"] = []
+
+FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits, "planner": flow_planner}
 def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch()
