@@ -484,3 +484,11 @@ main:has(.lp), main:has(.au){max-width:none;padding:0;margin:0}
 .pf-menu{list-style:none;margin:0 0 1.2rem;padding:0;border-top:1px solid var(--line)}
 .pf-menu a{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.95rem .2rem;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
 .pf-menu a:hover{background:var(--bg2)}.pf-menu b{font-weight:500}.pf-menu small{display:block;color:var(--mute);font-size:.82rem;margin-top:.1rem}.pf-menu i{font-style:normal;color:var(--mute);font-size:1.3rem}
+
+/* ===== Item detail ===== */
+.it-ph{aspect-ratio:4/5;border-radius:22px;overflow:hidden;background:var(--beige);max-width:520px;width:100%}
+.it-ph img,.it-ph .noimg{width:100%;height:100%;object-fit:cover;display:block}
+.it-tags{list-style:none;margin:0 0 1.2rem;padding:0;display:flex;gap:.4rem;flex-wrap:wrap}.it-tags li{border:1px solid var(--line);border-radius:999px;padding:.25rem .8rem;font-size:.82rem;color:var(--mute)}
+.it-stats{grid-template-columns:repeat(3,1fr);margin:1rem 0}.it-stats .pf-stat{padding:.8rem 1rem}.it-stats .pf-stat b{font-size:1.7rem}
+.it-facts{margin:0 0 1rem}
+#dlg .ad-fields,.sheet .ad-fields{margin-top:1rem}

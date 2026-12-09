@@ -633,4 +633,50 @@
     $("#pf-out").onclick = guard(async () => { await api("/auth/logout", { method: "POST" }); SESSION = null; PREFS = {}; window.OFTLY_OPEN && OFTLY_OPEN.clear(); document.body.dataset.auth = "out"; location.hash = "#/login?msg=signedout"; });
   }
   pages.profile = pageProfileStudio;
+
+  /* ---------- Item detail ---------- */
+  async function pageItemStudio(id) {
+    document.body.dataset.page = "item";
+    const [it, st] = await Promise.all([api(`/items/${id}`), api(`/items/${id}/styling`).catch(() => ({ intro: "", ways: [], tips: [], partners: [], care: "" }))]);
+    const cpw = it.price && it.wear_count ? (it.price / it.wear_count).toFixed(2) : null;
+    const tags = [...(it.occasions || []).map(cap), ...(it.style ? [cap(it.style)] : []), ...(it.seasons || []).map(cap)].filter((v, k, a) => v && a.indexOf(v) === k).slice(0, 8);
+    const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : "";
+    main.innerHTML = `<div class="hm"><a class="at-link od-back" href="#/wardrobe">← Wardrobe</a>
+      <article class="st it"><div class="it-ph">${img(it)}</div><div class="st-panel">
+        <p class="at-eyebrow">${esc(it.category_label || "")}${it.brand ? " · " + esc(it.brand) : ""}${it.is_demo ? " · Sample item" : ""}</p><h1 class="st-title">${esc(it.name)}</h1>
+        ${tags.length ? `<ul class="it-tags" aria-label="Tags">${tags.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+        <div class="pf-stats it-stats"><div class="pf-stat"><b>${it.wear_count || 0}</b><span>${it.wear_count === 1 ? "wear" : "wears"}</span></div><div class="pf-stat"><b>${it.last_worn ? esc(it.last_worn.slice(5)) : "–"}</b><span>last worn</span></div>${cpw ? `<div class="pf-stat"><b>${cpw}</b><span>per wear</span></div>` : ""}</div>
+        <dl class="pf-taste it-facts">${fact("Colour", it.primary_color && cap(it.primary_color))}${fact("Fabric", it.material)}${fact("Pattern", it.pattern && it.pattern !== "solid" ? cap(it.pattern) : "")}${fact("Formality", FORMAL[it.formality || 0])}${fact("Price", it.price != null ? String(it.price) : "")}${fact("Status", it.status && cap(it.status))}</dl>
+        ${it.notes ? `<p class="st-story" style="white-space:pre-wrap">${esc(it.notes)}</p>` : ""}${st.care ? `<p class="ad-hint"><b>Care.</b> ${esc(st.care)}</p>` : ""}
+        <div class="st-actions"><a class="at-btn primary" href="#/ask?q=${encodeURIComponent("Style my " + it.name)}">Style this piece</a><button class="at-btn heart" type="button" id="it-fav" aria-pressed="${!!it.favorite}">${HEARTI}<span>${it.favorite ? "Favourite" : "Add to favourites"}</span></button><button class="at-btn" type="button" id="it-edit">Edit details</button></div>
+        <div class="st-sub"><button class="at-link danger" type="button" id="it-del">Delete this piece</button></div></div></article>
+      ${st.ways.length || st.intro ? `<section class="hm-sec"><div class="at-sec"><h2>How to <em>style it</em></h2></div>${st.intro ? `<p class="at-lead" style="margin-top:0">${esc(st.intro)}</p>` : ""}${st.ways.length ? `<div class="hm-saved rail-x" style="margin-top:1.2rem">${st.ways.map(o => `<div class="st-alt" style="cursor:default">${miniStrip(o)}<b>${esc(o.style.title)}</b><small>${esc(o.items.map(x => x.name).join(", "))}</small></div>`).join("")}</div>` : ""}</section>` : ""}
+      ${st.partners.length ? `<section class="hm-sec"><div class="at-sec"><h2>Pairs <em>well with</em></h2></div><div class="hm-rail rail-x">${st.partners.map(p => atCard({ id: p.id, name: p.name, image_url: p.image_url, category: p.slot, category_label: cap(p.slot) }, { extra: p.reason ? "" : "" })).join("")}</div></section>` : ""}
+      ${st.tips.length ? `<section class="hm-sec"><div class="at-sec"><h2>Good <em>to know</em></h2></div><ul class="st-why" style="padding-left:1.1rem;line-height:1.7">${st.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul><p class="ad-hint">General guidance for this kind of piece, not drawn from your wardrobe.</p></section>` : ""}</div>`;
+    $("#it-fav").onclick = guard(async () => { await api(`/items/${id}`, { method: "PATCH", body: { favorite: !it.favorite } }); toast(it.favorite ? "Removed from favourites" : "Added to favourites"); route(); });
+    $("#it-del").onclick = () => {
+      const d = sheet(`<h2>Delete “${esc(it.name)}”?</h2><p class="at-lead" style="font-size:.95rem">Saved outfits that use it will lose this piece. This can’t be undone.</p><div class="wd-menu"><button class="at-btn danger" type="button" id="it-yes">Yes, delete</button><button class="at-btn" type="button" data-close>Keep it</button></div>`);
+      d.querySelector("[data-close]").onclick = closeSheet;
+      d.querySelector("#it-yes").onclick = guard(async () => { await api(`/items/${id}`, { method: "DELETE" }); closeSheet(); toast("Piece deleted"); location.hash = "#/wardrobe"; });
+    };
+    $("#it-edit").onclick = () => {
+      const d = sheet(`<h2>Edit details</h2><form class="ad-fields" id="it-form" novalidate>
+        <label>Name<input name="name" required maxlength="120" value="${esc(it.name)}"></label><div class="ad-cat">${OFTLY_CATS.picker(it.category)}</div>
+        <label>Main colour<input name="primary_color" list="it-colors" value="${esc(it.primary_color || "")}"></label><datalist id="it-colors">${COLORS.map(c => `<option value="${c}">`).join("")}</datalist>
+        <fieldset class="ad-occ"><legend>Occasions</legend>${checks("occasions", OCC, it.occasions || [])}</fieldset>
+        <div class="ad-grid"><label>Brand<input name="brand" maxlength="80" value="${esc(it.brand || "")}"></label><label>Fabric<input name="material" maxlength="60" value="${esc(it.material || "")}"></label>
+          <label>Price<input name="price" type="number" min="0" step="0.01" value="${it.price ?? ""}"></label><label>Style<select name="style">${opts(STYLES, it.style || "", "Not set")}</select></label>
+          <label>Status<select name="status">${opts(["available", "laundry", "retired"], it.status || "available")}</select></label>
+          <label class="ad-wide">Notes<textarea name="notes" maxlength="2000">${esc(it.notes || "")}</textarea></label></div>
+        <p class="err" id="it-err" role="alert"></p><div class="ad-actions"><button class="at-btn primary" type="submit">Save changes</button><button class="at-btn" type="button" data-close>Cancel</button></div></form>`);
+      d.querySelector("[data-close]").onclick = closeSheet; OFTLY_CATS.mountPicker(d.querySelector("[data-cp]"));
+      d.querySelector("#it-form").onsubmit = guard(async e => {
+        e.preventDefault(); const f = e.target, v = n => f.elements[n].value.trim(); const err = $("#it-err"); err.textContent = "";
+        if (!v("name")) { err.textContent = "A piece needs a name."; return; }
+        try { await api(`/items/${id}`, { method: "PATCH", body: { name: v("name"), category: f.elements.category.value || it.category, primary_color: v("primary_color"), brand: v("brand"), material: v("material"), price: v("price") === "" ? null : +v("price"), style: v("style"), status: v("status"), notes: v("notes"), occasions: checked(f, "occasions") } }); closeSheet(); toast("Saved"); route(); }
+        catch (ex) { err.textContent = ex.message; }
+      });
+    };
+  }
+  pages.item = pageItemStudio;
 })();

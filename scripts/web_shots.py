@@ -48,6 +48,7 @@ def api(route, signed_in):
     if mm and m == "PATCH": STATE["patched"].append((int(mm.group(1)), json.loads(route.request.post_data or "{}"))); return j(items()[int(mm.group(1)) - 1])
     if mm and m == "DELETE": STATE["deleted"].add(int(mm.group(1))); return route.fulfill(status=204)
     if p == "/summary": return j({"total": len(live())})
+    if re.fullmatch(r"/items/\d+/styling", p): return j({"intro": "A clean base piece that works with almost everything you own.", "ways": [{**GENERATED[0], "items": GENERATED[0]["items"]}], "tips": ["Tuck it in to sharpen the line."], "partners": [{"id": 2, "name": "Navy trousers", "slot": "bottom", "image_url": "/mock/1.svg", "reason": "Strong contrast"}], "care": "Machine wash cold."})
     if mm: return j(items()[int(mm.group(1)) - 1])
     if p == "/items" and m == "GET":
         from urllib.parse import urlparse, parse_qs
@@ -96,7 +97,9 @@ def main():
         sizes = {"phone": (390, 844, 2), "tablet": (820, 1180, 1), "desktop": (1440, 900, 1), "wide": (1920, 1080, 1)}
         shots = {  # name -> (signed_in, hash)
             "landing": (False, "#/welcome"), "login": (False, "#/login"), "register": (False, "#/register"), "forgot": (False, "#/forgot"),
-            "home": (True, "#/"), "wardrobe": (True, "#/wardrobe"), "add": (True, "#/add"), "planner": (True, "#/planner"), "profile": (True, "#/settings"), "ask": (True, "#/ask"),
+            "home": (True, "#/"), "wardrobe": (True, "#/wardrobe"), "add": (True, "#/add"), "planner": (True, "#/planner"), "profile": (True, "#/settings"), "ask": (True, "#/ask"), "settings": (True, "#/settings"), "profile2": (True, "#/profile"), "item": (True, "#/item/1"), "discover": (True, "#/discover"), "collections": (True, "#/collections"),
+            "faceoff": (True, "#/faceoff"), "refresh": (True, "#/refresh"), "diary": (True, "#/diary"), "log": (True, "#/log"), "extract": (True, "#/extract"), "help": (True, "#/help"), "privacy": (True, "#/privacy"),
+            "outfits": (True, "#/outfits"), "outfit": (True, "#/outfit/1"), "memory": (True, "#/memory"), "learn": (True, "#/learn"), "start": (True, "#/start?replay=1"),
         }
         for name, (signed, h) in shots.items():
             if WANT and name not in WANT: continue

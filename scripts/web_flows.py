@@ -251,7 +251,30 @@ def flow_setup_profile(b):
     check("setup(phone): fits the screen", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
     ctx.close()
 
-FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits, "planner": flow_planner, "setup_profile": flow_setup_profile}
+def flow_item(b):
+    STATE["patched"].clear(); STATE["deleted"].clear()
+    ctx, pg, errs, calls = open_page(b, "#/item/1"); pg.wait_for_selector(".it")
+    check("item: shows the real photo, name and facts", pg.evaluate("(() => { const i = document.querySelector('.it-ph img'); return !!i && i.complete && i.naturalWidth > 0; })()") and pg.inner_text(".st-title") == "White shirt")
+    check("item: styling ideas and partners are listed", pg.locator(".hm-saved .st-alt").count() == 1 and pg.locator(".hm-rail .at-card").count() == 1)
+    check("item: Style this piece deep-links to the studio", "ask?q=Style%20my%20White%20shirt" in pg.get_attribute(".st-actions a", "href"))
+    pg.click("#it-fav"); pg.wait_for_timeout(500)
+    check("item: favourite toggles via PATCH", any("favorite" in p for _, p in STATE["patched"]))
+    pg.click("#it-edit"); pg.fill("#it-form [name=name]", "Crisp white shirt"); pg.click("#it-form [type=submit]"); pg.wait_for_timeout(500)
+    check("item: edit saves changed fields via PATCH", any(p.get("name") == "Crisp white shirt" for _, p in STATE["patched"]))
+    pg.click("#it-edit"); pg.fill("#it-form [name=name]", ""); pg.click("#it-form [type=submit]")
+    check("item: empty name is rejected with a message", "name" in pg.inner_text("#it-err").lower())
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    pg.click("#it-del"); pg.click("[data-close]")
+    check("item: delete needs confirmation and can be cancelled", not STATE["deleted"])
+    pg.click("#it-del"); pg.click("#it-yes"); pg.wait_for_timeout(600)
+    check("item: confirmed delete returns to the wardrobe", STATE["deleted"] == {1} and pg.url.endswith("#/wardrobe"), pg.url)
+    check("item: no uncaught page errors", not errs, "; ".join(errs[:2]))
+    ctx.close(); STATE["deleted"].clear()
+    ctx, pg, errs, calls = open_page(b, "#/item/1", w=390, h=800); pg.wait_for_selector(".it")
+    check("item(phone): fits the screen", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+    ctx.close()
+
+FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits, "planner": flow_planner, "setup_profile": flow_setup_profile, "item": flow_item}
 def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch()
