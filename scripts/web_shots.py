@@ -23,6 +23,17 @@ ITEMS = [("White shirt", "shirts", "white", "#FBF9F5", "top"), ("Navy trousers",
 def items():
     return [{"id": i + 1, "name": n, "category": c, "category_label": c.title(), "primary_color": col, "image_url": f"/mock/{i}.svg", "favorite": i % 3 == 0, "status": "available", "brand": "", "section": "clothes", "wear_count": i, "formality": 3, "occasions": ["casual"]} for i, (n, c, col, f, k) in enumerate(ITEMS)]
 
+def outfit(ix, title, story, oid=None):
+    its = [items()[k] for k in ix]
+    o = {"items": its, "item_ids": [i["id"] for i in its], "score": 88, "signature": "-".join(map(str, ix)), "complete": True, "missing": [], "suggested_additions": [],
+         "style": {"title": title, "story": story, "intention": story, "colour_story": "Neutral base with one warm accent.", "pieces": [{"id": i["id"], "note": "Keeps the palette calm."} for i in its],
+                   "why_for_you": ["Neutrals keep it easy to repeat.", "Dark shoes tie the look together."], "practical": ["Layer for a cooler evening."], "not_assessed": "fit and fabric"}, "reason": story}
+    if oid: o.update({"id": oid, "name": title, "all_available": True})
+    return o
+GENERATED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt against deep navy, finished with dark leather."), outfit([4, 5, 3], "Soft and sure", "Sage and grey stay calm; the shoes add weight."), outfit([6, 1, 2], "Camel layers", "Warm cream under a camel coat.")]
+SAVED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt.", 1), outfit([4, 5, 3], "Soft and sure", "Sage and grey.", 2)]
+
+STATE = {"deleted": set(), "patched": []}
 def api(route, signed_in):
     u = route.request.url; p = re.sub(r"^.*?/api", "", u).split("?")[0]; m = route.request.method
     def j(x, s=200): route.fulfill(status=s, content_type="application/json", body=json.dumps(x))
@@ -30,11 +41,31 @@ def api(route, signed_in):
     if p == "/auth/me": return j({"email": "test@example.com", "age_needed": False}) if signed_in else j({"detail": "no"}, 401)
     if p == "/categories": return j(CATS)
     if p == "/preferences": return j({"preferred_name": "Maya", "walkthrough_done": True, "use_weather": False, "city": "Dubai"})
-    if p == "/summary": return j({"total": len(ITEMS)})
-    if p.startswith("/items") and p != "/items": return j(items()[0])
-    if p == "/items": return j({"items": items(), "total": len(ITEMS), "page": 1, "pages": 1})
+    live = lambda: [x for x in items() if x["id"] not in STATE["deleted"]]
+    mm = re.fullmatch(r"/items/(\d+)", p)
+    if mm and m == "PATCH": STATE["patched"].append((int(mm.group(1)), json.loads(route.request.post_data or "{}"))); return j(items()[int(mm.group(1)) - 1])
+    if mm and m == "DELETE": STATE["deleted"].add(int(mm.group(1))); return route.fulfill(status=204)
+    if p == "/summary": return j({"total": len(live())})
+    if mm: return j(items()[int(mm.group(1)) - 1])
+    if p == "/items":
+        from urllib.parse import urlparse, parse_qs
+        qs = {k: v[0] for k, v in parse_qs(urlparse(u).query).items()}
+        rows = live()
+        if qs.get("q"): rows = [x for x in rows if qs["q"].lower() in x["name"].lower()]
+        if qs.get("category"): cats = qs["category"].split(","); rows = [x for x in rows if x["category"] in cats]
+        if qs.get("favorite") == "true": rows = [x for x in rows if x["favorite"]]
+        ps = int(qs.get("page_size", 24)); pg = int(qs.get("page", 1)); pages_ = max(1, -(-len(rows) // ps))
+        return j({"items": rows[(pg - 1) * ps: pg * ps], "total": len(rows), "page": pg, "pages": pages_})
     if p == "/facets": return j({"colors": ["black", "white"], "brands": []})
-    if p == "/outfits": return j([])
+    if m == "POST" and p == "/outfits": return j({"id": 99, "name": "Saved", "items": [], "item_ids": []}, 201)
+    if m == "POST" and p == "/calendar": return j({"id": 7}, 201)
+    if m == "POST" and p == "/outfits/alternatives": return j({"alternatives": [{"item": items()[4], "score": 81, "item_ids": [5, 2, 4]}]})
+    if m == "POST" and p == "/outfits/evaluate": return j(GENERATED[1])
+    if m == "POST" and p in ("/feedback",): return j({"ok": True}, 201)
+    if p == "/outfits/generate": return j({"mode": "engine", "outfits": GENERATED, "message": "", "weather": {"available": False, "reason": "Weather is off."}, "destination": ""})
+    if p == "/outfits": return j(SAVED)
+    if p == "/calendar": return j([])
+    if p == "/history": return j({"entries": [], "rotation": {"not_worn_recently": items()[:3]}})
     if p == "/insights": return j({"total": 8, "worn_30d": 5, "dormant_60d": 2, "never_worn": 1, "cost_per_wear": [], "colours": [["navy", 2], ["white", 2], ["black", 2]], "gaps": [], "duplicates": []})
     if p == "/editorial": return j({"versatile": [], "colours_to_try": [], "one_piece_ways": None, "week_edit": []})
     return j({})

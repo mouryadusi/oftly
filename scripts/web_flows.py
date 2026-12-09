@@ -1,0 +1,97 @@
+"""Interaction tests for the web frontend in real Chromium with a MOCKED API (see web_shots.py).
+Each flow clicks real controls and asserts what the page does. These prove the front-end wiring only; they do not
+prove the backend, because every response is invented test data. usage: python3 scripts/web_flows.py [flow ...]"""
+import sys
+sys.argv = [sys.argv[0], "/tmp/oftly_flow_unused"] + sys.argv[1:]
+exec(open(__file__.replace("web_flows.py", "web_shots.py")).read().split("def main():")[0])
+
+RESULTS = []
+def check(name, ok, detail=""):
+    RESULTS.append((name, bool(ok), detail)); print(("PASS " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
+
+def open_page(b, hash_, signed=True, w=1440, h=900):
+    ctx = b.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce"); pg = ctx.new_page(); errs = []
+    calls = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    def handler(r):
+        calls.append((r.request.method, re.sub(r"^.*?/api", "", r.request.url).split("?")[0])); api(r, signed)
+    pg.route("**/api/**", handler)
+    pg.route("**/mock/*.svg", lambda r: r.fulfill(content_type="image/svg+xml", body=svg(*[(x[3], x[4]) for x in ITEMS][int(re.search(r"(\d+)\.svg", r.request.url).group(1))])))
+    pg.route("**/media/**", lambda r: r.fulfill(status=404, body=""))
+    pg.goto(f"http://127.0.0.1:{port}/index.html{hash_}"); pg.wait_for_timeout(900)
+    pg.evaluate("sessionStorage.setItem('oftly.opened','1')")
+    return ctx, pg, errs, calls
+
+def flow_home(b):
+    ctx, pg, errs, calls = open_page(b, "#/")
+    check("home: renders greeting and one outfit", pg.locator(".hm h1").count() == 1 and pg.locator(".st-title").inner_text() == "Quiet confidence")
+    check("home: outfit shows 3 real item images", pg.locator(".st-pieces img").count() == 3)
+    pg.click(".st-actions [data-act=save]"); pg.wait_for_timeout(300)
+    check("home: Save posts the outfit and pressed state turns on", ("POST", "/outfits") in calls and pg.get_attribute(".st-actions [data-act=save]", "aria-pressed") == "true")
+    pg.click(".st-swap >> nth=1"); pg.wait_for_timeout(400)
+    check("home: Replace opens the alternatives dialog", pg.locator("dialog[open] [data-pick], .sheet [data-pick], [data-pick]").count() >= 1)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    pg.click(".st-actions [data-act=plannew]"); pg.wait_for_timeout(300)
+    check("home: Add to planner offers 7 days", pg.locator(".at-day").count() == 7)
+    pg.locator(".at-day").nth(1).click(); pg.wait_for_timeout(500)
+    check("home: choosing a day saves then plans", ("POST", "/calendar") in calls)
+    before = len([c for c in calls if c[1] == "/outfits/generate"])
+    pg.click("[data-occ=work]"); pg.wait_for_timeout(500)
+    check("home: occasion chip regenerates", len([c for c in calls if c[1] == "/outfits/generate"]) > before and pg.get_attribute("[data-occ=work]", "aria-pressed") == "true")
+    pg.click(".st-alt >> nth=0"); pg.wait_for_timeout(300)
+    check("home: alternative look is promoted to the stage", pg.locator(".st-title").inner_text() == "Soft and sure")
+    pg.fill("#askbar", "style my white shirt"); pg.press("#askbar", "Enter"); pg.wait_for_timeout(400)
+    check("home: stylist box goes to the Ask page with the query", "#/ask?q=style" in pg.url)
+    check("home: no uncaught page errors", not errs, "; ".join(errs[:2]))
+    ctx.close()
+
+def flow_wardrobe(b):
+    STATE["deleted"].clear(); STATE["patched"].clear()
+    ctx, pg, errs, calls = open_page(b, "#/wardrobe")
+    check("wardrobe: shows all 8 pieces with names", pg.locator(".wd-item").count() == 8 and "8 pieces" in pg.inner_text("#wd-count"))
+    check("wardrobe: real images rendered", pg.locator(".wd-ph img").count() == 8)
+    pg.fill("#wq", "coat"); pg.wait_for_timeout(700)
+    check("wardrobe: search filters the grid", pg.locator(".wd-item").count() == 2 and "2 pieces match" in pg.inner_text("#wd-count"))
+    pg.fill("#wq", "zzz"); pg.wait_for_timeout(700)
+    check("wardrobe: no-match empty state offers clearing", pg.locator("#wd-clear").count() == 1)
+    pg.fill("#wq", ""); pg.wait_for_timeout(700)
+    pg.click("[data-view=list]"); pg.wait_for_timeout(200)
+    check("wardrobe: list view toggles and persists", pg.locator(".wd-grid.list").count() == 1 and pg.evaluate("localStorage.getItem('oftly.wd.view')") == "list")
+    pg.click("[data-view=grid]")
+    pg.click(".wd-cats a:has-text('Shoes')"); pg.wait_for_timeout(600)
+    check("wardrobe: category nav narrows to shoes", pg.locator(".wd-item").count() == 1 and "category=shoes" in pg.url)
+    pg.click(".wd-cats a:has-text('All')"); pg.wait_for_timeout(600)
+    pg.click(".wd-fav >> nth=1"); pg.wait_for_timeout(400)
+    check("wardrobe: favourite toggles via PATCH", STATE["patched"] and STATE["patched"][-1][1] == {"favorite": True} and pg.get_attribute(".wd-fav >> nth=1", "aria-pressed") == "true", str(STATE["patched"]))
+    pg.click("#fbtn"); pg.wait_for_timeout(300)
+    pg.select_option("#flt [name=favorite]", "true"); pg.click("#flt button[type=submit]"); pg.wait_for_timeout(600)
+    check("wardrobe: filter sheet applies and shows a count badge", pg.locator("#fcount").is_visible() and pg.inner_text("#fcount") == "1")
+    pg.click("#fbtn"); pg.click("#fclear"); pg.wait_for_timeout(600)
+    pg.click(".wd-more >> nth=0"); pg.wait_for_timeout(300)
+    check("wardrobe: manage sheet offers open/edit and delete", pg.locator("#wd-open").count() == 1 and pg.locator("#wd-del").count() == 1)
+    pg.click("#wd-del"); pg.click("#wd-no")
+    check("wardrobe: delete needs an explicit confirmation, can be cancelled", not STATE["deleted"])
+    pg.click("#wd-del"); pg.click("#wd-yes"); pg.wait_for_timeout(700)
+    check("wardrobe: confirmed delete calls DELETE and the grid updates", len(STATE["deleted"]) == 1 and pg.locator(".wd-item").count() == 7)
+    pg.click(".wd-link >> nth=0"); pg.wait_for_timeout(400)
+    check("wardrobe: opening a piece goes to its page", "#/item/" in pg.url)
+    check("wardrobe: no uncaught page errors", not errs, "; ".join(errs[:2]))
+    ctx.close()
+    STATE["deleted"].clear()
+    ctx, pg, errs, calls = open_page(b, "#/wardrobe", w=390, h=800)
+    check("wardrobe(phone): no horizontal scroll", not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+    ctx.close()
+
+FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe}
+def main():
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        for n, f in FLOWS.items():
+            if WANT and n not in WANT: continue
+            try: f(b)
+            except Exception as e: check(f"{n}: flow ran to the end", False, repr(e)[:200])
+        b.close()
+    bad = [r for r in RESULTS if not r[1]]
+    print(f"\n{len(RESULTS) - len(bad)} passed, {len(bad)} failed (mock API; front-end wiring only)")
+    sys.exit(1 if bad else 0)
+main()

@@ -4,7 +4,7 @@
    Strategy: network first, so you always get the newest screens when online; the cached copy is used only when the network fails.
    Bump VERSION whenever the shell file list changes. */
 const VERSION = "oftly-shell-v11";
-const SHELL = ["/", "/index.html", "/atelier.css", "/atelier.js", "/fonts/Inter-Regular.woff", "/fonts/Inter-Medium.woff", "/fonts/Inter-SemiBold.woff", "/styles.css", "/v2.css", "/polish.css", "/mourya.css", "/opening.css", "/cats.css", "/cats.js", "/maison.css", "/extract.css", "/extract.js", "/log.css", "/log.js", "/diary.js", "/rail3d.js", "/wardrobe.js", "/wardrobe.css", "/styleme.js", "/opening.js", "/photos.js", "/motion.js", "/a11y.css", "/a11y.js", "/fx.js", "/content.js", "/pages.js", "/ui-auth.js", "/app.js", "/v2.js", "/guides.js",
+const SHELL = ["/", "/index.html", "/atelier.css", "/atelier.js", "/atelier-pages.js", "/fonts/Inter-Regular.woff", "/fonts/Inter-Medium.woff", "/fonts/Inter-SemiBold.woff", "/styles.css", "/v2.css", "/polish.css", "/mourya.css", "/opening.css", "/cats.css", "/cats.js", "/maison.css", "/extract.css", "/extract.js", "/log.css", "/log.js", "/diary.js", "/rail3d.js", "/wardrobe.js", "/wardrobe.css", "/styleme.js", "/opening.js", "/photos.js", "/motion.js", "/a11y.css", "/a11y.js", "/fx.js", "/content.js", "/pages.js", "/ui-auth.js", "/app.js", "/v2.js", "/guides.js",
   "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png",
   "/fonts/Fraunces.woff2", "/fonts/Fraunces-Italic.woff2", "/fonts/InstrumentSans.woff2",
   "/fonts/AtkinsonHyperlegible-Regular.woff2", "/fonts/AtkinsonHyperlegible-Bold.woff2"];
