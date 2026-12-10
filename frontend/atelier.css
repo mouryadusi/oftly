@@ -608,3 +608,5 @@ body[data-page="memory"] main>.mag-hero{max-width:44rem}body[data-page="memory"]
 .pf-menu{max-width:none}
 body[data-page="diary"] .dy-head,body[data-page="diary"] .dy-grid,body[data-page="diary"] .dy-nav,body[data-page="diary"] #dyday{max-width:46rem}.dy-day{aspect-ratio:1.15}
 .dy-head,.dy-grid{grid-template-columns:repeat(7,minmax(0,1fr))}.dy-grid>li{min-width:0}.dy-day{min-width:0}
+.mo-looks a,.mo-col,.mo-guide,.at-chip{text-decoration:none;color:inherit}
+.lookvis i b{position:static;background:rgba(245,241,235,.9);border-radius:999px;margin:.5rem;padding:.2rem .6rem;color:var(--charcoal);font-size:.7rem}
