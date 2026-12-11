@@ -109,7 +109,8 @@ def public(o):
 
 
 def style_me(c, occasion: Optional[str] = None, season: Optional[str] = None, destination: str = "", day: int = 0,
-             count: int = 3, seed: Optional[int] = None, exclude=frozenset(), anchor: Optional[int] = None) -> dict:
+             count: int = 3, seed: Optional[int] = None, exclude=frozenset(), anchor: Optional[int] = None,
+             colour: str = "", style: str = "") -> dict:
     """The complete Style Me response for the account behind connection `c`.
 
     Reads only that account's own garments, builds the context (occasion, preferences, feedback history, optional weather),
@@ -117,13 +118,27 @@ def style_me(c, occasion: Optional[str] = None, season: Optional[str] = None, de
     outfit is possible and what is missing. Weather problems never raise: the context simply has no weather."""
     ctx = build_ctx(c, occasion, season, destination, day)
     items = load_items(c)
-    outs, msg = engine.generate(items, ctx, count, seed, set(exclude), rerank=rerank_hook(ctx), anchor=anchor)
+    colour, style = engine.norm(colour), engine.norm(style)
+    options = {}
+    if style:                                       # a request-only nudge: pieces tagged with this style are favoured; nothing is saved to the profile
+        ctx["prefs"] = {**ctx["prefs"], "preferred_styles": [style]}
+        tagged = sum(1 for i in items if i["status"] == "available" and engine.norm(i.get("style")) == style)
+        options["style"] = {"value": style, "pieces_tagged": tagged, "effect": "favoured" if tagged else "none"}
+    if colour:
+        options["colour"] = {"value": colour, "required": True}
+    outs, msg = engine.generate(items, ctx, count, seed, set(exclude), rerank=rerank_hook(ctx), anchor=anchor, colour=colour or None)
+    if style and not options["style"]["pieces_tagged"]:
+        note = f"None of your pieces are tagged {style}, so the style choice could not change these looks."
+        msg = f"{msg} {note}".strip() if msg else note
     mode = "engine"
     for o in outs:
         o.setdefault("suggested_additions", []); o["repeat"] = False
     if not outs and anchor is not None:            # the generic fallbacks ignore the anchor, so they must not answer for it
         return {"outfits": [], "message": msg or "No outfit could be built around that piece.", "diagnosis": engine.diagnose(items), "mode": "anchor", "inspiration": [],
                 "destination": ctx["destination"], "weather": ctx["weather_raw"], "anchor": anchor}
+    if not outs and colour:                        # the generic fallbacks ignore the colour, so they must not answer for it
+        return {"outfits": [], "message": msg or f"No {colour} outfit could be built from your wardrobe.", "diagnosis": engine.diagnose(items), "mode": "colour", "inspiration": [],
+                "destination": ctx["destination"], "weather": ctx["weather_raw"], "options": options, **({"anchor": anchor} if anchor is not None else {})}
     if not outs:                                   # never an empty screen: partial outfits, then repeats, then inspiration
         outs, fmsg = fallback.generate(items, ctx, count, seed, set(exclude))
         mode, msg = ("fallback", fmsg) if outs else ("inspiration", fmsg)
@@ -139,7 +154,7 @@ def style_me(c, occasion: Optional[str] = None, season: Optional[str] = None, de
         msg = diag["message"]
     verdict.attach(outs, items, ctx)
     return {"outfits": [public(o) for o in outs], "message": msg, "diagnosis": diag, "mode": mode, "inspiration": ideas,
-            "destination": ctx["destination"], "weather": ctx["weather_raw"], **({"anchor": anchor} if anchor is not None else {})}
+            "destination": ctx["destination"], "weather": ctx["weather_raw"], **({"options": options} if options else {}), **({"anchor": anchor} if anchor is not None else {})}
 
 
 def looks(c, occasion=None, count=6, direction=0, avoid=(), seed=None) -> dict:

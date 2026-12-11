@@ -610,3 +610,5 @@ body[data-page="diary"] .dy-head,body[data-page="diary"] .dy-grid,body[data-page
 .dy-head,.dy-grid{grid-template-columns:repeat(7,minmax(0,1fr))}.dy-grid>li{min-width:0}.dy-day{min-width:0}
 .mo-looks a,.mo-col,.mo-guide,.at-chip{text-decoration:none;color:inherit}
 .lookvis i b{position:static;background:rgba(245,241,235,.9);border-radius:999px;margin:.5rem;padding:.2rem .6rem;color:var(--charcoal);font-size:.7rem}
+.sd-cols{display:flex;flex-wrap:wrap;gap:.5rem;margin:.2rem 0 1rem}.sd-cols .at-chip{gap:.5rem}.sd-dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(41,39,34,.25)}
+.sd-style{display:grid;gap:.35rem;max-width:20rem;font:500 .85rem var(--font-body);color:var(--mute);margin-bottom:.6rem}

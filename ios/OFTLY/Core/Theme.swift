@@ -1,23 +1,23 @@
 import SwiftUI
 import UIKit
 
-/// OFTLY design tokens (premium white system: #FFFFFF page, #F8F8F8 secondary, #EEEEEE hairlines, #171717 ink; #777777 secondary text is darkened to #6B6B6B because #777777 is 4.48:1 on white, under WCAG AA). These mirror the website ("Maison" palette in frontend/maison.css) so the app and the site read as one product.
+/// OFTLY design tokens. They mirror the web "Atelier" palette in frontend/atelier.css (Warm Ivory page, Soft Beige secondary, Pure White panels, Deep Charcoal ink, Muted Taupe and Sage as text-safe darker inks, Soft Grey). tests/test_design_tokens.py pins the two together.
 /// Headings use Fraunces (bundled, OFL licence); body text uses the system font, exactly as the website does on iPhone.
 enum Theme {
-    static let paper = Color.dynamic(light: 0xFFFFFF, dark: 0x0E0F17, role: .paper)       // --bg
-    static let paper2 = Color.dynamic(light: 0xF8F8F8, dark: 0x141624)      // --bg2
-    static let panel = Color.dynamic(light: 0xFFFFFF, dark: 0x191B2A)       // --panel
-    static let ink = Color.dynamic(light: 0x171717, dark: 0xF2EDE3, role: .ink)         // --ink
-    static let mute = Color.dynamic(light: 0x6B6B6B, dark: 0xAAA8B9, role: .mute)        // --mute
-    static let line = Color.dynamic(light: 0xEEEEEE, dark: 0x2D3046, role: .line)        // --line
-    static let sand = Color.dynamic(light: 0xF3F3F3, dark: 0x242637)        // --sand
-    static let accent = Color.dynamic(light: 0x171717, dark: 0xB9ADF4, role: .accent)      // --accent (near-black ink; the plum is retired)
-    static let onAccent = Color.dynamic(light: 0xFFFFFF, dark: 0x15132A)    // --on-accent
-    static let rose = Color.dynamic(light: 0x8E4F59, dark: 0xD9C28F, role: .rose)        // --rose (deepened from #BB8288, which was only 2.9:1 on ivory; now 5.7:1)
-    static let sage = Color.dynamic(light: 0x5E645E, dark: 0x8FA8E0, role: .sage)        // --sage (deepened for text contrast)
-    static let gold = Color.dynamic(light: 0x7C581B, dark: 0xD9C28F)        // --gold: the hanger hook in the mark, small highlights
-    static let danger = Color.dynamic(light: 0x9B2C2C, dark: 0xE08A8A)
-    static let ok = Color.dynamic(light: 0x2F6B3F, dark: 0x8CC79A)
+    static let paper = Color.dynamic(light: 0xF5F1EB, dark: 0x1C1A17, role: .paper)       // --bg
+    static let paper2 = Color.dynamic(light: 0xE8DED1, dark: 0x24211D)      // --bg2
+    static let panel = Color.dynamic(light: 0xFFFFFF, dark: 0x26231F)       // --panel
+    static let ink = Color.dynamic(light: 0x292722, dark: 0xF5F1EB, role: .ink)         // --ink
+    static let mute = Color.dynamic(light: 0x625B50, dark: 0xBDB4A6, role: .mute)        // --mute
+    static let line = Color.dynamic(light: 0xDCD2C5, dark: 0x3A352F, role: .line)        // --line
+    static let sand = Color.dynamic(light: 0xEAE8E4, dark: 0x302C27)        // --sand
+    static let accent = Color.dynamic(light: 0x292722, dark: 0xF5F1EB, role: .accent)      // --accent (near-black ink; the plum is retired)
+    static let onAccent = Color.dynamic(light: 0xF5F1EB, dark: 0x1C1A17)    // --on-accent
+    static let rose = Color.dynamic(light: 0x6E5441, dark: 0xC9AE97, role: .rose)        // --rose (deepened from #BB8288, which was only 2.9:1 on ivory; now 5.7:1)
+    static let sage = Color.dynamic(light: 0x56604B, dark: 0xA9B79A, role: .sage)        // --sage (deepened for text contrast)
+    static let gold = Color.dynamic(light: 0x6E5441, dark: 0xC9AE97)        // --gold: the hanger hook in the mark, small highlights
+    static let danger = Color.dynamic(light: 0x8E2F2A, dark: 0xF0A39D)
+    static let ok = Color.dynamic(light: 0x56604B, dark: 0xA9B79A)
 
     static let space: CGFloat = 16
     static let radius: CGFloat = 16

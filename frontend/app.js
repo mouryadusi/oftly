@@ -138,6 +138,8 @@ async function generate(retry) {
   const p = new URLSearchParams({ count: 4, seed: Math.floor(Math.random() * 1e9), occasion: GEN.occ, destination: GEN.dest, day: GEN.day });
   if (GEN.seen.length && !retry) p.set("exclude", GEN.seen.join(";"));
   if (GEN.anchor) p.set("anchor", GEN.anchor);
+  if (GEN.colour) p.set("colour", GEN.colour);
+  if (GEN.style) p.set("style", GEN.style);
   let r;
   try { r = await api("/outfits/generate?" + p); }
   catch (e) { GEN.list = []; GEN.error = e.message; renderGen(); if (el) el.removeAttribute("aria-busy"); return; }

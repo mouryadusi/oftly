@@ -432,12 +432,14 @@ def get_looks(occasion: Optional[str] = Query(None, max_length=40), direction: i
 @app.get("/api/outfits/generate")
 def generate(occasion: Optional[str] = None, season: Optional[str] = None, destination: str = Query("", max_length=80),
              day: int = Query(0, ge=0, le=weather.MAX_DAY), count: int = Query(3, ge=1, le=8),
-             seed: Optional[int] = None, exclude: str = "", anchor: Optional[int] = Query(None, ge=1)):
-    """anchor = one owned garment every outfit must contain (reverse styling)."""
+             seed: Optional[int] = None, exclude: str = "", anchor: Optional[int] = Query(None, ge=1),
+             colour: str = Query("", max_length=30), style: str = Query("", max_length=30)):
+    """anchor = one owned garment every outfit must contain (reverse styling). colour = every outfit must include an owned core piece of that colour.
+    style = favour pieces tagged with that style for this request only."""
     with db.conn() as c:
         if anchor is not None and not c.execute("SELECT 1 FROM items WHERE id=?", (anchor,)).fetchone():
             raise HTTPException(404, "Garment not found")
-        return style_me(c, occasion, season, destination, day, count, seed, set(filter(None, exclude.split(";"))), anchor)
+        return style_me(c, occasion, season, destination, day, count, seed, set(filter(None, exclude.split(";"))), anchor, colour.strip(), style.strip())
 
 @app.post("/api/outfits/alternatives")
 def outfit_alternatives(m: OutfitCtx):

@@ -99,6 +99,7 @@
   /* ---------- Home ---------- */
   const longDate = d => d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   async function pageHome() {
+    GEN.colour = ""; GEN.style = "";                 // colour/style are studio choices: Home always shows the everyday looks
     document.body.dataset.page = "today";
     const [sum, recent, saved] = await Promise.all([api("/summary"), api("/items?sort=recent&page_size=8"), api("/outfits")]);
     if (!PREFS.walkthrough_done) { location.hash = "#/start"; return; }
@@ -392,7 +393,7 @@
   async function pageStudio(_, q) {
     document.body.dataset.page = "ask";
     const [mine, fac] = await Promise.all([api("/items?sort=most_worn&page_size=40&status=available"), api("/facets").catch(() => ({ colors: [] }))]);
-    const S = { occ: GEN.occ || PREFS.default_occasion || "", dir: "", anchor: GEN.anchor || null, anchorName: GEN.anchorName || "", dest: GEN.dest || "", day: GEN.day || 0, text: (q.q || "").trim() };
+    const S = { occ: GEN.occ || PREFS.default_occasion || "", dir: "", anchor: GEN.anchor || null, anchorName: GEN.anchorName || "", dest: GEN.dest || "", day: GEN.day || 0, colour: GEN.colour || "", style: GEN.style || "", text: (q.q || "").trim() };
     const days = Array.from({ length: 7 }, (_, k) => k === 0 ? "Today" : k === 1 ? "Tomorrow" : new Date(Date.now() + k * 864e5).toLocaleDateString(undefined, { weekday: "long" }));
     const owned = mine.items;
     main.innerHTML = `<div class="sd">
@@ -402,6 +403,10 @@
         <fieldset><legend>Direction</legend><div class="sd-dir" role="group">${DIRS.map(([v, l, sub]) => `<button type="button" class="sd-tile${S.dir === v ? " on" : ""}" data-dir="${v}" aria-pressed="${S.dir === v}"><b>${l}</b><small>${sub}</small></button>`).join("")}</div>
           <p class="ad-hint" id="sd-dirnote" ${S.dir ? "" : "hidden"}>Directions are read from your request, so the forecast is not used for these looks.</p></fieldset>
         <fieldset><legend>Build around a piece <small>(optional)</small></legend>${owned.length ? `<div class="sd-pieces rail-x" role="group" aria-label="Pieces you own"><button type="button" class="sd-piece none${S.anchor ? "" : " on"}" data-anchor="" aria-pressed="${!S.anchor}"><span class="sd-pp">Any</span><small>Any piece</small></button>${owned.map(it => `<button type="button" class="sd-piece${S.anchor === it.id ? " on" : ""}" data-anchor="${it.id}" data-name="${esc(it.name)}" aria-pressed="${S.anchor === it.id}" aria-label="Build around ${esc(it.name)}"><span class="sd-pp">${img(it)}</span><small>${esc(it.name)}</small></button>`).join("")}</div>` : `<p class="ad-hint">Add a few pieces and you can choose one to build around.</p>`}</fieldset>
+        <fieldset><legend>Colour and style <small>(optional)</small></legend>
+          <div class="sd-cols" role="group" aria-label="Wear a colour"><button type="button" class="at-chip${S.colour ? "" : " on"}" data-colour="" aria-pressed="${!S.colour}">Any colour</button>${(fac.colors || []).map(c => `<button type="button" class="at-chip${S.colour === c ? " on" : ""}" data-colour="${esc(c)}" aria-pressed="${S.colour === c}"><i class="sd-dot" style="background:${hex(c)}"></i>${esc(cap(c))}</button>`).join("")}</div>
+          <label class="sd-style">Style leaning<select id="sd-style-sel"><option value="">No preference</option>${STYLES.map(x => `<option value="${esc(x)}" ${S.style === x ? "selected" : ""}>${esc(cap(x))}</option>`).join("")}</select></label>
+          <p class="ad-hint">A colour is a requirement: every look includes one of your pieces in it, or you are told none can. A style only favours pieces you have tagged with it. Both apply to “Style me”, not to a direction or free-text request.</p></fieldset>
         <fieldset><legend>Where and when</legend><div class="sd-where"><label>Destination<input id="sd-dest" maxlength="80" placeholder="${esc(PREFS.city || "City or place")}" value="${esc(S.dest)}" autocomplete="off"></label><label>Day<select id="sd-day">${days.map((x, k) => `<option value="${k}" ${S.day === k ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label></div></fieldset>
         <div class="sd-go"><button class="at-btn primary lg" type="submit" id="sd-style">Style me</button></div>
         <details class="sd-free"${S.text ? " open" : ""}><summary class="at-link">Or describe it in your own words</summary><label class="sr" for="sd-text">Your request</label><div class="ad-row"><input id="sd-text" maxlength="300" placeholder="Style my white shirt for work" value="${esc(S.text)}"><button class="at-btn" type="button" id="sd-textgo">Style it</button></div><p class="ad-hint">This stylist follows set rules, not a language model. It reads the occasion, a direction like “more casual” and the name of one piece you own.</p></details></form>
@@ -409,6 +414,7 @@
     const sel = (attr, key, extra) => $$(`[${attr}]`, $("#sdf")).forEach(b => b.onclick = () => { $$(`[${attr}]`, $("#sdf")).forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); extra(b); });
     sel("data-occ", "occ", b => { S.occ = b.dataset.occ; });
     sel("data-dir", "dir", b => { S.dir = b.dataset.dir; $("#sd-dirnote").hidden = !S.dir; });
+    sel("data-colour", "colour", b => { S.colour = b.dataset.colour; });
     sel("data-anchor", "anchor", b => { S.anchor = b.dataset.anchor ? +b.dataset.anchor : null; S.anchorName = b.dataset.name || ""; });
     const outEl = () => $("#gen"), under = $("#sd-understood");
     async function textRun(text) {
@@ -422,7 +428,7 @@
       renderGen(); outEl().removeAttribute("aria-busy");
     }
     window.studioRun = async function () {
-      under.innerHTML = ""; GEN.occ = S.occ; GEN.dest = S.dest; GEN.day = S.day; GEN.anchor = S.anchor; GEN.anchorName = S.anchorName;
+      under.innerHTML = ""; GEN.occ = S.occ; GEN.dest = S.dest; GEN.day = S.day; GEN.anchor = S.anchor; GEN.anchorName = S.anchorName; GEN.colour = S.colour; GEN.style = $("#sd-style-sel").value; S.style = GEN.style;
       if (S.dir) { const text = `${S.dir} outfit${S.occ ? " for " + S.occ : ""}${S.anchorName ? " with my " + S.anchorName : ""}`; return textRun(text); }
       studioMode = "engine"; $("#wxcard").hidden = false; GEN.seen = []; outEl().setAttribute("aria-busy", "true"); await generate();
     };

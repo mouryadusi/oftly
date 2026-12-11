@@ -128,7 +128,13 @@ def flow_stylist(b):
     g = [u for u in URLS if "/outfits/generate" in u]
     check("stylist: building around a piece sends that piece as the anchor", "anchor=2" in g[-1], g[-1])
     check("stylist: the anchor is shown and can be cleared", pg.locator(".anchor-bar").count() == 1)
-    pg.click(".sd-piece[data-anchor='']"); pg.click("[data-dir='more casual']"); pg.click("#sd-style"); pg.wait_for_timeout(600)
+    pg.click(".sd-piece[data-anchor='']"); pg.click("[data-colour='black']"); pg.select_option("#sd-style-sel", "minimalist"); pg.click("#sd-style"); pg.wait_for_timeout(600)
+    g = [u for u in URLS if "/outfits/generate" in u]
+    check("stylist: a chosen colour and style are sent with the request", "colour=black" in g[-1] and "style=minimalist" in g[-1], g[-1])
+    pg.click("[data-colour='']"); pg.select_option("#sd-style-sel", ""); pg.click("#sd-style"); pg.wait_for_timeout(500)
+    g = [u for u in URLS if "/outfits/generate" in u]
+    check("stylist: clearing them removes the parameters", "colour=" not in g[-1] and "style=" not in g[-1], g[-1])
+    pg.click("[data-dir='more casual']"); pg.click("#sd-style"); pg.wait_for_timeout(600)
     t = STATE["stylist"][-1]["text"] if STATE["stylist"] else ""
     check("stylist: a direction becomes a request the engine understands", "more casual" in t and "work" in t, t)
     check("stylist: direction note explains the forecast is not used", pg.locator("#sd-dirnote").is_visible())

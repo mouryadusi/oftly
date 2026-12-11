@@ -31,11 +31,28 @@ def css(name):
     return int(m.group(1), 16)
 
 
-@pytest.mark.skip(reason="The web app moved to the Atelier palette (frontend/atelier.css). iOS still uses its earlier palette until the owner decides whether to align it; "
-                         "when that is decided, remove this skip and map the token names below.")
+def resolved(name):
+    """Light-theme token value from atelier.css, following var(--alias) chains."""
+    light = CSS.split(':root[data-theme="dark"]')[0]
+    seen = 0
+    val = re.search(r"--%s:([^;}]+)" % re.escape(name), light).group(1).strip()
+    while val.startswith("var("):
+        val = re.search(r"--%s:([^;}]+)" % re.escape(val[6:-1]), light).group(1).strip(); seen += 1; assert seen < 6
+    return int(val.lstrip("#"), 16)
+
+
 def test_light_tokens_match_between_ios_and_web():
-    for ios, web in [("ink", "ink"), ("mute", "mute"), ("rose", "rose"), ("gold", "gold"), ("sage", "sage"), ("accent", "accent")]:
-        assert swift(ios)[0] == css(web), ios
+    """iOS Theme.swift follows the web Atelier palette (name pairs: iOS token, web token)."""
+    for ios, web in [("paper", "bg"), ("paper2", "bg2"), ("panel", "panel"), ("ink", "ink"), ("mute", "mute"), ("line", "line"), ("sand", "sand"),
+                     ("accent", "accent"), ("onAccent", "on-accent"), ("rose", "taupe-ink"), ("gold", "gold"), ("sage", "sage-ink"), ("danger", "danger"), ("ok", "ok")]:
+        assert swift(ios)[0] == resolved(web), (ios, web, hex(swift(ios)[0]), hex(resolved(web)))
+
+
+def test_dark_tokens_match_between_ios_and_web():
+    dark = CSS.split(':root[data-theme="dark"]')[1].split("}")[0]
+    for ios, web in [("paper", "bg"), ("paper2", "bg2"), ("panel", "panel"), ("ink", "ink"), ("mute", "mute"), ("line", "line"), ("sand", "sand"), ("accent", "accent"), ("onAccent", "on-accent"),
+                     ("rose", "taupe-ink"), ("sage", "sage-ink"), ("danger", "danger"), ("ok", "ok")]:
+        assert swift(ios)[1] == int(re.search(r"--%s:#([0-9A-Fa-f]{6})" % web, dark).group(1), 16), (ios, web)
 
 
 def test_text_colours_meet_aa_on_their_surfaces():
@@ -50,8 +67,8 @@ def test_text_colours_meet_aa_on_their_surfaces():
 
 
 def test_dark_text_colours_meet_aa_on_the_dark_background():
-    dark_bg = 0x0E0F17
-    for name in ("ink", "mute", "accent", "rose", "gold"):
+    dark_bg = 0x1C1A17
+    for name in ("ink", "mute", "accent", "rose", "gold", "sage", "danger", "ok"):
         assert ratio(swift(name)[1], dark_bg) >= 4.5, name
 
 
