@@ -15,7 +15,7 @@ Statuses: PASS = executed and passed. FAIL = executed and failed. BLOCKED = cann
 | iOS UI tests | `xcodebuild test -only-testing:OFTLYUITests` | **BLOCKED** | Needs a simulator. |
 | Release archive, validation, error 90474 check, IPA | `xcodebuild archive` / `-exportArchive` / `xcrun altool --validate-app` | **BLOCKED** | Needs your Mac and Apple Developer account. |
 | Real-iPhone, VoiceOver, Dynamic Type | manual | **BLOCKED** | Needs a device. |
-| Live Render / persistent disk | `scripts/verify_live.sh` style GET checks | **BLOCKED** | Render is not reachable from this workspace. |
+| Live Render / persistent disk | no live-check script is bundled; plain GET checks against your staging URL | **BLOCKED** | Render is not reachable from this workspace. |
 | Supabase connectivity | — | **BLOCKED** | No credentials; none were requested. |
 | Google / Apple web sign-in with real tokens | — | **BLOCKED** | Provider ids not configured; provider hosts unreachable here. Offline verification with locally signed tokens: **PASS**. |
 | AI recognition evaluation on labelled photos | `scripts/eval_recognition.py` | **BLOCKED** | No labelled photos supplied. No accuracy figure is claimed. |
