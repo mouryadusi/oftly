@@ -31,3 +31,14 @@ xcodebuild -project OFTLY.xcodeproj -scheme OFTLY -destination 'generic/platform
 xcodebuild test -project OFTLY.xcodeproj -scheme OFTLY -destination 'platform=iOS Simulator,name=iPhone 15' 2>&1 | tee ../test.log
 ```
 Send `build.log` and `test.log`. Release archive steps are in `docs/BUILD_AND_RELEASE.md` and `docs/E2E_TEST_PLAN.md`.
+
+## iOS test run on the user's Mac (2026-12-11 21:39 +0400, iPhone 17 simulator, iOS 27.0) — EXECUTED
+Source: `test-details.json` from `Test-OFTLY-2026.12.11_21-39-14-+0400.xcresult` (the summary file was not received; counts are tallied from the details file).
+| Bundle | Passed | Failed | Skipped |
+|---|---|---|---|
+| OFTLYTests (unit) | 92 | 0 | 0 |
+| OFTLYUITests (UI) | 3 | 0 | 7 |
+* Test plan result: Passed. The app and test targets compiled, including DailyReminder and SystemDiagnostics (MetricKit) with their tests.
+* **Skipped (7), expected, not a pass:** the account UI tests need `OFTLY_UI_EMAIL` / `OFTLY_UI_PASSWORD` (deletion test: `OFTLY_UI_DELETE_EMAIL` / `OFTLY_UI_DELETE_PASSWORD`). They have never run, so sign-in navigation, add item, collections, discover, log outfit, sign-out and account deletion are NOT verified on iOS.
+* **Warning (1):** a priority-inversion runtime warning at `NetworkTests.swift:38`, inside the test helper `setCSRF` (`HTTPCookieStorage.setCookie`). It is raised by Foundation's cookie storage inside a test helper, not by app code; no behavioural defect found.
+* Not covered by this run: Release archive, device tests, LooksView colour/style and Settings screens in a UI test, live backend.
