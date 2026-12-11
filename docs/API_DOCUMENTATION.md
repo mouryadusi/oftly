@@ -89,7 +89,7 @@ Public routes (no session): `/api/auth/config`, `/api/auth/forgot`, `/api/auth/l
 | POST | `/api/outfits` | session | 201 | `create_outfit` | m, idempotency_key |  |
 | POST | `/api/outfits/alternatives` | session | 200 | `outfit_alternatives` | m |  |
 | POST | `/api/outfits/evaluate` | session | 200 | `evaluate` | m |  |
-| GET | `/api/outfits/generate` | session | 200 | `generate` | occasion, season, destination, day, count, seed, exclude, anchor | anchor = one owned garment every outfit must contain (reverse styling). |
+| GET | `/api/outfits/generate` | session | 200 | `generate` | occasion, season, destination, day, count, seed, exclude, anchor, colour, style | anchor = one owned garment every outfit must contain (reverse styling). colour = every outfit must include an owned core piece of that colour. |
 | DELETE | `/api/outfits/{oid}` | session | 204 | `delete_outfit` | oid |  |
 | GET | `/api/outfits/{oid}` | session | 200 | `read_outfit` | oid |  |
 | PATCH | `/api/outfits/{oid}` | session | 200 | `update_outfit` | oid, patch |  |
