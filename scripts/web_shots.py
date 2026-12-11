@@ -33,11 +33,12 @@ def outfit(ix, title, story, oid=None):
 GENERATED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt against deep navy, finished with dark leather."), outfit([4, 5, 3], "Soft and sure", "Sage and grey stay calm; the shoes add weight."), outfit([6, 1, 2], "Camel layers", "Warm cream under a camel coat.")]
 SAVED = [outfit([0, 1, 3], "Quiet confidence", "A clean white shirt.", 1), outfit([4, 5, 3], "Soft and sure", "Sage and grey.", 2)]
 
+AUTHCFG = {}      # tests may add provider configuration here (public client ids), exactly as GET /api/auth/config would return it
 STATE = {"deleted": set(), "patched": [], "created": [], "stylist": [], "opatch": [], "odel": [], "wear": [], "cal": [], "prefs_put": [], "prefs": {"preferred_name": "Maya", "walkthrough_done": True, "use_weather": False, "city": "Dubai", "preferred_styles": ["classic"], "favorite_colors": ["navy"], "fit": "regular", "disliked_colors": [], "hidden_categories": [], "preferred_categories": [], "preferred_occasions": [], "silhouettes": [], "gender": "", "body_type": "", "clothing_size": "", "shoe_size": "", "default_occasion": "", "default_season": "", "onboarded": True, "learn_colour_pairs": True, "ignored_colour_pairs": []}}
 def api(route, signed_in):
     u = route.request.url; p = re.sub(r"^.*?/api", "", u).split("?")[0]; m = route.request.method
     def j(x, s=200): route.fulfill(status=s, content_type="application/json", body=json.dumps(x))
-    if p == "/auth/config": return j({"demo_enabled": False, "invite_required": False, "recovery_available": True})
+    if p == "/auth/config": return j({"demo_enabled": False, "invite_required": False, "recovery_available": True, **AUTHCFG})
     if p == "/auth/me": return j({"email": "test@example.com", "age_needed": False}) if signed_in else j({"detail": "no"}, 401)
     if p == "/categories": return j(CATS)
     if p == "/preferences" and m == "PUT":
@@ -66,7 +67,7 @@ def api(route, signed_in):
     if p == "/collections": return j([{"id": 1, "name": "Favourites", "cover": "quiet-office", "looks": 2}])
     if p == "/diary": return j({"today": __import__("datetime").date.today().isoformat(), "weekday_of_first": 1, "month": "2026-12", "days": [{"date": "2026-12-%02d" % d, "entries": []} for d in range(1, 32)], "totals": {"days_worn": 0, "outfits_worn": 0, "days_missing": 0}})
     if p == "/style-memory": return j({"preferences": {}, "liked": items()[:2], "avoided": [], "signals": {}, "colour_min_observations": 3, "colour_learning": True, "colour_pairs": [{"a": "navy", "b": "tan", "lean": "pairs well", "observations": 4, "enough_evidence": True, "pair": "navy|tan", "forgotten": False}]})
-    if p == "/auth/config": return j({"google": False, "apple": False, "password": True, "demo_enabled": False})
+    if p == "/auth/config": return j({"google": False, "apple": False, "password": True, "demo_enabled": False, **AUTHCFG})
     if p == "/facets": return j({"colors": ["black", "white"], "brands": []})
     if m == "POST" and p == "/outfits": return j({"id": 99, "name": "Saved", "items": [], "item_ids": []}, 201)
     if m == "POST" and p == "/calendar":

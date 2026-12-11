@@ -330,7 +330,23 @@ def flow_more(b):
         ctx, pg, errs, calls = open_page(b, route, w=390, h=800); pg.wait_for_timeout(900)
         check(f"more(phone) {route}: fits the screen", no_overflow(pg), pg.evaluate("[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>window.innerWidth+1).slice(0,4).map(e=>e.tagName+'.'+e.className+':'+Math.round(e.getBoundingClientRect().right)).join(' | ')")); ctx.close()
 
-FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits, "planner": flow_planner, "setup_profile": flow_setup_profile, "item": flow_item, "more": flow_more}
+def flow_signin(b):
+    AUTHCFG.clear()
+    ctx, pg, errs, calls = open_page(b, "#/login", signed=False); pg.wait_for_selector("form.au-form")
+    check("signin: no provider configured means no provider buttons", pg.locator("#sso").count() == 0)
+    ctx.close()
+    AUTHCFG.update({"google_web": {"client_id": "x.apps.googleusercontent.com"}, "apple_web": {"client_id": "com.example.web", "redirect_uri": "https://example.com/cb"}})
+    for route in ("#/login", "#/register"):
+        ctx, pg, errs, calls = open_page(b, route, signed=False); pg.wait_for_selector("#sso")
+        check(f"signin {route}: configured providers appear under the email form", pg.locator(".au-sso #sso-apple").count() == 1 and pg.locator(".au-sso").count() == 1)
+        pg.wait_for_timeout(2500)
+        check(f"signin {route}: an unreachable Google script is reported honestly, email form still there", "could not load" in pg.inner_text(".au-sso").lower() and pg.locator("form.au-form").count() == 1)
+        pg.click("#sso-apple"); pg.wait_for_timeout(2500)
+        check(f"signin {route}: an unreachable Apple script is reported honestly", "could not load" in pg.inner_text("#sso-msg").lower())
+        check(f"signin {route}: no uncaught page errors", not errs, "; ".join(errs[:2])); ctx.close()
+    AUTHCFG.clear()
+
+FLOWS = {"home": flow_home, "wardrobe": flow_wardrobe, "add": flow_add, "stylist": flow_stylist, "outfits": flow_outfits, "planner": flow_planner, "setup_profile": flow_setup_profile, "item": flow_item, "more": flow_more, "signin": flow_signin}
 def main():
     with sync_playwright() as pw:
         b = pw.chromium.launch()

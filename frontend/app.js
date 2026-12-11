@@ -37,12 +37,12 @@ async function api(path, opts = {}) {
   }
   if (r.ok && method !== "GET" && /^\/(items|categories)/.test(path)) { GEN.list = []; GEN.seen = []; }     /* the wardrobe changed: suggestions must be rebuilt */
   if (!r.ok) {
-    let m = r.statusText;
-    try { const j = await r.json(); m = Array.isArray(j.detail) ? j.detail.map(d => `${(d.loc || []).slice(-1)[0] || ""} ${d.msg}`).join("; ") : (j.detail || m); } catch {}
+    let m = r.statusText, code = "";
+    try { const j = await r.json(); code = j.code || ""; m = Array.isArray(j.detail) ? j.detail.map(d => `${(d.loc || []).slice(-1)[0] || ""} ${d.msg}`).join("; ") : (j.detail || m); } catch {}
     if (r.status === 401 && !path.startsWith("/auth/") && SESSION) { SESSION = null; window.OFTLY_OPEN && OFTLY_OPEN.clear(); document.body.dataset.auth = "out"; location.hash = "#/login?msg=expired"; }
     if (r.status === 404 && (!m || m === "Not Found")) m = `The server has no “${path.split("?")[0]}” service (HTTP 404). Reload the page; if this continues the server is running an older version than this page.`;
     if (r.status === 429) m = m || "Too many requests. Please wait a moment.";
-    throw new Error(m);
+    const err = new Error(m); err.status = r.status; err.code = code; throw err;
   }
   return r.status === 204 ? null : r.json();
 }

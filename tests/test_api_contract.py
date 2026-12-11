@@ -13,10 +13,11 @@ def backend_routes():
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "app" \
                 and node.func.attr in ("get", "post", "put", "patch", "delete") and node.args:
             out.append((node.func.attr.upper(), node.args[0].value))
-    for node in ast.walk(ast.parse((ROOT / "backend/app/auth.py").read_text())):                      # APIRouter(prefix="/api/auth")
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "router" \
-                and node.func.attr in ("get", "post", "put", "patch", "delete") and node.args:
-            out.append((node.func.attr.upper(), "/api/auth" + node.args[0].value))
+    for module, prefix in (("auth.py", "/api/auth"), ("apple_signin.py", "/api/auth/apple"), ("google_signin.py", "/api/auth/google")):    # each file's APIRouter(prefix=...)
+        for node in ast.walk(ast.parse((ROOT / "backend/app" / module).read_text())):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "router" \
+                    and node.func.attr in ("get", "post", "put", "patch", "delete") and node.args:
+                out.append((node.func.attr.upper(), prefix + node.args[0].value))
     return out
 
 
