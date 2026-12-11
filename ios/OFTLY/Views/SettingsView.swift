@@ -49,7 +49,7 @@ struct SettingsView: View {
                     }
                     RowGroup(title: "Display and support") {
                         NavigationLink { AccessibilityView() } label: { IconRow(icon: "textformat.size", title: "Accessibility & display", detail: "Text size, contrast, motion") }.buttonStyle(.plain); RowDivider()
-                        NavigationLink { ConnectionReportView() } label: { IconRow(icon: "waveform.path.ecg", title: "Connection report", detail: "Recent network problems, without personal data") }.buttonStyle(.plain)
+                        NavigationLink { ConnectionReportView() } label: { IconRow(icon: "waveform.path.ecg", title: "Diagnostics", detail: "Network problems and crash reports, without personal data") }.buttonStyle(.plain)
                     }
                     RowGroup(title: "About") {
                         linkRow("lock", "Privacy policy", Legal.privacyURL); RowDivider()
@@ -120,13 +120,15 @@ struct ShareSheet: UIViewControllerRepresentable {
 
 /// What the app recently had trouble reaching: endpoint, kind and status only. No tokens, passwords or personal data are ever recorded.
 struct ConnectionReportView: View {
-    @State private var text = Diagnostics.shared.report
+    @State private var text = ConnectionReportView.combined()
+    /// Network problems since launch, then the crash/hang/performance summaries iOS (MetricKit) delivered. Stays on the device unless the person shares it.
+    static func combined() -> String { "Network\n" + Diagnostics.shared.report + "\n\nSystem (Apple MetricKit)\n" + SystemDiagnostics.shared.report }
     var body: some View {
         ScrollView {
-            Text(text.isEmpty ? "No failed requests since the app opened." : text).font(.footnote.monospaced()).foregroundStyle(Theme.ink)
+            Text(text.isEmpty ? "Nothing to show." : text).font(.footnote.monospaced()).foregroundStyle(Theme.ink)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(Theme.space).textSelection(.enabled)
         }
-        .background(Theme.paper).navigationTitle("Connection report").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Clear") { Diagnostics.shared.clear(); text = "" } } }
+        .background(Theme.paper).navigationTitle("Diagnostics").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Clear") { Diagnostics.shared.clear(); SystemDiagnostics.shared.clear(); text = ConnectionReportView.combined() } } }
     }
 }

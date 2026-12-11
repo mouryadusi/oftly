@@ -5,7 +5,7 @@ struct OFTLYApp: App {
     @StateObject private var session = Session()
     @ObservedObject private var a11y = A11yStore.shared
     @Environment(\.scenePhase) private var phase
-    init() { Appearance.apply() }
+    init() { Appearance.apply(); SystemDiagnostics.shared.start() }
 
     var body: some Scene {
         WindowGroup {
