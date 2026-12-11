@@ -31,3 +31,9 @@ OFTLY is **not submission-ready**. Gate status:
 - No cart, no remote push (nothing in the product would trigger it), no web notifications.
 - Local daily reminder and MetricKit diagnostics are written but never compiled or run on a device.
 - Legacy page functions remain in `frontend/app.js` (overridden, unreachable); not deleted.
+
+## Update 2026-12-11 (recognition)
+* Decision made without waiting: Grounding DINO tiny + SAM 2.1 tiny (Apache-2.0). Rejected: SegFormer-clothes (NVIDIA licence, non-commercial). See docs/AI_RECOGNITION.md.
+* STILL BLOCKED, needs a machine with network and a server you pay for: (1) `python scripts/fetch_models.py --dest <dir> --pin`, then commit `deploy/recognition/models.json`; (2) build and run `Dockerfile.recognition` on a host with ~3 GB RAM (a cost decision); (3) `scripts/smoke_detector.py` on a real photo; (4) `scripts/eval_detection.py` on a labelled set. Until then the app honestly reports recognition as unavailable. Brand and material are not recognised at all.
+* Open licence items: Grounding DINO training-data terms (not on its card); Fashionpedia terms page not readable here.
+* iOS tests (2026-12-11): 92 unit + 3 UI passed; 7 account UI tests skipped pending a disposable account on a local backend.
