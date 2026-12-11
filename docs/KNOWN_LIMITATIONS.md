@@ -12,7 +12,7 @@ Labels: BLOCKED = needs external access; NOT DONE = work not done; DECISION = ch
 | Garment cut-outs from a photo into the closet | **BLOCKED** (UI built) | `ExtractView` is implemented against `/api/extract` but cannot produce results until the operator configures a recognition model. Never run against a real model; accuracy unknown. |
 | iPad | DECISION | iPhone only (`TARGETED_DEVICE_FAMILY: 1`). Layouts are phone-first; an intentional iPad design was not built. |
 | Accessibility presets incl. colour vision | Implemented, NOT TESTED | 17 presets in `Core/Accessibility.swift`. Never compiled or checked with VoiceOver, Accessibility Inspector or colour-vision simulation. Not clinically validated; not a medical device. Colour changes apply when leaving the screen. |
-| Notifications | DECISION | The product has no push notifications; none are claimed or requested. |
+| Notifications | PARTIAL | iOS has an optional on-device daily outfit reminder (local notification; written, not yet compiled or run on a device). There is NO remote push: nothing in the product has a server-side event to push, so no APNs key or push entitlement is requested. |
 | Subscriptions / payments | DECISION | The product has none. |
 | Get the app page | DECISION | Not needed inside the app itself. |
 | Discover looks have no photos | Design | Looks are written recipes drawn from a colour palette, as on the website. |

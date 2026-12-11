@@ -58,6 +58,7 @@ final class Session: ObservableObject {
         notice = "Your session ended. Please sign in again."; clearLocal()
     }
     func clearLocal() {
+        DailyReminder.clearOnSignOut()
         HTTPCookieStorage.shared.cookies?.filter { SessionVault.names.contains($0.name) }.forEach { HTTPCookieStorage.shared.deleteCookie($0) }
         SessionVault.clear()
         ImageCache.shared.removeAll()

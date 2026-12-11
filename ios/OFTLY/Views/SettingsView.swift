@@ -9,6 +9,8 @@ struct SettingsView: View {
     @State private var deleting = false
     @State private var deletingApple = false
     @State private var password = ""
+    @State private var reminder = DailyReminder.load()
+    @State private var reminderNote: String?
 
     var body: some View {
         Group {
@@ -30,6 +32,20 @@ struct SettingsView: View {
                         action("square.and.arrow.up", "Export my data", "A JSON file of everything in your account") { Task { await export("/api/export", "oftly-export.json") } }; RowDivider()
                         action("externaldrive", "Back up with photos", "A ZIP with your photos and cut-outs") { Task { await export("/api/export/backup", "oftly-backup.zip") } }; RowDivider()
                         action("trash", "Delete my wardrobe data", "Keeps your account, removes garments, outfits and photos", tint: Theme.danger) { confirmWipe = true }
+                    }
+                    RowGroup(title: "Reminders") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Toggle(isOn: Binding(get: { reminder.enabled }, set: { setReminder(enabled: $0) })) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Daily outfit reminder").foregroundStyle(Theme.ink)
+                                    Text("A notification on this device only. Nothing is sent to a server.").font(.caption).foregroundStyle(Theme.mute)
+                                }
+                            }.tint(Theme.accent)
+                            if reminder.enabled {
+                                DatePicker("Time", selection: Binding(get: { reminderDate }, set: { setReminderTime($0) }), displayedComponents: .hourAndMinute).foregroundStyle(Theme.ink)
+                            }
+                            if let reminderNote { Text(reminderNote).font(.footnote).foregroundStyle(Theme.mute) }
+                        }.padding(.vertical, 6)
                     }
                     RowGroup(title: "Display and support") {
                         NavigationLink { AccessibilityView() } label: { IconRow(icon: "textformat.size", title: "Accessibility & display", detail: "Text size, contrast, motion") }.buttonStyle(.plain); RowDivider()
@@ -66,6 +82,24 @@ struct SettingsView: View {
 
     private func action(_ icon: String, _ title: String, _ detail: String?, tint: Color = Theme.ink, _ run: @escaping () -> Void) -> some View {
         Button(action: run) { IconRow(icon: icon, title: title, detail: detail, tint: tint) }.buttonStyle(.plain)
+    }
+    private var reminderDate: Date { Calendar.current.date(from: DateComponents(hour: reminder.hour, minute: reminder.minute)) ?? Date() }
+    private func setReminderTime(_ d: Date) {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+        reminder.hour = c.hour ?? 8; reminder.minute = c.minute ?? 0; DailyReminder.save(reminder)
+        Task { _ = await DailyReminder.enable(hour: reminder.hour, minute: reminder.minute) }
+    }
+    private func setReminder(enabled: Bool) {
+        reminderNote = nil
+        guard enabled else { reminder.enabled = false; DailyReminder.save(reminder); DailyReminder.cancel(); return }
+        Task {
+            switch await DailyReminder.enable(hour: reminder.hour, minute: reminder.minute) {
+            case .scheduled: reminder.enabled = true
+            case .denied: reminder.enabled = false; reminderNote = "Notifications are turned off for OFTLY. You can allow them in the iPhone Settings app."
+            case .failed: reminder.enabled = false; reminderNote = "The reminder could not be set. Please try again."
+            }
+            DailyReminder.save(reminder)
+        }
     }
     private func linkRow(_ icon: String, _ title: String, _ url: URL) -> some View {
         Link(destination: url) { IconRow(icon: icon, title: title) }.buttonStyle(.plain)
