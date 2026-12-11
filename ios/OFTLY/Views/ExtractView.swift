@@ -274,15 +274,24 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
 
     private var processingStage: some View {
         let j = model.job
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("Analysing your photos").font(.system(.title2, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink)
-            ProgressView(value: Double(j?.done ?? 0), total: Double(max(1, j?.total ?? 1))).tint(Theme.accent)
-                .accessibilityLabel("Analysed \(j?.done ?? 0) of \(j?.total ?? 0) photos")
-            Text("Photo \(min((j?.done ?? 0) + 1, j?.total ?? 1)) of \(j?.total ?? 0) · \(j?.outfits ?? 0) outfit\(j?.outfits == 1 ? "" : "s") · \(j?.garments ?? 0) garment\(j?.garments == 1 ? "" : "s") found so far")
-                .font(.footnote).foregroundStyle(Theme.mute)
-            Text("You can keep this screen open; nothing is added to your closet until you confirm.").font(.footnote).foregroundStyle(Theme.mute)
+        let done = j?.done ?? 0, total = max(1, j?.total ?? 1), found = j?.garments ?? 0
+        return VStack(alignment: .leading, spacing: 18) {
+            PageHeader(eyebrow: "Step 2 of 4", title: "Reading your", emphasis: "photos", subtitle: "Finding each garment and accessory, cutting it out and measuring its colour.")
+            // Placeholder garments pulse while the server works; they are decoration only and are read out as one "Analysing" status below.
+            HStack(spacing: 10) { ForEach(0..<3, id: \.self) { _ in Skeleton(height: 148, radius: Atelier.imageRadius) } }.accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                ProgressView(value: Double(done), total: Double(total)).tint(Theme.accent)
+                HStack {
+                    Text("Photo \(min(done + 1, total)) of \(total)").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Spacer()
+                    Text("\(found) garment\(found == 1 ? "" : "s") so far").font(.subheadline).foregroundStyle(Theme.mute)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Analysing. Photo \(min(done + 1, total)) of \(total). \(found) garments found so far.")
+            Label("Nothing is added to your closet until you confirm it.", systemImage: "checkmark.shield").font(.footnote).foregroundStyle(Theme.mute)
             Button("Cancel", role: .destructive) { Task { await model.cancelJob() } }.buttonStyle(GhostButtonStyle())
-        }.softCard()
+        }.softCard(padding: 20)
     }
 
     // MARK: 3. review
@@ -353,7 +362,7 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
             Text(d.name).font(.system(.subheadline, design: .serif).weight(.semibold)).foregroundStyle(d.included ? Theme.ink : Theme.mute).lineLimit(2)
             HStack(spacing: 6) {
                 if !d.colour.isEmpty { Circle().fill(ColourName.color(d.colour)).frame(width: 9, height: 9).overlay(Circle().stroke(Theme.line, lineWidth: 1)).accessibilityHidden(true) }
-                Text(categoryLabel(d.category) + (d.colour.isEmpty ? "" : " · " + d.colour.capitalized)).font(.caption).foregroundStyle(Theme.mute).lineLimit(1)
+                Text(categoryLabel(d.category) + (d.colour.isEmpty ? "" : " · " + d.colour.capitalized) + (d.pattern.isEmpty ? "" : " · " + d.pattern.capitalized)).font(.caption).foregroundStyle(Theme.mute).lineLimit(1)
             }
             if let c = d.confidence {
                 HStack(spacing: 8) {

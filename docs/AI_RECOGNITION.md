@@ -54,3 +54,10 @@ Category (from the prompts in `deploy/recognition/detector_labels.json`: shirt, 
 3. Run on a host with >= 3 GB RAM and a persistent disk for `OFTLY_DATA` (a free 512 MB tier will not hold the models). CPU inference may take seconds to tens of seconds per photo: **unmeasured**. Check with `scripts/smoke_detector.py PHOTO.jpg` inside the container, then `GET /api/outfits/extract/status`.
 4. Measure with `scripts/eval_detection.py` on a labelled set before any accuracy claim.
 Hosting cost is a financial decision for you; the image is the same on any provider that can run a container of that size.
+
+## Runtime guards and observability (implemented and unit-tested with a synthetic model, 2026-12-11)
+* Pixel limit (`MAX_PIXELS` 40 MP) checked before decoding; photo bytes limit 8 MB; work size 1280 px; EXIF orientation applied.
+* `OFTLY_INFERENCE_CONCURRENCY` (default 1), `OFTLY_INFERENCE_TIMEOUT` (60 s), `OFTLY_INFERENCE_QUEUE_WAIT` (20 s): a hung model returns "took too long"; a saturated one returns "busy"; model exceptions give a generic message (no paths leak).
+* `GET /api/extract/status` now includes `inference` counters (runs, ok, errors, timeouts, busy, last and mean ms). No photo or account data. Log lines carry counts and times only.
+* The staged review items carry `box` (region as fractions), `primary_color`, `pattern` (solid/patterned only) and confidence; brand and material are never returned.
+* Real-model test: `tests/test_recognition_real.py` (skips until weights + labelled photographs exist). CI: `.github/workflows/recognition.yml` (manual, never run).

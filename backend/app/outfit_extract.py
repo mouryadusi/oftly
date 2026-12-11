@@ -13,6 +13,7 @@ Config (env): OFTLY_SEGMENTER_MODEL = ONNX file, input [1,3,S,S], output logits 
 import hashlib
 import io
 import json
+import logging
 import os
 import threading
 import time
@@ -25,6 +26,7 @@ from . import classify, config, db, detector_provider, images, service
 from .models import ItemIn
 
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
+MAX_PIXELS = 40_000_000               # refuse decompression bombs before decoding (a 8 MB file can expand to gigabytes)
 WORK_SIDE = 1280                      # photos are processed at most this large
 MIN_SIDE = 48                         # a cut-out smaller than this is reported as failed, not saved
 GROUP_LABELS = {"top": "TOPS", "pants": "PANTS", "shoes": "SHOES", "accessories": "ACCESSORIES", "other": "OTHER CLOTHING"}
@@ -78,7 +80,7 @@ def status():
     prov = detector_provider.configured()
     ok = sess is not None or prov is not None
     reason = "" if ok else (detector_provider.error() or err)
-    return {"available": ok, "reason": reason, "engine": "detector+segmenter" if prov else "segmentation" if sess else "none", "evaluation": recog_claims.summary(prov.identity if prov else ("onnx-segmenter:" + Path(os.environ.get("OFTLY_SEGMENTER_MODEL", "")).name if sess else None))}
+    return {"available": ok, "reason": reason, "inference": inference_metrics(), "engine": "detector+segmenter" if prov else "segmentation" if sess else "none", "evaluation": recog_claims.summary(prov.identity if prov else ("onnx-segmenter:" + Path(os.environ.get("OFTLY_SEGMENTER_MODEL", "")).name if sess else None))}
 
 
 # ------------------------------------------------------------------ image helpers
@@ -119,6 +121,73 @@ def palette_of(img: Image.Image):
     return r["name"], [a["name"] for a in r["alternatives"] if a["share"] >= 0.2], r["share"]
 
 
+# ------------------------------------------------------------------ inference guard: timeout, concurrency limit, observability
+log = logging.getLogger("oftly.recognition")
+_metrics = {"runs": 0, "ok": 0, "errors": 0, "timeouts": 0, "busy": 0, "last_ms": None, "total_ms": 0}
+_mlock = threading.Lock()
+_pool = {"n": None, "sem": None, "ex": None}
+
+
+def _limits():
+    return (max(1, int(os.environ.get("OFTLY_INFERENCE_CONCURRENCY", "1"))), float(os.environ.get("OFTLY_INFERENCE_TIMEOUT", "60")),
+            float(os.environ.get("OFTLY_INFERENCE_QUEUE_WAIT", "20")))
+
+
+def _count(**kw):
+    with _mlock:
+        for k, v in kw.items():
+            _metrics[k] = (_metrics[k] or 0) + v if k not in ("last_ms",) else v
+
+
+def inference_metrics():
+    """Counters only (no photo, account or garment data). Mean time is over successful runs."""
+    with _mlock:
+        m = dict(_metrics)
+    m["mean_ms"] = round(m["total_ms"] / m["ok"]) if m["ok"] else None
+    m.pop("total_ms")
+    conc, timeout, wait = _limits()
+    m.update(concurrency=conc, timeout_s=timeout, queue_wait_s=wait)
+    return m
+
+
+def reset_metrics():
+    with _mlock:
+        _metrics.update(runs=0, ok=0, errors=0, timeouts=0, busy=0, last_ms=None, total_ms=0)
+
+
+def guarded_find(prov, img):
+    """prov.find(img) with a concurrency cap and a deadline. Returns (found, error_message). A model that hangs cannot hold the request open forever;
+    its worker thread keeps its slot until it really finishes, so a stuck model cannot be overloaded with more work (callers get 'busy' instead)."""
+    import concurrent.futures as cf
+    conc, timeout, wait = _limits()
+    if _pool["n"] != conc:
+        _pool.update(n=conc, sem=threading.BoundedSemaphore(conc), ex=cf.ThreadPoolExecutor(max_workers=conc, thread_name_prefix="oftly-infer"))
+    sem, ex = _pool["sem"], _pool["ex"]
+    _count(runs=1)
+    if not sem.acquire(timeout=wait):
+        _count(busy=1); log.warning("recognition busy: no free inference slot within %ss", wait)
+        return None, "Recognition is busy right now. Please try again in a minute."
+    t0 = time.time()
+
+    def work():
+        try:
+            return prov.find(img)
+        finally:
+            sem.release()
+    fut = ex.submit(work)
+    try:
+        found = fut.result(timeout=timeout)
+    except cf.TimeoutError:
+        _count(timeouts=1); log.error("recognition timed out after %ss", timeout)
+        return None, "Recognition took too long on this photo. Try a smaller or clearer photo."
+    except Exception as e:
+        _count(errors=1); log.error("recognition failed: %s", type(e).__name__)
+        raise
+    ms = round((time.time() - t0) * 1000)
+    _count(ok=1, last_ms=ms, total_ms=ms); log.info("recognition ok: %d candidates in %d ms", len(found), ms)
+    return found, ""
+
+
 # ------------------------------------------------------------------ segmentation
 def _segment(img: Image.Image, sess, cfg):
     import numpy as np
@@ -144,15 +213,21 @@ def analyse(data: bytes):
     if not sess and not prov:
         return [], stages, detector_provider.error() or err
     t0 = time.time()
-    img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB"); img.thumbnail((WORK_SIDE, WORK_SIDE))
+    raw = Image.open(io.BytesIO(data))
+    if raw.size[0] * raw.size[1] > MAX_PIXELS:
+        return [], stages, "This photo is too large to process. Please use a smaller one."
+    img = ImageOps.exif_transpose(raw).convert("RGB"); img.thumbnail((WORK_SIDE, WORK_SIDE))
     stage("Analysing outfit", t0, note=f"{img.size[0]}x{img.size[1]} px")
     t0 = time.time()
     if prov:
         try:
-            found = prov.find(img)
+            found, gerr = guarded_find(prov, img)
         except Exception as e:
             stage("Identifying clothing items", t0, False, f"{type(e).__name__}"[:160])
             return [], stages, "The detection model failed on this photo."
+        if gerr:
+            stage("Identifying clothing items", t0, False, gerr[:160])
+            return [], stages, gerr
     else:
         t0 = time.time()
         try:
@@ -315,7 +390,7 @@ def extract_photo(data: bytes, filename="", stage=False):
                        "pattern": "solid" if share >= 0.75 else "patterned", "created": time.time()}
                 (config.private_dir() / f"stage_{token}.json").write_text(json.dumps(rec))
                 v = _view({"name": name, "category": cat, "image_url": f"/media/{png}"}, "staged", "", cd["confidence"], notes)
-                v["stage_token"] = token; v["primary_color"] = primary; v["box"] = cd.get("box_frac")
+                v["stage_token"] = token; v["primary_color"] = primary; v["box"] = cd.get("box_frac"); v["pattern"] = rec["pattern"]
                 v["alternatives"] = rec["alternatives"]; v["needs_confirmation"] = rec["needs_confirmation"]; v["confirm_reason"] = rec["confirm_reason"]
                 known.append((cat, cdh)); saved += 1
                 res["items"].append(v)

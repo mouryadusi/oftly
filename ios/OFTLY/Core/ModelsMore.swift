@@ -150,6 +150,8 @@ struct ExtractItem: Decodable, Identifiable {
     let imageUrl: String?; let confidence: Double?; let uncertain: [String]?; let reason: String?
     /// Present while the item is only a draft (status "staged"): it is not in the closet until the person confirms it.
     let stageToken: String?; let primaryColor: String?
+    /// "solid" or "patterned", measured from the cut-out's pixels. Nothing finer is claimed.
+    let pattern: String?
     /// Where the garment sits in the photo as fractions [x0, y0, x1, y1]; used to group garments into outfits.
     let box: [Double]?
     /// Other categories this garment could be, and whether the person must confirm the category before it can be added.
@@ -169,6 +171,7 @@ struct ExtractDraft: Identifiable, Equatable {
     var name: String
     var category: String
     var colour: String
+    let pattern: String
     let imageUrl: String?
     let uncertain: [String]
     let confidence: Double?
@@ -180,7 +183,7 @@ struct ExtractDraft: Identifiable, Equatable {
     var id: String { token }
     init?(_ it: ExtractItem) {
         guard it.status == "staged", let t = it.stageToken else { return nil }
-        token = t; name = it.name; category = it.category; colour = it.primaryColor ?? ""; imageUrl = it.imageUrl; uncertain = it.uncertain ?? []; confidence = it.confidence
+        token = t; name = it.name; category = it.category; colour = it.primaryColor ?? ""; pattern = it.pattern ?? ""; imageUrl = it.imageUrl; uncertain = it.uncertain ?? []; confidence = it.confidence
         alternatives = it.alternatives ?? []; confirmReason = it.confirmReason ?? ""; needsCheck = it.needsConfirmation ?? false
     }
 }
