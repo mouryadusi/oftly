@@ -214,7 +214,19 @@ struct BatchOutfit: Decodable { let index: Int; let items: [Int] }
 struct BatchPhoto: Decodable, Identifiable {
     let index: Int; let filename: String?; let status: String; let message: String?
     let items: [ExtractItem]; let outfits: [BatchOutfit]?; let remaining: Int?
+    /// Whole-outfit read of this photograph. Wrapped so an unexpected shape can never break decoding of the job itself.
+    let outfit: LenientOutfitRead?
     var id: Int { index }
+}
+struct LenientOutfitRead: Decodable { let value: OutfitRead?; init(from decoder: Decoder) throws { value = try? OutfitRead(from: decoder) } }
+/// Deterministic reading of the garments found in one photo. Brand and material are never part of it.
+struct OutfitRead: Decodable {
+    struct Formality: Decodable { let value: Double?; let label: String? }
+    struct Palette: Decodable { let kind: String?; let colours: [String]?; let story: String? }
+    struct Mismatch: Decodable { let piece: String?; let detail: String? }
+    let complete: Bool?; let notVisible: [String]?; let layering: String?
+    let formality: Formality?; let palette: Palette?; let mismatches: [Mismatch]?
+    let score: Double?; let reasons: [String]?; let notes: [String]?; let basis: String?
 }
 struct BatchJob: Decodable {
     let jobId: String; let status: String; let total: Int; let done: Int; let outfits: Int; let garments: Int; let confirmed: Int

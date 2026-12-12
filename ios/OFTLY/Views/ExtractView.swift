@@ -329,12 +329,34 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
                         ForEach(rows) { d in card(d) }
                     }
                 }
+                if let read = p.outfit?.value, !mine.isEmpty { outfitRead(read) }
                 if mine.isEmpty, let m = p.message, !m.isEmpty { Text(m).font(.footnote).foregroundStyle(Theme.danger) }
                 ForEach(others, id: \.uid) { it in
                     Text("\(it.name.isEmpty ? "An item" : it.name): \(it.reason?.isEmpty == false ? it.reason! : label(it.status))").font(.footnote).foregroundStyle(Theme.mute)
                 }
             }
         }
+    }
+
+    /// The stylist's read of the whole photographed outfit. Every line comes from the server; uncertainty and what is not visible are stated, never hidden.
+    private func outfitRead(_ r: OutfitRead) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("THE READ").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(Theme.mute)
+            if let f = r.formality?.label {
+                Text(f.prefix(1).uppercased() + f.dropFirst() + (r.layering?.hasPrefix("layered") == true ? ", layered" : "")).font(.fraunces(22, relativeTo: .title3)).foregroundStyle(Theme.ink)
+            }
+            if let s = r.palette?.story, !s.isEmpty { Text(s).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
+            ForEach(r.mismatches ?? [], id: \.detail) { m in
+                Label(m.detail ?? "", systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(Theme.ink)
+            }
+            ForEach(r.notes ?? [], id: \.self) { n in
+                Text(n).font(.footnote).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
+            }
+            if let b = r.basis { Text(b).font(.caption2).foregroundStyle(Theme.mute) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .softCard(padding: 16)
+        .accessibilityElement(children: .combine)
     }
 
     private func label(_ status: String) -> String { status == "duplicate" ? "already in your closet" : "could not be used" }

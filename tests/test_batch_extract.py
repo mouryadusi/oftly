@@ -198,3 +198,12 @@ def test_stored_upload_has_no_exif_or_gps_and_is_oriented(acct):
     out = Image.open(io.BytesIO(raw))
     assert b"SecretCam" not in raw and b"Exif" not in raw and not out.getexif()
     assert out.size == (40, 80), "orientation 6 must have been applied (rotated), not just dropped"
+
+
+def test_each_photo_carries_a_whole_outfit_read_when_two_or_more_garments_are_found(acct):
+    s = job([photo(["shirt", "pants", "shoe"]), photo(["shirt"], shift=30)])
+    full, single = s["photos"][0], s["photos"][1]
+    assert full["outfit"] and len(full["outfit"]["pieces"]) >= 2 and full["outfit"]["basis"].startswith("Read from the")
+    assert "brand" not in full["outfit"] and "material" not in full["outfit"]
+    assert single["outfit"] is None
+    assert closet() == [], "reading an outfit saves nothing"
