@@ -1,0 +1,26 @@
+# Recognition-enabled image (CPU). UNTESTED here: this sandbox has no Docker, no torch and no access to the weight host.
+# Build on a machine with network:   docker build -f Dockerfile.recognition -t oftly-recognition .
+# Needs roughly 3 GB RAM at run time (Grounding DINO tiny 0.2B + SAM 2.1 tiny 39M on CPU); see docs/AI_RECOGNITION.md for sizing and the honest latency caveat.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OFTLY_DATA=/data HF_HUB_OFFLINE=1 \
+    OFTLY_DETECTOR=grounding_dino_sam2 OFTLY_DETECTOR_LABELS=/app/deploy/recognition/detector_labels.json \
+    OFTLY_GDINO_DIR=/models/grounding-dino-tiny OFTLY_SAM2_CHECKPOINT=/models/sam2.1-hiera-tiny/sam2.1_hiera_tiny.pt \
+    OFTLY_SAM2_CONFIG=configs/sam2.1/sam2.1_hiera_t.yaml OFTLY_DETECTOR_THREADS=2
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt \
+ && pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+ && pip install --no-cache-dir "transformers>=4.45" huggingface_hub numpy \
+ && pip install --no-cache-dir "git+https://github.com/facebookresearch/sam2.git"
+COPY scripts/fetch_models.py scripts/fetch_models.py
+COPY deploy/recognition deploy/recognition
+# Download at BUILD time (HF_HUB_OFFLINE is only enforced at run time), then fail the build unless every file matches the pinned sha256.
+RUN HF_HUB_OFFLINE=0 python scripts/fetch_models.py --dest /models && python scripts/fetch_models.py --dest /models --verify
+COPY backend ./backend
+COPY frontend ./frontend
+RUN useradd -m oftly && mkdir /data && chown oftly /data
+USER oftly
+WORKDIR /app/backend
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status==200 else 1)"
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]

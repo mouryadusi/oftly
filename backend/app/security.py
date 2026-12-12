@@ -20,6 +20,29 @@ HEADERS = {"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", 
            "Cross-Origin-Opener-Policy": "same-origin", "Cache-Control": "no-store"}
 
 
+def web_signin_hosts():
+    """Third-party hosts a sign-in button needs, added to the policy ONLY when that provider is configured (otherwise the strict policy above stays as is)."""
+    g = bool(str(config.env("GOOGLE_CLIENT_ID", "")).strip())
+    a = bool(str(config.env("APPLE_SIGNIN", "")).strip() == "1" and str(config.env("APPLE_WEB_CLIENT_ID", "")).strip())
+    return g, a
+
+
+def headers_for_request():
+    """The static security headers, relaxed only as far as an enabled web sign-in provider needs: its script and frame hosts, and
+    Cross-Origin-Opener-Policy same-origin-allow-popups (the provider's popup must be able to report back)."""
+    g, a = web_signin_hosts()
+    if not (g or a):
+        return HEADERS
+    script, frame, connect, style = ["'self'"], [], ["'self'"], ["'self'", "'unsafe-inline'"]
+    if g:
+        script += ["https://accounts.google.com/gsi/client"]; frame += ["https://accounts.google.com/gsi/"]; connect += ["https://accounts.google.com/gsi/"]; style += ["https://accounts.google.com/gsi/style"]
+    if a:
+        script += ["https://appleid.cdn-apple.com"]; frame += ["https://appleid.apple.com"]; connect += ["https://appleid.apple.com"]
+    csp = ("default-src 'self'; img-src 'self' data: blob:; style-src %s; script-src %s; font-src 'self'; connect-src %s; frame-src %s; "
+           "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'") % (" ".join(style), " ".join(script), " ".join(connect), " ".join(frame))
+    return {**HEADERS, "Content-Security-Policy": csp, "Cross-Origin-Opener-Policy": "same-origin-allow-popups"}
+
+
 STATIC_EXT = (".js", ".css", ".woff2", ".png", ".webmanifest", ".svg", ".ico")
 
 
@@ -87,7 +110,7 @@ class LocalGuard:
                 hdrs = [(k, v) for k, v in msg["headers"] if k.decode().lower() not in {x.lower() for x in HEADERS}]
                 if scope.get("scheme") == "https" or h.get("x-forwarded-proto") == "https":
                     hdrs.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
-                for k, v in HEADERS.items():
+                for k, v in headers_for_request().items():
                     if k == "Cache-Control":
                         v = cache_policy(path, existing)
                     hdrs.append((k.lower().encode(), v.encode()))

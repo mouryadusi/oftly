@@ -20,3 +20,9 @@ POST   /api/extract/jobs/{job_id}/confirm  {"items":[{"token","name?","category?
 DELETE /api/extract/jobs/{job_id}        cancel
 ```
 Outfit grouping is a heuristic (horizontal overlap of boxes in a photo), not a person detector; multi-person photos can be grouped wrongly and the person can fix this in review. Web has no batch screen yet (iOS only).
+
+## Automation policy, first run and Undo (added 2026-12-07)
+* **Confidence-based auto-add is gated.** The server adds a confident item (>= 0.85, no `needs_confirmation`, not a duplicate) without a tap **only if** a measured evaluation of the running model has passed the claims gate (`recog_claims`). No such evaluation exists yet, so today `auto_add_enabled` is false and every draft waits for the person's ADD ALL. Medium/low-confidence items always need confirmation.
+* **Undo**: the result screen and the review banner offer "Undo" for what a run added (deletes those items).
+* **First run**: a new account with an empty closet sees "Let's build your wardrobe." once, with "Add My Clothes" and "Do This Later". No walkthrough.
+* **Photo review**: remove and rotate (quarter turn) per photo. **Free-form crop and repositioning are not implemented.**

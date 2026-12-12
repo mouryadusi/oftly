@@ -1,22 +1,35 @@
 /* OFTLY sign-in, registration, password recovery, first-run walkthrough and account actions.
    Loaded before app.js; uses app.js globals (main, $, esc, api, guard, toast, route, PREFS, CATS, GEN) at call time. */
 let SESSION = null, CFG = { demo_enabled: false, invite_required: false, recovery_available: false };
-const PUBLIC_PAGES = ["login", "register", "forgot", "reset", "help", "privacy", "terms", "community", "app"];
+const PUBLIC_PAGES = ["welcome", "login", "register", "forgot", "reset", "help", "privacy", "terms", "community", "app"];
 const csrfToken = () => (document.cookie.match(/(?:^|; )oftly_csrf=([^;]+)/) || [])[1] || "";
 
-const authShell = (title, lead, inner) => `<section class="auth"><h1 class="display">${title}</h1>${lead ? `<p class="hero-sub">${lead}</p>` : ""}${inner}
-  <p class="auth-a11y"><button class="link" type="button" data-a11y-open>Accessibility options</button></p></section>`;
-const pwField = (id, label, ac, hint = "") => `<label>${label}<span class="pw"><input id="${id}" name="${id}" type="password" autocomplete="${ac}" required maxlength="256" ${hint ? `aria-describedby="${id}-h"` : ""}>
-  <button type="button" class="btn sm ghost" data-show="${id}" aria-pressed="false">Show</button></span>${hint ? `<small id="${id}-h">${hint}</small>` : ""}</label>`;
+const SIDE_ART = `<svg viewBox="0 0 200 250" aria-hidden="true"><path d="M34 18 L10 36 L16 70 L30 62 L30 124 L82 124 L82 62 L96 70 L102 36 L78 18 Q56 36 34 18Z" transform="translate(44 6) scale(1.1)" fill="#EFE6D6" stroke="rgba(41,39,34,.5)" stroke-width="1.2"/><path d="M30 12 L70 12 L74 108 L54 108 L50 48 L46 108 L26 108Z" transform="translate(53 128) scale(1.0)" fill="#2E3A4F" stroke="rgba(41,39,34,.5)" stroke-width="1.4"/></svg>`;
+const authShell = (title, lead, inner, quote = "Already yours. Newly composed.") => `<section class="au"><aside class="au-side" aria-hidden="true">${SIDE_ART}<blockquote>${esc(quote)}<small>OFTLY</small></blockquote></aside>
+  <div class="au-main"><div class="au-card" id="au-card"><div><p class="at-eyebrow" style="margin:0 0 .8rem">OFTLY</p><h1>${title}</h1></div>${lead ? `<p class="at-lead">${lead}</p>` : ""}${inner}
+  <div class="au-ok" role="status"><span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h2 id="au-ok-t"></h2><p class="at-lead" style="margin:0">One moment.</p></div>
+  <p class="au-honest"><button class="link" type="button" data-a11y-open>Accessibility options</button></p></div></div></section>`;
+const field = (id, label, attrs, hint = "") => `<div class="au-field" data-f="${id}"><label for="${id}" class="l">${label}</label><input id="${id}" name="${id}" ${attrs} aria-describedby="${id}-h"><span class="hint" id="${id}-h">${hint}</span></div>`;
+const pwField = (id, label, ac, hint = "", meter = false) => `<div class="au-field" data-f="${id}"><label for="${id}" class="l">${label}</label><span class="pw"><input id="${id}" name="${id}" type="password" autocomplete="${ac}" required maxlength="256" aria-describedby="${id}-h">
+  <button type="button" data-show="${id}" aria-pressed="false" aria-label="Show password">Show</button></span>${meter ? '<span class="au-meter" data-s="0" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ""}<span class="hint" id="${id}-h">${hint}</span></div>`;
+const submitBtn = t => `<button class="at-btn primary lg" type="submit"><span class="t">${t}</span></button>`;
 const NOTICE = { signedout: "You’re signed out.", reset: "Password updated. Please sign in.", deleted: "Your account and all its data were deleted.", expired: "Your session ended. Please sign in again." };
 const notice = qs => (qs && NOTICE[qs.msg]) ? `<p class="notice" role="status">${NOTICE[qs.msg]}</p>` : "";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const strength = p => { let n = 0; if (p.length >= 12) n++; if (p.length >= 16) n++; if (/[a-z]/.test(p) && /[A-Z0-9]/.test(p)) n++; if (/\s|[^A-Za-z0-9]/.test(p) && p.length >= 12) n++; return Math.min(4, p.length < 12 ? Math.min(1, n) : Math.max(2, n)); };
+function mark(f, ok, msg) { const w = main.querySelector(`[data-f="${f}"]`); if (!w) return; w.classList.toggle("bad", ok === false); w.classList.toggle("good", ok === true); const h = w.querySelector(".hint"); if (msg !== undefined) h.textContent = msg; }
+async function celebrate(msg) { const c = $("#au-card"); if (!c) return; $("#au-ok-t").textContent = msg; c.classList.add("done"); await new Promise(r => setTimeout(r, document.documentElement.dataset.motion === "none" ? 0 : 750)); }
 function wireAuth(form, fn) {
-  main.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const i = $("#" + b.dataset.show), show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "Hide" : "Show"; b.setAttribute("aria-pressed", show); });
+  main.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const i = $("#" + b.dataset.show), show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "Hide" : "Show"; b.setAttribute("aria-pressed", String(show)); b.setAttribute("aria-label", show ? "Hide password" : "Show password"); });
   main.querySelector("[data-a11y-open]").onclick = () => OFTLYA11y.open();
+  const em = form.querySelector("[name=email]"); if (em) em.addEventListener("blur", () => { if (em.value) mark("email", EMAIL_RE.test(em.value.trim()), EMAIL_RE.test(em.value.trim()) ? "" : "That doesn’t look like an email address."); });
+  const meter = form.querySelector(".au-meter"), np = form.querySelector("[autocomplete=new-password]");
+  if (np && meter) np.addEventListener("input", () => { const s = np.value ? strength(np.value) : 0; meter.dataset.s = s; mark("password", np.value.length >= 12 ? true : np.value ? false : null, np.value.length >= 12 ? ["", "Long enough.", "Good.", "Strong."][Math.max(1, s - 1)] || "Strong." : np.value ? `${12 - np.value.length} more character${12 - np.value.length === 1 ? "" : "s"} needed.` : "At least 12 characters. A few random words make a strong, memorable password."); });
   form.onsubmit = async e => {
-    e.preventDefault(); const err = $("#auth-err"), btn = form.querySelector("[type=submit]"); err.textContent = ""; btn.disabled = true;
-    try { await fn(Object.fromEntries(new FormData(form))); } catch (x) { err.textContent = x.message; err.focus(); } finally { btn.disabled = false; }
+    e.preventDefault(); const err = $("#auth-err"), btn = form.querySelector("[type=submit]"), t = btn.querySelector(".t"), old = t.textContent; err.textContent = ""; btn.disabled = true; t.innerHTML = '<span class="spin" aria-hidden="true"></span>';
+    btn.setAttribute("aria-busy", "true");
+    try { await fn(Object.fromEntries(new FormData(form))); } catch (x) { err.textContent = x.message; err.focus(); } finally { btn.disabled = false; btn.removeAttribute("aria-busy"); t.textContent = old; }
   };
 }
 async function enterApp() {
@@ -26,47 +39,52 @@ async function enterApp() {
 }
 
 async function pageLogin(_, qs) {
-  main.innerHTML = authShell("Welcome <em>back.</em>", "Sign in to your wardrobe.", `${notice(qs)}<form class="auth-form" id="lf" novalidate>
-    <label>Email<input name="email" type="email" autocomplete="username" inputmode="email" required maxlength="254"></label>${pwField("password", "Password", "current-password")}
-    <p id="auth-err" class="err" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Sign in</button></form>
-    <p class="auth-links"><a href="#/forgot">Forgot your password?</a><span>New here? <a href="#/register">Create an account</a></span></p>`);
-  wireAuth($("#lf"), async v => { SESSION = await api("/auth/login", { method: "POST", body: { email: v.email, password: v.password } }); await enterApp(); });
+  main.innerHTML = authShell("Welcome <em>back.</em>", "Sign in to your wardrobe.", `${notice(qs)}<form class="au-form" id="lf" novalidate>
+    ${field("email", "Email", 'type="email" autocomplete="username" inputmode="email" required maxlength="254"')}${pwField("password", "Password", "current-password")}
+    <p id="auth-err" class="err" role="alert" tabindex="-1"></p>${submitBtn("Sign in")}</form>
+    <p class="au-links"><a href="#/forgot">Forgot your password?</a><span>New here? <a href="#/register">Create an account</a></span></p>`, "Quiet confidence, composed from what you own.");
+  wireAuth($("#lf"), async v => {
+    if (!EMAIL_RE.test((v.email || "").trim())) { mark("email", false, "Enter the email you signed up with."); throw new Error("Please check your email address."); }
+    SESSION = await api("/auth/login", { method: "POST", body: { email: v.email, password: v.password } }); await celebrate("Welcome back."); await enterApp();
+  });
 }
 async function pageRegister() {
-  main.innerHTML = authShell("Create your <em>wardrobe.</em>", "Your clothes and photos stay private to your account.", `<form class="auth-form" id="rf" novalidate>
-    <label>First name <small>(used to greet you)</small><input name="display_name" autocomplete="given-name" maxlength="60" required></label>
-    <label>Email<input name="email" type="email" autocomplete="username" inputmode="email" required maxlength="254"></label>
-    ${pwField("password", "Password", "new-password", "At least 12 characters. A few random words make a strong, memorable password.")}
+  main.innerHTML = authShell("Create your <em>wardrobe.</em>", "Your clothes and photos stay private to your account.", `<form class="au-form" id="rf" novalidate>
+    ${field("display_name", "First name", 'autocomplete="given-name" maxlength="60" required', "Used to greet you.")}
+    ${field("email", "Email", 'type="email" autocomplete="username" inputmode="email" required maxlength="254"')}
+    ${pwField("password", "Password", "new-password", "At least 12 characters. A few random words make a strong, memorable password.", true)}
     ${OFTLY_CATS.genderField()}
-    <fieldset class="age-set"><legend>How old are you?</legend><p class="muted">OFTLY is for people aged 13 and over. We keep only this choice, never your date of birth.</p>
-      <label class="chip"><input type="radio" name="age_band" value="13_17" required> <span>13 to 17</span></label>
+    <fieldset class="age-set" style="border:0;padding:0;margin:0"><legend class="l" style="font-size:.82rem;font-weight:500;margin-bottom:.4rem">How old are you?</legend><p class="muted" style="margin:0 0 .6rem;font-size:.84rem">OFTLY is for people aged 13 and over. We keep only this choice, never your date of birth.</p>
+      <div class="au-seg"><label class="chip"><input type="radio" name="age_band" value="13_17" required> <span>13 to 17</span></label>
       <label class="chip"><input type="radio" name="age_band" value="18_plus"> <span>18 or over</span></label>
-      <label class="chip"><input type="radio" name="age_band" value="under_13"> <span>Under 13</span></label></fieldset>
-    ${CFG.invite_required ? `<label>Invite code <small>(private beta)</small><input name="invite" autocomplete="off" required maxlength="100"></label>` : ""}
-    <label class="chip consent"><input type="checkbox" name="agree" required> <span>I’ve read the <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a> and <a href="#/terms" target="_blank" rel="noopener">Terms</a>.</span></label>
-    <p id="auth-err" class="err" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Create account</button></form>
-    <p class="auth-links"><span>Already have an account? <a href="#/login">Sign in</a></span></p>`);
+      <label class="chip"><input type="radio" name="age_band" value="under_13"> <span>Under 13</span></label></div></fieldset>
+    ${CFG.invite_required ? field("invite", "Invite code (private beta)", 'autocomplete="off" required maxlength="100"') : ""}
+    <label class="chip consent" style="border-radius:var(--r);align-items:flex-start;font-weight:400"><input type="checkbox" name="agree" required style="margin-top:.2rem"> <span>I’ve read the <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a> and <a href="#/terms" target="_blank" rel="noopener">Terms</a>.</span></label>
+    <p id="auth-err" class="err" role="alert" tabindex="-1"></p>${submitBtn("Create account")}</form>
+    <p class="au-links"><span>Already have an account? <a href="#/login">Sign in</a></span></p>`, "Style more. Buy less.");
   wireAuth($("#rf"), async v => {
     if (!(v.display_name || "").trim()) throw new Error("Please enter your first name.");
+    if (!EMAIL_RE.test((v.email || "").trim())) throw new Error("Please check your email address.");
+    if ((v.password || "").length < 12) throw new Error("Your password needs at least 12 characters.");
     if (!v.age_band) throw new Error("Please choose your age group.");
     if (v.age_band === "under_13") throw new Error("OFTLY is for people aged 13 and over.");
     if (!v.agree) throw new Error("Please confirm you’ve read the Privacy policy and Terms.");
     SESSION = await api("/auth/register", { method: "POST", body: { email: v.email, password: v.password, display_name: v.display_name.trim(), invite: v.invite || "", age_band: v.age_band } });
     if (v.gender) { try { await OFTLY_CATS.applyGender(v.gender); } catch (e) { /* optional: the account is created either way */ } }
-    await enterApp();
+    await celebrate("Your wardrobe is ready."); await enterApp();
   });
 }
 async function pageForgot() {
-  main.innerHTML = authShell("Reset your <em>password.</em>", "Enter your email and we’ll send a link that works for 30 minutes.", `${CFG.recovery_available ? "" : `<p class="notice" role="note">Email delivery isn’t set up on this test server yet, so reset links can’t be emailed. Ask the person running your test to generate a link for you.</p>`}
-    <form class="auth-form" id="ff" novalidate><label>Email<input name="email" type="email" autocomplete="username" inputmode="email" required maxlength="254"></label>
-    <p id="auth-err" class="err" role="alert" tabindex="-1"></p><p id="ok" class="notice" role="status" hidden></p><button class="btn primary" type="submit">Send reset link</button></form>
-    <p class="auth-links"><a href="#/login">Back to sign in</a></p>`);
+  main.innerHTML = authShell("Reset your <em>password.</em>", "Enter your email and we’ll send a link that works for 30 minutes.", `${CFG.recovery_available ? "" : `<p class="notice" role="note">Email delivery isn’t set up on this test server, so no reset email can be sent yet.</p>`}
+    <form class="au-form" id="ff" novalidate>${field("email", "Email", 'type="email" autocomplete="username" inputmode="email" required maxlength="254"')}
+    <p id="auth-err" class="err" role="alert" tabindex="-1"></p><p id="ok" class="notice" role="status" hidden></p>${submitBtn("Send reset link")}</form>
+    <p class="au-links"><a href="#/login">Back to sign in</a></p>`);
   wireAuth($("#ff"), async v => { const r = await api("/auth/forgot", { method: "POST", body: { email: v.email } }); $("#ok").hidden = false; $("#ok").textContent = r.detail; });
 }
 async function pageReset(_, qs) {
   const token = (qs && qs.token) || "";
-  main.innerHTML = authShell("Choose a new <em>password.</em>", token ? "" : "This link is missing its token. Request a new reset link.", token ? `<form class="auth-form" id="sf" novalidate>
-    ${pwField("password", "New password", "new-password", "At least 12 characters.")}<p id="auth-err" class="err" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Save new password</button></form>` : `<a class="btn" href="#/forgot">Request a new link</a>`);
+  main.innerHTML = authShell("Choose a new <em>password.</em>", token ? "" : "This link is missing its token. Request a new reset link.", token ? `<form class="au-form" id="sf" novalidate>
+    ${pwField("password", "New password", "new-password", "At least 12 characters.", true)}<p id="auth-err" class="err" role="alert" tabindex="-1"></p>${submitBtn("Save new password")}</form>` : `<a class="at-btn" href="#/forgot">Request a new link</a>`);
   if (token) wireAuth($("#sf"), async v => { await api("/auth/reset", { method: "POST", body: { token, password: v.password } }); location.hash = "#/login?msg=reset"; });
 }
 
@@ -135,12 +153,12 @@ const AUTH_PAGES = { login: pageLogin, register: pageRegister, forgot: pageForgo
 
 /* One-time age confirmation for accounts created before the age option existed. */
 async function pageAge() {
-  main.innerHTML = authShell("One quick <em>question.</em>", "OFTLY is for people aged 13 and over.", `<form class="auth-form" id="af" novalidate>
-    <fieldset class="age-set"><legend>How old are you?</legend><p class="muted">We keep only this choice, never your date of birth.</p>
-      <label class="chip"><input type="radio" name="age_band" value="13_17" required> <span>13 to 17</span></label>
+  main.innerHTML = authShell("One quick <em>question.</em>", "OFTLY is for people aged 13 and over.", `<form class="au-form" id="af" novalidate>
+    <fieldset style="border:0;padding:0;margin:0"><legend class="l" style="font-size:.82rem;font-weight:500;margin-bottom:.4rem">How old are you?</legend><p class="muted" style="margin:0 0 .6rem;font-size:.84rem">We keep only this choice, never your date of birth.</p>
+      <div class="au-seg"><label class="chip"><input type="radio" name="age_band" value="13_17" required> <span>13 to 17</span></label>
       <label class="chip"><input type="radio" name="age_band" value="18_plus"> <span>18 or over</span></label>
-      <label class="chip"><input type="radio" name="age_band" value="under_13"> <span>Under 13</span></label></fieldset>
-    <p id="auth-err" class="err" role="alert" tabindex="-1"></p><button class="btn primary" type="submit">Continue</button></form>`);
+      <label class="chip"><input type="radio" name="age_band" value="under_13"> <span>Under 13</span></label></div></fieldset>
+    <p id="auth-err" class="err" role="alert" tabindex="-1"></p>${submitBtn("Continue")}</form>`);
   wireAuth($("#af"), async v => {
     if (!v.age_band) throw new Error("Please choose your age group.");
     await api("/auth/age", { method: "POST", body: { age_band: v.age_band } });

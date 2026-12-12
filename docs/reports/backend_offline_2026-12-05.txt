@@ -16,12 +16,12 @@ net = <class 'test_importer_extract.Net'>
 >       raw, final, _ = importer.fetch("https://shop.example/p", 100000)
                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/test_importer_extract.py:236:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/test_importer_extract.py:236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 backend/app/importer.py:98: in fetch
     with client.stream("GET", pinned, headers=h, extensions={"sni_hostname": sni}) as r:
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
 self = <httpx.Client object at 0x7f716a455e90>
 a = ('GET', 'https://93.184.216.34/p')
@@ -200,7 +200,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f716a477cb0>
     def test_provider_suggestions_are_separate_and_failures_do_not_break_import(net, account, monkeypatch):
         from app import intelligence
         from app.intelligence.base import Suggestion
-
+    
         class Good:
             name = "fake"
             def suggest_attributes(self, b, ct): return [Suggestion(field="category", value="shirts", confidence=0.8)]
@@ -213,7 +213,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f716a477cb0>
         r = importer.import_product("https://shop.example/p")
 >       assert r["suggestions"] == [{"field": "category", "value": "shirts", "confidence": 0.8, "source": "image model", "status": "suggested"}] and "category" not in r["fields"]
 E       AssertionError: assert ([] == [{'field': 'c... model', ...}]
-E
+E         
 E         Right contains one more item: {'field': 'category', 'value': 'shirts', 'confidence': 0.8, 'source': 'image model', ...}
 E         Use -v to get more diff)
 
@@ -253,7 +253,7 @@ html = '<html><body>Hello</body></html>'
         r = importer.import_product("https://shop.example/p")
 >       assert r["ok"] is False and r["status"] == "failed" and "Enter the details manually" in r["error"]
 E       AssertionError: assert (False is False and 'failed' == 'failed'
-E
+E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
 tests/test_importer_extract.py:405: AssertionError
@@ -274,7 +274,7 @@ html = '<html><head><title>Our story | Acme</title></head><body><h1>Our story</h
         r = importer.import_product("https://shop.example/p")
 >       assert r["ok"] is False and r["status"] == "failed" and "Enter the details manually" in r["error"]
 E       AssertionError: assert (False is False and 'failed' == 'failed'
-E
+E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
 tests/test_importer_extract.py:405: AssertionError
@@ -295,7 +295,7 @@ html = '<html><head><title>Acme</title><meta property="og:image" content="https:
         r = importer.import_product("https://shop.example/p")
 >       assert r["ok"] is False and r["status"] == "failed" and "Enter the details manually" in r["error"]
 E       AssertionError: assert (False is False and 'failed' == 'failed'
-E
+E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
 tests/test_importer_extract.py:405: AssertionError
@@ -316,7 +316,7 @@ html = '<html><head><title>404 Page not found</title></head><body><h1>Page not f
         r = importer.import_product("https://shop.example/p")
 >       assert r["ok"] is False and r["status"] == "failed" and "Enter the details manually" in r["error"]
 E       AssertionError: assert (False is False and 'failed' == 'failed'
-E
+E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
 tests/test_importer_extract.py:405: AssertionError
@@ -337,7 +337,7 @@ html = '<html><head><title>Acme - Fashion Store</title><meta property="og:title"
         r = importer.import_product("https://shop.example/p")
 >       assert r["ok"] is False and r["status"] == "failed" and "Enter the details manually" in r["error"]
 E       AssertionError: assert (False is False and 'failed' == 'failed'
-E
+E         
 E           failed and 'Enter the details manually' in 'Could not reach the website (network error).')
 
 tests/test_importer_extract.py:405: AssertionError

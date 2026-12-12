@@ -110,5 +110,8 @@ def test_ios_has_at_most_five_tabs():
     src = (IOS / "OFTLY" / "OFTLYApp.swift").read_text()
     main = src[src.index("struct MainTabs"):]
     assert main.count(".tabItem") == 5
-    for name in ("Style Me", "Closet", "Face-Off", "Refresh", "You"):      # same five destinations as the website's navigation
+    for name in ("Home", "Closet", "Discover", "Stylist", "You"):          # R4 navigation; Face-Off and Refresh moved under You > Tools (checked below)
         assert f'Label("{name}"' in main
+    profile = (IOS / "OFTLY" / "Views" / "ProfileView.swift").read_text()
+    for tool in ("FaceOffView()", "RefreshView()"):
+        assert tool in profile, f"{tool} must stay reachable from You"

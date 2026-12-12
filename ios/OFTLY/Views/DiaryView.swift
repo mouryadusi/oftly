@@ -15,47 +15,51 @@ struct DiaryView: View {
     var body: some View {
         Group {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let error { Text(error).foregroundStyle(Theme.danger) }
+                VStack(alignment: .leading, spacing: 18) {
+                    PageHeader(eyebrow: "Planner & diary", title: title, subtitle: "What you wore and what you planned. Tap a day to see it.")
+                    if let error { PremiumError(message: error) { Task { await load() } } }
                     if let dy = diary {
-                        let cols = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
-                        LazyVGrid(columns: cols, spacing: 4) {
-                            ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { Text(["M", "T", "W", "T", "F", "S", "S"][$0]).font(.caption).foregroundStyle(Theme.mute) }
-                            ForEach(0..<max(0, dy.weekdayOfFirst), id: \.self) { _ in Color.clear.frame(height: 56) }
+                        let cols = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
+                        LazyVGrid(columns: cols, spacing: 6) {
+                            ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { Eyebrow(["M", "T", "W", "T", "F", "S", "S"][$0]) }
+                            ForEach(0..<max(0, dy.weekdayOfFirst), id: \.self) { _ in Color.clear.frame(height: 58) }
                             ForEach(dy.days) { day in
                                 Button { selected = day.date } label: {
-                                    VStack(spacing: 2) {
-                                        Text(String(Int(day.date.suffix(2)) ?? 0)).font(.caption.weight(day.date == dy.today ? .bold : .regular))
-                                        if let g = day.entries.first?.items.first { RemoteImage(path: g.imageUrl, label: "").frame(width: 28, height: 28).clipShape(RoundedRectangle(cornerRadius: 3)) }
+                                    VStack(spacing: 3) {
+                                        Text(String(Int(day.date.suffix(2)) ?? 0)).font(.caption.weight(day.date == dy.today ? .bold : .regular)).foregroundStyle(selected == day.date ? Theme.onAccent : Theme.ink)
+                                        if let g = day.entries.first?.items.first { RemoteImage(path: g.imageUrl, label: "").frame(width: 30, height: 30).clipShape(Circle()) }
                                         else { Spacer(minLength: 0) }
-                                    }.frame(maxWidth: .infinity, minHeight: 56).background(selected == day.date ? Theme.panel : .clear)
-                                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(day.date == dy.today ? Theme.ink : Theme.line, lineWidth: 1))
+                                    }.frame(maxWidth: .infinity, minHeight: 58)
+                                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(selected == day.date ? Theme.accent : (day.entries.isEmpty ? Color.clear : Theme.paper2)))
+                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(day.date == dy.today ? Theme.ink : Theme.line, lineWidth: day.date == dy.today ? 1.5 : 1))
                                 }.buttonStyle(.plain)
                                 .accessibilityLabel("\(Self.pretty(day.date)), \(day.entries.isEmpty ? "nothing recorded" : "\(day.entries.count) outfit\(day.entries.count == 1 ? "" : "s")")")
                             }
                         }
                         if let sel = dy.days.first(where: { $0.date == selected }) {
-                            Text(Self.pretty(sel.date)).font(.oftlyHeading).accessibilityAddTraits(.isHeader)
-                            if sel.entries.isEmpty { Text("Nothing recorded for this day. Record what you wore, or plan an outfit, from Style me.").foregroundStyle(Theme.mute) }
+                            SectionHeader(title: Self.pretty(sel.date))
+                            if sel.entries.isEmpty { PremiumEmpty(icon: "calendar", title: "Nothing recorded", message: "Record what you wore, or plan an outfit, from Style me.").softCard(padding: 0) }
                             ForEach(sel.entries) { e in
-                                VStack(alignment: .leading, spacing: 6) {
+                                VStack(alignment: .leading, spacing: 10) {
                                     OutfitStrip(entry: e)
-                                    Text(e.worn ? (e.fromPhoto ? "Worn, from a photo" : "Worn") : "Planned").font(.footnote).foregroundStyle(Theme.mute)
-                                    Button("Remove this entry", role: .destructive) { removing = e }.font(.footnote)
-                                }.padding(.vertical, 6)
+                                    HStack {
+                                        Text(e.worn ? (e.fromPhoto ? "Worn, from a photo" : "Worn") : "Planned").font(.footnote.weight(.medium)).foregroundStyle(Theme.mute)
+                                        Spacer()
+                                        Button("Remove", role: .destructive) { removing = e }.font(.footnote.weight(.semibold)).frame(minHeight: 44)
+                                    }
+                                }.softCard()
                             }
-                        } else { Text("Choose a day to see what was recorded.").foregroundStyle(Theme.mute) }
-                    } else if error == nil { ProgressView() }
-                }.padding(Theme.space)
+                        } else { Text("Choose a day to see what was recorded.").font(.subheadline).foregroundStyle(Theme.mute) }
+                    } else if error == nil { Skeleton(height: 320) }
+                }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
             }
             .background(Theme.paper)
             .confirmationDialog("Remove this diary entry? Your garments and saved outfits are not deleted.", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
                 Button("Remove entry", role: .destructive) { if let e = removing { Task { await remove(e) } } }
             }
-            .navigationTitle("Planner & diary").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Planner").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button { shift(-1) } label: { Label("Previous month", systemImage: "chevron.left") } }
-                ToolbarItem(placement: .principal) { Text(title).font(.oftlySubheading) }
                 ToolbarItem(placement: .topBarTrailing) { Button { shift(1) } label: { Label("Next month", systemImage: "chevron.right") } }
             }
             .task(id: monthKey) { await load() }
@@ -94,11 +98,11 @@ struct OutfitStrip: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(entry.items) { g in
-                        RemoteImage(path: g.imageUrl, label: g.name).frame(width: 70, height: 90).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        RemoteImage(path: g.imageUrl, label: g.name).frame(width: 76, height: 98).photoFrame(radius: 12)
                     }
                 }
             }
-            Text(entry.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+            Text(entry.name).font(.system(.subheadline, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink)
         }.accessibilityElement(children: .combine)
     }
 }

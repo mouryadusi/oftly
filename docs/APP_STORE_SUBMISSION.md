@@ -6,7 +6,8 @@ Nothing here has been entered, uploaded or submitted. Apple's requirements chang
 - Account: email, password, first name, age range (never a birth date; under 13 blocked). Account deletion is in-app (Settings > Delete my account, password required) and also deletes photos.
 - Data held by the server (linked to the account): email, name, age range, wardrobe items and photos, outfits, diary, preferences, style feedback, optional home city. No advertising, no analytics SDK, no tracking, no third-party SDKs in the app.
 - Third party: Open-Meteo receives only a **place name**, only if the person turns weather on (done by our server, not the app).
-- Permissions: Camera (only when the person taps Take a photo). Photo library uses the system picker, no permission string. No location, contacts, notifications or microphone.
+- Notifications: only an optional, on-device daily reminder (a local notification, no push entitlement, no server involved). The system permission prompt appears only when the person turns it on in Settings.
+- Permissions: Camera (only when the person taps Take a photo). Photo library uses the system picker, no permission string. No location, contacts or microphone.
 - Encryption: HTTPS only. `ITSAppUsesNonExemptEncryption` is false; confirm this answer yourself in App Store Connect.
 - Payments, subscriptions, user-generated public content, messaging: none.
 

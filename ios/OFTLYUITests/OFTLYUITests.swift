@@ -38,12 +38,19 @@ final class OFTLYUITests: XCTestCase {
         field.tap(); field.typeText(email)
         let pass = app.secureTextFields["Password"]; pass.tap(); pass.typeText(pw)
         app.buttons["Sign in"].tap()
-        for tab in ["Style Me", "Closet", "Face-Off", "Refresh", "You"] {
+        for tab in ["Home", "Closet", "Discover", "Stylist", "You"] {
             XCTAssertTrue(app.tabBars.buttons[tab].waitForExistence(timeout: 20), "\(tab) tab missing")
         }
+        for action in ["Add clothes", "Log outfit", "Ask stylist", "Planner"] {       // Home quick actions
+            XCTAssertTrue(app.buttons[action].waitForExistence(timeout: 10), "\(action) quick action missing on Home")
+        }
+        app.tabBars.buttons["Discover"].tap()
+        XCTAssertTrue(app.staticTexts["Ideas worth wearing"].waitForExistence(timeout: 10) || app.searchFields.firstMatch.waitForExistence(timeout: 10))
+        app.tabBars.buttons["Stylist"].tap()
+        XCTAssertTrue(app.staticTexts["What are you dressing for?"].waitForExistence(timeout: 10))      // nothing runs until asked
         app.tabBars.buttons["You"].tap()
-        XCTAssertTrue(app.staticTexts["Discover"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Face-Off"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Closet"].tap()
-        XCTAssertTrue(app.buttons["Add item"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Add clothes"].waitForExistence(timeout: 10))
     }
 }

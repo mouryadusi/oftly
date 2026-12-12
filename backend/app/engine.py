@@ -395,8 +395,10 @@ def diagnose(items):
     return {**base, "code": "missing_pieces", "missing": missing, "next_steps": steps,
             "message": "Add " + " and ".join(missing) + " to your wardrobe to generate outfits." + note}
 
-def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None, anchor=None):
+def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None, anchor=None, colour=None):
     """Return (outfits, message). Only uses items with status 'available'.
+    colour = a colour name; every outfit must then contain at least one owned core piece (top, bottom, dress or shoes) of that colour. If nothing owned
+    can do that, no outfits are returned and the message says so.
     anchor = id of one owned garment every outfit must contain ("reverse styling"). Jackets, coats and other layers are not combined
     by this engine yet, so an anchor in those slots returns no outfits and says so instead of pretending."""
     anchor_item = None
@@ -445,6 +447,11 @@ def generate(items, ctx, count=3, seed=None, exclude=frozenset(), rerank=None, a
             cores += [list(c) for c in itertools.product(*groups)]
         else:
             cores += [[rng.choice(g) for g in groups] for _ in range(3000)]
+    want_colour = norm(colour)
+    if want_colour:
+        cores = [c for c in cores if any(norm(i.get("primary_color")) == want_colour for i in c)]
+        if not cores:
+            return [], f"None of your outfit pieces are {want_colour} yet, so OFTLY cannot build a {want_colour} look from what you own."
     scored = sorted(cores, key=lambda c: -(score_outfit(c, ctx)["score"] + rng.uniform(0, 3)))
     pool = by.get("bag", []) + by.get("accessory", [])
     outers = by.get("outer", [])

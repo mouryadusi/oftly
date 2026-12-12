@@ -16,6 +16,10 @@ Public routes (no session): `/api/auth/config`, `/api/auth/forgot`, `/api/auth/l
 | GET | `/api/auth/apple/nonce` | session | 200 | `nonce` | - |  |
 | GET | `/api/auth/config` | public | 200 | `public_config` | - |  |
 | POST | `/api/auth/forgot` | public | 202 | `forgot` | body |  |
+| POST | `/api/auth/google` | session | 200 | `sign_in` | body |  |
+| POST | `/api/auth/google/delete-account` | session | 204 | `delete_with_google` | body | Deletion for people with no password: proves control of the linked Google identity instead. Same erasure as the password route. |
+| POST | `/api/auth/google/link` | session | 200 | `link` | body |  |
+| GET | `/api/auth/google/nonce` | session | 200 | `nonce` | - |  |
 | POST | `/api/auth/login` | public | 200 | `login` | body |  |
 | POST | `/api/auth/logout` | session | 204 | `logout` | - |  |
 | POST | `/api/auth/logout-all` | session | 204 | `logout_all` | - |  |
@@ -89,7 +93,7 @@ Public routes (no session): `/api/auth/config`, `/api/auth/forgot`, `/api/auth/l
 | POST | `/api/outfits` | session | 201 | `create_outfit` | m, idempotency_key |  |
 | POST | `/api/outfits/alternatives` | session | 200 | `outfit_alternatives` | m |  |
 | POST | `/api/outfits/evaluate` | session | 200 | `evaluate` | m |  |
-| GET | `/api/outfits/generate` | session | 200 | `generate` | occasion, season, destination, day, count, seed, exclude, anchor | anchor = one owned garment every outfit must contain (reverse styling). |
+| GET | `/api/outfits/generate` | session | 200 | `generate` | occasion, season, destination, day, count, seed, exclude, anchor, colour, style | anchor = one owned garment every outfit must contain (reverse styling). colour = every outfit must include an owned core piece of that colour. |
 | DELETE | `/api/outfits/{oid}` | session | 204 | `delete_outfit` | oid |  |
 | GET | `/api/outfits/{oid}` | session | 200 | `read_outfit` | oid |  |
 | PATCH | `/api/outfits/{oid}` | session | 200 | `update_outfit` | oid, patch |  |

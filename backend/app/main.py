@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field, ValidationError
 import mimetypes
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 from starlette.concurrency import run_in_threadpool
-from . import batch_extract, verdict, apple_signin, idempotency, outfit_extract, outfit_log, seclog, recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
+from . import batch_extract, verdict, apple_signin, google_signin, idempotency, outfit_extract, outfit_log, seclog, recognise, auth, config, db, demo, editorial, engine, faceoff, request as stylist_request, images, importer, inspiration, intelligence, security, styling, weather, wardrobe_insights
 from .service import FIELDS, LIST_F, PREF_DEFAULTS, build_ctx, insert_item, load_items, load_prefs, public, style_me
 from . import service
 from .config import ROOT, media_dir
@@ -43,6 +43,7 @@ app = FastAPI(title="OFTLY API", version="2.0.0", lifespan=lifespan,
               description="OFTLY wardrobe and outfit API. Every route except /api/auth/*, /api/health requires a signed-in session.")
 app.include_router(auth.router)
 app.include_router(apple_signin.router)
+app.include_router(google_signin.router)
 # order matters: the last middleware added is the outermost. LocalGuard (host/origin/headers) -> BodyLimit -> AuthGuard -> app
 app.add_middleware(auth.AuthGuard)
 app.add_middleware(security.BodyLimit)
@@ -432,12 +433,14 @@ def get_looks(occasion: Optional[str] = Query(None, max_length=40), direction: i
 @app.get("/api/outfits/generate")
 def generate(occasion: Optional[str] = None, season: Optional[str] = None, destination: str = Query("", max_length=80),
              day: int = Query(0, ge=0, le=weather.MAX_DAY), count: int = Query(3, ge=1, le=8),
-             seed: Optional[int] = None, exclude: str = "", anchor: Optional[int] = Query(None, ge=1)):
-    """anchor = one owned garment every outfit must contain (reverse styling)."""
+             seed: Optional[int] = None, exclude: str = "", anchor: Optional[int] = Query(None, ge=1),
+             colour: str = Query("", max_length=30), style: str = Query("", max_length=30)):
+    """anchor = one owned garment every outfit must contain (reverse styling). colour = every outfit must include an owned core piece of that colour.
+    style = favour pieces tagged with that style for this request only."""
     with db.conn() as c:
         if anchor is not None and not c.execute("SELECT 1 FROM items WHERE id=?", (anchor,)).fetchone():
             raise HTTPException(404, "Garment not found")
-        return style_me(c, occasion, season, destination, day, count, seed, set(filter(None, exclude.split(";"))), anchor)
+        return style_me(c, occasion, season, destination, day, count, seed, set(filter(None, exclude.split(";"))), anchor, colour.strip(), style.strip())
 
 @app.post("/api/outfits/alternatives")
 def outfit_alternatives(m: OutfitCtx):

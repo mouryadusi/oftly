@@ -55,7 +55,7 @@ def test_new_accounts_start_clean_and_demo_is_off_by_default(anon, monkeypatch):
 
 # ------------------------------------------------------------------ login, brute force
 def test_login_logout_and_generic_errors(anon):
-    reg(TestClient(app));
+    reg(TestClient(app)); 
     bad_pw = anon.post("/api/auth/login", json={"email": "new@example.com", "password": "wrong-password-123"})
     bad_user = anon.post("/api/auth/login", json={"email": "nobody@example.com", "password": "wrong-password-123"})
     assert bad_pw.status_code == bad_user.status_code == 401 and bad_pw.json() == bad_user.json()      # no account enumeration

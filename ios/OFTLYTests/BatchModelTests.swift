@@ -77,4 +77,19 @@ final class BatchModelTests: XCTestCase {
         m.confirmCategory(token: "t9", as: "shirts")
         XCTAssertEqual(m.included.first?.category, "shirts"); XCTAssertTrue(m.needCheck.isEmpty)
     }
+
+    func testAutoAddedItemsAreCountedForUndo() throws {
+        let json = #"""
+        {"job_id":"j1","status":"done","total":1,"done":1,"outfits":1,"garments":1,"confirmed":1,"photos":[],"auto_add_enabled":true,"auto_added":[7,9]}
+        """#
+        let job = try decoder.decode(BatchJob.self, from: Data(json.utf8))
+        let m = BatchModel(); m.job = job
+        XCTAssertEqual(m.addedIDs, [7, 9])
+    }
+
+    func testOlderServersWithoutAutoAddFieldsStillDecode() throws {
+        let json = #"{"job_id":"j1","status":"running","total":2,"done":0,"outfits":0,"garments":0,"confirmed":0,"photos":[]}"#
+        let job = try decoder.decode(BatchJob.self, from: Data(json.utf8))
+        XCTAssertNil(job.autoAdded); XCTAssertNotEqual(job.autoAddEnabled, true)
+    }
 }

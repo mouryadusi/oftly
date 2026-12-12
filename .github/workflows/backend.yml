@@ -1,0 +1,39 @@
+name: Backend tests, HTTP smoke, audit
+# Real dependencies only (no stand-ins). Needs no secrets. Not yet run: written in an environment without GitHub or PyPI access.
+on:
+  pull_request:
+    paths: ["backend/**", "tests/**", "requirements*.txt", "scripts/**"]
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-dev.txt pip-audit
+      - name: Unit and contract tests
+        run: python -m pytest -q
+      - name: Dependency vulnerability scan
+        run: pip-audit -r requirements.txt
+      - name: Start server on a throwaway data folder
+        run: |
+          export OFTLY_DATA="$(mktemp -d)"
+          nohup python -m uvicorn app.main:app --app-dir backend --port 8000 > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/api/health && break; sleep 1; done
+      - name: HTTP smoke test (throwaway accounts)
+        run: python scripts/http_smoke.py http://127.0.0.1:8000
+      - name: Server log on failure
+        if: failure()
+        run: tail -n 100 server.log
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Secret scan (full history)
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }

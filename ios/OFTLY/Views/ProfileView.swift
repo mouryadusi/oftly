@@ -18,65 +18,85 @@ struct ProfileView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(String(displayName.prefix(1)).uppercased()).font(.oftlyHeading).foregroundStyle(Theme.onAccent)
-                        .frame(width: 56, height: 56).background(Circle().fill(Theme.accent)).accessibilityHidden(true)
-                    Text(displayName).font(.oftlyTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                    Text("\(total) piece\(total == 1 ? "" : "s") in your wardrobe.").font(.oftlyTagline).foregroundStyle(Theme.mute)
+            VStack(alignment: .leading, spacing: Atelier.section) {
+                header
+                styleCard
+                lovedRail
+                RowGroup(title: "Create") {
+                    link("wand.and.stars", "Log outfit from a photo", "Record what you are wearing") { LogOutfitView() }; RowDivider()
+                    link("photo.on.rectangle.angled", "Add garments from photos", "Cut items out of outfit photos") { ExtractView() }; RowDivider()
+                    link("rectangle.stack", "Collections", "Looks saved from Discover") { CollectionsView() }; RowDivider()
+                    link("bookmark", "Saved outfits", "Looks you kept") { SavedOutfitsView() }; RowDivider()
+                    link("calendar", "Planner & diary", "What you wore and what you planned") { DiaryView() }
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    SectionTitle("My style profile")
-                    fact("Body type", prefs?.bodyType)
-                    fact("Style preference", list(prefs?.preferredStyles))
-                    fact("Favourite colours", list(prefs?.favoriteColors))
-                    fact("Preferred silhouettes", list(prefs?.silhouettes))
-                    fact("Clothing size", prefs?.clothingSize)
-                    fact("Shoe size", prefs?.shoeSize)
-                    Text("Only what you have saved. Sizes and body type are kept for you and are not used to score outfits.").font(.footnote).foregroundStyle(Theme.mute)
-                    NavigationLink { PreferencesView { Task { await load() } } } label: { Text("Edit profile").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
-                }.oftlyCard()
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack { SectionTitle("Looks you loved"); Text("\(loved.count)").font(.subheadline).foregroundStyle(Theme.mute) }
-                    if loved.isEmpty { Text("Nothing saved yet. Saved looks appear here.").foregroundStyle(Theme.mute) }
-                    else {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(loved) { o in
-                                    HStack(spacing: 4) { ForEach(o.items.prefix(3)) { g in RemoteImage(path: g.imagePath, label: g.name).frame(width: 54, height: 70).background(Theme.sand).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous)) } }
-                                        .padding(6).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.panel))
-                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1))
-                                        .accessibilityElement(children: .ignore).accessibilityLabel(o.name ?? "Saved look")
-                                }
-                            }
-                        }
-                    }
+                RowGroup(title: "Tools") {
+                    link("arrow.left.arrow.right", "Face-Off", "Compare two outfits") { FaceOffView() }; RowDivider()
+                    link("arrow.triangle.2.circlepath", "Refresh", "Rediscover what you already own") { RefreshView() }; RowDivider()
+                    link("brain.head.profile", "Style memory", "What OFTLY has learned") { MemoryView() }; RowDivider()
+                    link("book", "Style guides", "Fabrics, fits, colour and care") { StyleGuidesView() }
                 }
-                MenuGroup {
-                    link("Log outfit from a photo", "Record what you are wearing") { LogOutfitView() }; Divider().overlay(Theme.line)
-                    link("Add garments from photos", "Cut items out of outfit photos") { ExtractView() }; Divider().overlay(Theme.line)
-                    link("Discover", "Looks to borrow from") { DiscoverView() }; Divider().overlay(Theme.line)
-                    link("Collections", "Saved from Discover") { CollectionsView() }; Divider().overlay(Theme.line)
-                    link("Planner & diary", "What you wore and what you planned") { DiaryView() }; Divider().overlay(Theme.line)
-                    link("Saved outfits", "Looks you kept") { SavedOutfitsView() }; Divider().overlay(Theme.line)
-                    link("Style memory", "What OFTLY has learned") { MemoryView() }; Divider().overlay(Theme.line)
-                    link("Style guides", "Fabrics, fits, colour and care") { StyleGuidesView() }
+                RowGroup(title: "Account") {
+                    link("textformat.size", "Accessibility & display", "Appearance and text size") { AccessibilityView() }; RowDivider()
+                    link("gearshape", "Settings", "Your data, privacy and account") { SettingsView() }
                 }
-                MenuGroup {
-                    link("Accessibility & display", "Appearance and text size") { AccessibilityView() }; Divider().overlay(Theme.line)
-                    link("Settings", "Your data, privacy and account") { SettingsView() }; Divider().overlay(Theme.line)
-                    page("Help & support", .help); Divider().overlay(Theme.line)
-                    page("Community", .community); Divider().overlay(Theme.line)
-                    page("Privacy", .privacy); Divider().overlay(Theme.line)
-                    page("Terms", .terms)
+                RowGroup(title: "About") {
+                    page("questionmark.circle", "Help & support", .help); RowDivider()
+                    page("person.2", "Community", .community); RowDivider()
+                    page("lock", "Privacy", .privacy); RowDivider()
+                    page("doc.text", "Terms", .terms)
                 }
-            }.padding(Theme.space)
+            }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
         }
         .background(Theme.paper)
         .oftlyChrome()
         .sheet(item: $web) { SafariView(url: $0.url).ignoresSafeArea() }
         .refreshable { await load() }
         .task { await load() }
+    }
+
+    private var header: some View {
+        HStack(spacing: 16) {
+            Avatar(name: displayName, size: 72)
+            VStack(alignment: .leading, spacing: 4) {
+                Eyebrow("Your profile")
+                Text(displayName).font(.oftlyTitle).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                Text("\(total) piece\(total == 1 ? "" : "s") · \(loved.count) saved look\(loved.count == 1 ? "" : "s")").font(.subheadline).foregroundStyle(Theme.mute)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var styleCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "My style")
+            fact("Body type", prefs?.bodyType)
+            fact("Style preference", list(prefs?.preferredStyles))
+            fact("Favourite colours", list(prefs?.favoriteColors))
+            fact("Preferred silhouettes", list(prefs?.silhouettes))
+            fact("Clothing size", prefs?.clothingSize)
+            fact("Shoe size", prefs?.shoeSize)
+            Text("Only what you have saved. Sizes and body type are kept for you and are not used to score outfits.").font(.footnote).foregroundStyle(Theme.mute)
+            NavigationLink { PreferencesView { Task { await load() } } } label: { Text("Edit profile").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+        }.softCard(padding: 18)
+    }
+
+    @ViewBuilder private var lovedRail: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Looks you loved")
+            if loved.isEmpty { PremiumEmpty(icon: "heart", title: "Nothing saved yet", message: "Outfits you save appear here.").softCard(padding: 0) }
+            else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(loved) { o in
+                            HStack(spacing: 4) { ForEach(o.items.prefix(3)) { g in RemoteImage(path: g.imagePath, label: g.name).frame(width: 62, height: 82).photoFrame(radius: 10) } }
+                                .padding(8).background(RoundedRectangle(cornerRadius: Atelier.cardRadius, style: .continuous).fill(Theme.panel))
+                                .overlay(RoundedRectangle(cornerRadius: Atelier.cardRadius, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                                .accessibilityElement(children: .ignore).accessibilityLabel(o.name ?? "Saved look")
+                        }
+                    }.padding(.vertical, 6)
+                }
+            }
+        }
     }
 
     private func list(_ a: [String]?) -> String? { (a?.isEmpty ?? true) ? nil : a?.map { $0.capitalized }.joined(separator: ", ") }
@@ -86,11 +106,11 @@ struct ProfileView: View {
             Text((v?.isEmpty ?? true) ? "Not set" : v!).foregroundStyle(Theme.ink).multilineTextAlignment(.trailing)
         }.font(.subheadline)
     }
-    private func link<D: View>(_ title: String, _ detail: String, @ViewBuilder _ dest: @escaping () -> D) -> some View {
-        NavigationLink { dest() } label: { MenuRow(title: title, detail: detail) }.buttonStyle(.plain)
+    private func link<D: View>(_ icon: String, _ title: String, _ detail: String, @ViewBuilder _ dest: @escaping () -> D) -> some View {
+        NavigationLink { dest() } label: { IconRow(icon: icon, title: title, detail: detail) }.buttonStyle(.plain)
     }
-    private func page(_ title: String, _ p: InfoPage) -> some View {
-        Button { web = WebPage(url: p.url) } label: { MenuRow(title: title) }.buttonStyle(.plain)
+    private func page(_ icon: String, _ title: String, _ p: InfoPage) -> some View {
+        Button { web = WebPage(url: p.url) } label: { IconRow(icon: icon, title: title) }.buttonStyle(.plain)
     }
     private func load() async {
         prefs = try? await APIClient.shared.get("/api/preferences")
@@ -129,23 +149,30 @@ struct PreferencesView: View {
     @State private var loaded = false
 
     var body: some View {
-        Form {
-            Section("About you") {
-                TextField("Preferred name", text: $name).textContentType(.givenName)
-                TextField("Body type (optional)", text: $body_)
-                TextField("Clothing size (optional)", text: $clothing)
-                TextField("Shoe size (optional)", text: $shoe)
-            }
-            Section { TextField("Home city (for weather)", text: $city).textContentType(.addressCity)
-                      Toggle("Use weather for suggestions", isOn: $useWeather) }
-                header: { Text("Weather") } footer: { Text("Off by default. When on, only the place name is sent to the Open-Meteo weather service, never your account, photos or wardrobe.") }
-            Section { TextField("Styles, e.g. minimal, classic", text: $styles).textInputAutocapitalization(.never)
-                      TextField("Favourite colours, e.g. navy, cream", text: $colours).textInputAutocapitalization(.never) }
-                header: { Text("Your taste") } footer: { Text("Separate with commas. Sizes and body type are kept for you and are not used to score outfits.") }
-            if let error { Section { Text(error).foregroundStyle(Theme.danger) } }
-            Section { Button(busy ? "Saving" : "Save") { Task { await save() } }.disabled(busy).buttonStyle(PrimaryButtonStyle()).listRowInsets(EdgeInsets()) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                PageHeader(eyebrow: "Profile", title: "Edit your", emphasis: "profile")
+                VStack(alignment: .leading, spacing: 16) {
+                    LabeledField(title: "Preferred name", text: $name)
+                    LabeledField(title: "Body type (optional)", text: $body_)
+                    LabeledField(title: "Clothing size (optional)", text: $clothing)
+                    LabeledField(title: "Shoe size (optional)", text: $shoe)
+                }.softCard()
+                VStack(alignment: .leading, spacing: 14) {
+                    LabeledField(title: "Home city (for weather)", text: $city)
+                    Toggle("Use weather for suggestions", isOn: $useWeather).tint(Theme.accent).font(.body.weight(.medium))
+                    Text("Off by default. When on, only the place name is sent to the Open-Meteo weather service, never your account, photos or wardrobe.").font(.footnote).foregroundStyle(Theme.mute)
+                }.softCard()
+                VStack(alignment: .leading, spacing: 14) {
+                    LabeledField(title: "Styles", text: $styles, prompt: "minimal, classic", lowercase: true)
+                    LabeledField(title: "Favourite colours", text: $colours, prompt: "navy, cream", lowercase: true)
+                    Text("Separate with commas. Sizes and body type are kept for you and are not used to score outfits.").font(.footnote).foregroundStyle(Theme.mute)
+                }.softCard()
+                if let error { PremiumError(message: error) }
+                Button { Task { await save() } } label: { Group { if busy { ProgressView().tint(Theme.onAccent) } else { Text("Save") } }.frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle()).disabled(busy)
+            }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
         }
-        .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
+        .background(Theme.paper).tint(Theme.accent)
         .navigationTitle("Edit profile").navigationBarTitleDisplayMode(.inline)
         .task {
             guard !loaded else { return }

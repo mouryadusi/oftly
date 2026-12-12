@@ -1,6 +1,12 @@
 import SwiftUI
 
 /// The server (engine.OCCASIONS) has a profile for each of these; a test keeps the two lists in step.
+/// Style leanings offered to the engine (server: GET /api/outfits/generate?style=). A style only favours pieces the person has tagged with it.
+let styleOptions = ["", "casual", "smart-casual", "formal", "sporty", "streetwear", "classic", "minimalist", "ethnic", "bohemian"]
+
+/// Colours the person owns (server: GET /api/facets), offered as the "wear a colour" requirement.
+private struct FacetsResponse: Decodable { let colors: [String] }
+
 let occasionOptions = ["", "casual", "college", "work", "office", "formal", "party", "wedding", "date", "travel", "gym", "traditional", "business meeting"]
 
 /// Outfit suggestions from the person's own wardrobe (rule-based, not a language model; the screens never call it AI).
@@ -19,6 +25,9 @@ final class LooksModel: ObservableObject {
     @Published var weather: Weather?
     var destination = ""
     var day = 0
+    /// A colour is a requirement (every look contains an owned piece in it); a style only favours tagged pieces. Both are request-only.
+    var colour = ""
+    var style = ""
     private var occasionNow = ""
     private var seed = Int.random(in: 1...10_000)
     let source: Source
@@ -41,6 +50,8 @@ final class LooksModel: ObservableObject {
                 if let anchor { q["anchor"] = String(anchor.id) }
                 if !destination.isEmpty { q["destination"] = destination }
                 if day > 0 { q["day"] = String(day) }
+                if !colour.isEmpty { q["colour"] = colour }
+                if !style.isEmpty { q["style"] = style }
                 let r: LooksResponse = try await APIClient.shared.get("/api/outfits/generate", query: q)
                 guard mine == generation, !Task.isCancelled else { return }
                 looks = r.outfits; weather = r.weather; failure = nil
@@ -117,7 +128,7 @@ struct LooksList: View {
             if model.loading && model.looks.isEmpty && model.failure == nil { VStack(spacing: 14) { Skeleton(height: 200); Skeleton(height: 120) } }
             else if let f = model.failure, model.looks.isEmpty { SectionNotice(title: "Your outfits didn’t load", failure: f) { model.reload() } }
             else if let m = model.message, model.looks.isEmpty {
-                VStack(alignment: .leading, spacing: 8) { Text("Nothing to style yet").font(.oftlySubheading); Text(m).foregroundStyle(Theme.mute) }.oftlyCard()
+                PremiumEmpty(icon: "hanger", title: "Nothing to style yet", message: m)
             }
             if let f = model.failure, !model.looks.isEmpty { SectionNotice(title: "Couldn’t refresh your outfits", failure: f) { model.reload() } }
             ForEach(Array(model.looks.enumerated()), id: \.element.id) { index, look in
@@ -136,13 +147,30 @@ struct LooksView: View {
     var anchor: Garment? = nil
     @StateObject private var model: LooksModel
     @State private var occasion = ""
+    @State private var colour = ""
+    @State private var style = ""
+    @State private var ownedColours: [String] = []
     init(anchor: Garment? = nil) { self.anchor = anchor; _model = StateObject(wrappedValue: LooksModel(.generate(anchor: anchor))) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                MagHero(title: anchor == nil ? "Style" : "Styled around", emphasis: anchor?.name ?? "me", text: "Outfits built only from clothes you own.")
+                PageHeader(eyebrow: "Stylist", title: anchor == nil ? "Style" : "Styled around", emphasis: anchor?.name ?? "me", subtitle: "Outfits built only from clothes you own.")
                 OccasionChips(selection: $occasion)
+                HStack(spacing: 12) {
+                    Menu {
+                        Picker("Colour", selection: $colour) {
+                            Text("Any colour").tag("")
+                            ForEach(ownedColours, id: \.self) { Text($0.capitalized).tag($0) }
+                        }
+                    } label: { Label(colour.isEmpty ? "Any colour" : colour.capitalized, systemImage: "circle.lefthalf.filled") }
+                    Menu {
+                        Picker("Style", selection: $style) {
+                            ForEach(styleOptions, id: \.self) { Text($0.isEmpty ? "Any style" : $0.capitalized).tag($0) }
+                        }
+                    } label: { Label(style.isEmpty ? "Any style" : style.capitalized, systemImage: "tag") }
+                }.font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
+                Text("A colour is a requirement: every look includes one of your pieces in it. A style only favours pieces you have tagged with it.").font(.footnote).foregroundStyle(Theme.mute)
                 LooksList(model: model)
                 Button("Show other outfits") { Task { await model.load(occasion: occasion, reshuffle: true) } }.buttonStyle(QuietButtonStyle())
             }.padding(Theme.space)
@@ -150,8 +178,13 @@ struct LooksView: View {
         .background(Theme.paper)
         .navigationTitle("Style around this").navigationBarTitleDisplayMode(.inline)
         .onChange(of: occasion) { _, o in Task { await model.load(occasion: o) } }
+        .onChange(of: colour) { _, c in model.colour = c; Task { await model.load(occasion: occasion) } }
+        .onChange(of: style) { _, st in model.style = st; Task { await model.load(occasion: occasion) } }
         .refreshable { await model.load(occasion: occasion, reshuffle: true) }
-        .task { await model.load(occasion: occasion) }
+        .task {
+            if let f: FacetsResponse = try? await APIClient.shared.get("/api/facets", query: [:]) { ownedColours = f.colors }
+            await model.load(occasion: occasion)
+        }
     }
 }
 
@@ -182,12 +215,12 @@ struct LookCard: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(look.items) { g in
-                        RemoteImage(path: g.imagePath, label: g.name).frame(width: 112, height: 144)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        RemoteImage(path: g.imagePath, label: g.name).frame(width: 132, height: 172)
+                            .photoFrame(radius: 14)
                     }
                 }
             }
-            if let t = look.style?.title, !t.isEmpty { Text(t).font(.oftlySubheading).foregroundStyle(Theme.ink) }
+            if let t = look.style?.title, !t.isEmpty { Text(t).font(.system(.title3, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader) }
             Text(look.items.map(\.name).joined(separator: ", ")).font(.subheadline).foregroundStyle(Theme.ink)
             if let story = look.style?.story, !story.isEmpty { Text(story).font(.footnote).foregroundStyle(Theme.mute) }
             else if !look.reason.isEmpty { Text(look.reason).font(.footnote).foregroundStyle(Theme.mute) }
@@ -199,7 +232,7 @@ struct LookCard: View {
                 Button("Not for me") { Task { await onReject() } }.buttonStyle(GhostButtonStyle()).foregroundStyle(Theme.mute)
             }
         }
-        .oftlyCard()
+        .softCard()
         .sheet(item: Binding(get: { changingSlot.map { SlotID(id: $0) } }, set: { if $0 == nil { changingSlot = nil } })) { s in
             ChoosePieceSheet(slot: s.id, current: look.items.first(where: { $0.slot == s.id }), options: options, loading: loadingOptions) { o in
                 changingSlot = nil; Task { await onSwap(o) }
@@ -257,7 +290,7 @@ struct VerdictBanner: View {
             }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.sand))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.paper2))
         .accessibilityElement(children: .combine)
     }
 }
@@ -269,7 +302,7 @@ struct ChoosePieceSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if loading { ProgressView().frame(maxWidth: .infinity, minHeight: 200) }
+                if loading { Skeleton(height: 200).frame(maxWidth: .infinity, minHeight: 200) }
                 else if options.isEmpty {
                     Text("You have no other available \(slot) to try. Add more to your wardrobe and they will show up here.").foregroundStyle(Theme.mute).padding(Theme.space)
                 } else {

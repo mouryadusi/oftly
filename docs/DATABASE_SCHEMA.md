@@ -13,6 +13,8 @@ CREATE TABLE apple_nonces(h TEXT PRIMARY KEY, expires REAL NOT NULL);
 
 CREATE TABLE audit(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, user_id TEXT, event TEXT, ip TEXT);
 
+CREATE TABLE google_identities(sub TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at REAL NOT NULL);
+
 CREATE TABLE resets(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at REAL NOT NULL, used INTEGER DEFAULT 0);
 
 CREATE TABLE sessions(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -22,6 +24,8 @@ CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, pw_hash TEXT
   created_at REAL NOT NULL, failed_count INTEGER DEFAULT 0, locked_until REAL DEFAULT 0, last_login REAL, age_band TEXT);
 
 CREATE INDEX idx_apple_user ON apple_identities(user_id);
+
+CREATE INDEX idx_google_user ON google_identities(user_id);
 
 CREATE INDEX idx_sess_user ON sessions(user_id);
 ```

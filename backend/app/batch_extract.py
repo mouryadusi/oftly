@@ -155,10 +155,37 @@ def process_job(uid, job_id):
             _save(job)
         job = _load(job_id)
         job["status"] = "cancelled" if job.get("cancelled") else "done"; _save(job)
+        if job["status"] == "done" and auto_add_enabled():
+            _auto_add(job_id)
     except JobError:
         pass
     finally:
         config.reset_user(tok)
+
+
+AUTO_MIN_CONFIDENCE = 0.85
+
+
+def auto_add_enabled():
+    """Confident items are added without a tap ONLY when a measured evaluation of the running model has passed the claims gate. Until then
+    (no labelled evaluation exists yet) every draft waits for the person: an unmeasured model's confidence is not a fact."""
+    try:
+        ev = ox.status().get("evaluation")
+    except Exception:
+        return False
+    return bool(ev and ev.get("claims_allowed"))
+
+
+def _auto_add(job_id):
+    job = _load(job_id)
+    eligible = [i["stage_token"] for p in job["photos"] for i in p["items"]
+                if i.get("status") == "staged" and not i.get("needs_confirmation") and float(i.get("confidence") or 0) >= AUTO_MIN_CONFIDENCE
+                and i["stage_token"] not in job["confirmed"]]
+    if not eligible:
+        return
+    confirm(job_id, [{"token": t} for t in eligible])
+    job = _load(job_id)
+    job["auto_added"] = [job["confirmed"][t] for t in eligible if t in job["confirmed"]]; _save(job)
 
 
 def _rec(token):
@@ -181,7 +208,8 @@ def summary(job):
         outfits += n_out; garments += sum(1 for i in p["items"] if i.get("status") == "staged")
         out_photos.append({**p, "outfits": [{"index": gi, "items": g} for gi, g in enumerate(groups)], "remaining": len(staged)})
     return {"job_id": job["id"], "status": job["status"], "total": len(photos), "done": done, "outfits": outfits, "garments": garments,
-            "confirmed": len(job["confirmed"]), "photos": out_photos}
+            "confirmed": len(job["confirmed"]), "photos": out_photos,
+            "auto_add_enabled": auto_add_enabled(), "auto_added": job.get("auto_added", [])}
 
 
 def status(job_id):

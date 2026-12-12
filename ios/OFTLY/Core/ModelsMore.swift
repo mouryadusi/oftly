@@ -28,14 +28,7 @@ struct Insights: Decodable {
     let gaps: [InsightGap]?
     let duplicates: [InsightDuplicate]?
 
-    private enum K: String, CodingKey {
-        case total
-        case worn30d = "worn_30d"
-        case neverWorn
-        case dormant60d = "dormant_60d"
-        case dormant90d = "dormant_90d"
-        case colours, neutralShare, costPerWear, unlock, gaps, duplicates
-    }
+    private enum K: String, CodingKey { case total, worn30d, neverWorn, dormant60d, dormant90d, colours, neutralShare, costPerWear, unlock, gaps, duplicates }
     /// Tolerant: every field is optional on the wire. A server that is a version behind (or a null) shows zeros and hides that module instead of failing Home.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
@@ -157,6 +150,8 @@ struct ExtractItem: Decodable, Identifiable {
     let imageUrl: String?; let confidence: Double?; let uncertain: [String]?; let reason: String?
     /// Present while the item is only a draft (status "staged"): it is not in the closet until the person confirms it.
     let stageToken: String?; let primaryColor: String?
+    /// "solid" or "patterned", measured from the cut-out's pixels. Nothing finer is claimed.
+    let pattern: String?
     /// Where the garment sits in the photo as fractions [x0, y0, x1, y1]; used to group garments into outfits.
     let box: [Double]?
     /// Other categories this garment could be, and whether the person must confirm the category before it can be added.
@@ -176,6 +171,7 @@ struct ExtractDraft: Identifiable, Equatable {
     var name: String
     var category: String
     var colour: String
+    let pattern: String
     let imageUrl: String?
     let uncertain: [String]
     let confidence: Double?
@@ -187,7 +183,7 @@ struct ExtractDraft: Identifiable, Equatable {
     var id: String { token }
     init?(_ it: ExtractItem) {
         guard it.status == "staged", let t = it.stageToken else { return nil }
-        token = t; name = it.name; category = it.category; colour = it.primaryColor ?? ""; imageUrl = it.imageUrl; uncertain = it.uncertain ?? []; confidence = it.confidence
+        token = t; name = it.name; category = it.category; colour = it.primaryColor ?? ""; pattern = it.pattern ?? ""; imageUrl = it.imageUrl; uncertain = it.uncertain ?? []; confidence = it.confidence
         alternatives = it.alternatives ?? []; confirmReason = it.confirmReason ?? ""; needsCheck = it.needsConfirmation ?? false
     }
 }
@@ -223,6 +219,8 @@ struct BatchPhoto: Decodable, Identifiable {
 struct BatchJob: Decodable {
     let jobId: String; let status: String; let total: Int; let done: Int; let outfits: Int; let garments: Int; let confirmed: Int
     let photos: [BatchPhoto]
+    /// True only when a measured evaluation of the running model passed the server's gate; until then every draft waits for the person.
+    let autoAddEnabled: Bool?; let autoAdded: [Int]?
     var finished: Bool { status == "done" || status == "cancelled" }
 }
 struct BatchConfirmBody: Encodable { let items: [ConfirmEntry]; let allowDuplicates: Bool }

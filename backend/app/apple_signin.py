@@ -103,7 +103,9 @@ def verify_identity_token(token: str, audience: str, fetcher=fetch_jwks, now=Non
     if claims.get("iss") != ISSUER:
         raise AppleError("wrong issuer")
     aud = claims.get("aud")
-    if not (aud == audience or (isinstance(aud, list) and audience in aud)):
+    wanted = [audience] if isinstance(audience, str) else list(audience)          # the app's bundle id, plus the web Services ID when the web button is configured
+    got = aud if isinstance(aud, list) else [aud]
+    if not any(a in wanted for a in got):
         raise AppleError("wrong audience")
     if not isinstance(claims.get("exp"), (int, float)) or claims["exp"] < now - LEEWAY:
         raise AppleError("expired")
@@ -114,8 +116,20 @@ def verify_identity_token(token: str, audience: str, fetcher=fetch_jwks, now=Non
     return claims
 
 
-def audience() -> str:
-    return str(config.env("APPLE_AUDIENCE", "com.mouryadusi.oftly")).strip()
+def audience() -> list:
+    """Accepted token audiences: OFTLY_APPLE_AUDIENCE (comma separated; default the iOS bundle id) plus OFTLY_APPLE_WEB_CLIENT_ID (the Services ID) when set."""
+    auds = [a.strip() for a in str(config.env("APPLE_AUDIENCE", "com.mouryadusi.oftly")).split(",") if a.strip()]
+    web = web_client_id()
+    return auds + ([web] if web and web not in auds else [])
+
+
+def web_client_id() -> str:
+    return str(config.env("APPLE_WEB_CLIENT_ID", "")).strip()
+
+
+def web_redirect() -> str:
+    """The https return URL registered with Apple for the Services ID. Apple's web popup requires one even when the popup is used."""
+    return str(config.env("APPLE_WEB_REDIRECT", "")).strip()
 
 
 def enabled() -> bool:

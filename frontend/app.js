@@ -37,12 +37,12 @@ async function api(path, opts = {}) {
   }
   if (r.ok && method !== "GET" && /^\/(items|categories)/.test(path)) { GEN.list = []; GEN.seen = []; }     /* the wardrobe changed: suggestions must be rebuilt */
   if (!r.ok) {
-    let m = r.statusText;
-    try { const j = await r.json(); m = Array.isArray(j.detail) ? j.detail.map(d => `${(d.loc || []).slice(-1)[0] || ""} ${d.msg}`).join("; ") : (j.detail || m); } catch {}
+    let m = r.statusText, code = "";
+    try { const j = await r.json(); code = j.code || ""; m = Array.isArray(j.detail) ? j.detail.map(d => `${(d.loc || []).slice(-1)[0] || ""} ${d.msg}`).join("; ") : (j.detail || m); } catch {}
     if (r.status === 401 && !path.startsWith("/auth/") && SESSION) { SESSION = null; window.OFTLY_OPEN && OFTLY_OPEN.clear(); document.body.dataset.auth = "out"; location.hash = "#/login?msg=expired"; }
     if (r.status === 404 && (!m || m === "Not Found")) m = `The server has no “${path.split("?")[0]}” service (HTTP 404). Reload the page; if this continues the server is running an older version than this page.`;
     if (r.status === 429) m = m || "Too many requests. Please wait a moment.";
-    throw new Error(m);
+    const err = new Error(m); err.status = r.status; err.code = code; throw err;
   }
   return r.status === 204 ? null : r.json();
 }
@@ -63,10 +63,10 @@ const pages = { today: pageToday, wardrobe: pageWardrobe, item: pageItem, add: p
 async function route() {
   const [path, qs] = (location.hash.slice(1) || "/").split("?");
   const [name = "today", arg] = path.split("/").filter(Boolean);
-  if (!SESSION && !PUBLIC_PAGES.includes(name)) { location.hash = "#/login"; return; }
+  if (!SESSION && !PUBLIC_PAGES.includes(name)) { location.hash = name === "today" ? "#/welcome" : "#/login"; return; }
   if (SESSION && SESSION.age_needed && !["age", "privacy", "terms", "help", "settings"].includes(name)) { location.hash = "#/age"; return; }      /* one-time age confirmation */
   if (SESSION && ["login", "register", "forgot"].includes(name)) { location.hash = "#/"; return; }
-  const TAB = { stand: "wardrobe", rack: "wardrobe", accessories: "wardrobe", hanger: "wardrobe", item: "wardrobe", add: "wardrobe", outfits: "profile", outfit: "profile", planner: "profile", diary: "profile", log: "today", discover: "today", look: "today", looks: "today", settings: "profile", ask: "today", faceoff: "faceoff", refresh: "refresh", complete: "refresh", extract: "wardrobe", memory: "profile", collections: "profile", collection: "profile", learn: "profile", help: "profile", privacy: "profile", terms: "profile", community: "profile", app: "profile" }[name] || name;
+  const TAB = { stand: "wardrobe", rack: "wardrobe", accessories: "wardrobe", hanger: "wardrobe", item: "wardrobe", add: "wardrobe", outfits: "profile", outfit: "profile", planner: "planner", diary: "planner", log: "today", discover: "today", look: "today", settings: "profile", ask: "style", looks: "style", complete: "style", faceoff: "style", refresh: "wardrobe", extract: "wardrobe", memory: "profile", collections: "profile", collection: "profile", learn: "profile", help: "profile", privacy: "profile", terms: "profile", community: "profile", app: "profile" }[name] || name;
   document.querySelectorAll("[data-nav]").forEach(a => { const on = a.dataset.nav === TAB; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   main.setAttribute("aria-busy", "true"); main.innerHTML = '<div class="skeleton" role="status" aria-label="Loading"></div>';
   try { await (pages[name] || pageToday)(arg, Object.fromEntries(new URLSearchParams(qs || ""))); }
@@ -138,6 +138,8 @@ async function generate(retry) {
   const p = new URLSearchParams({ count: 4, seed: Math.floor(Math.random() * 1e9), occasion: GEN.occ, destination: GEN.dest, day: GEN.day });
   if (GEN.seen.length && !retry) p.set("exclude", GEN.seen.join(";"));
   if (GEN.anchor) p.set("anchor", GEN.anchor);
+  if (GEN.colour) p.set("colour", GEN.colour);
+  if (GEN.style) p.set("style", GEN.style);
   let r;
   try { r = await api("/outfits/generate?" + p); }
   catch (e) { GEN.list = []; GEN.error = e.message; renderGen(); if (el) el.removeAttribute("aria-busy"); return; }

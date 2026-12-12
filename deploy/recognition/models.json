@@ -1,0 +1,8 @@
+{
+  "_note": "Pinned sources for the recognition weights. Both are Apache-2.0 per their model cards / repository (read 2026-12-11). The sha256 fields are filled by `python scripts/fetch_models.py --pin` on the FIRST download on a machine you trust, then committed; after that every download is verified against them.",
+  "models": [
+    {"id": "grounding-dino-tiny", "repo": "IDEA-Research/grounding-dino-tiny", "revision": "main", "licence": "Apache-2.0", "dest": "grounding-dino-tiny", "files": null},
+    {"id": "sam2.1-hiera-tiny",   "repo": "facebook/sam2.1-hiera-tiny",         "revision": "main", "licence": "Apache-2.0", "dest": "sam2.1-hiera-tiny", "files": ["sam2.1_hiera_tiny.pt"]}
+  ],
+  "sha256": {}
+}

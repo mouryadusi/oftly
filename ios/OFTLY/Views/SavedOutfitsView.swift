@@ -12,31 +12,35 @@ struct SavedOutfitsView: View {
     @State private var planDate = Date()
 
     var body: some View {
-        List {
-            if let message { Text(message).foregroundStyle(Theme.mute) }
-            ForEach(outfits) { o in
-                VStack(alignment: .leading, spacing: 8) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack { ForEach(o.items) { g in RemoteImage(path: g.imagePath, label: g.name).frame(width: 90, height: 110).clipShape(RoundedRectangle(cornerRadius: 8)) } }
-                    }
-                    Text((o.name ?? "").isEmpty ? "Outfit \(o.id)" : o.name!).font(.oftlySubheading)
-                    Text(o.items.map(\.name).joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.mute)
-                    if !o.allAvailable { Text("Includes a piece marked laundry or retired.").font(.footnote) }
-                    HStack {
-                        Button("Wear on a date") { date = Date(); wearing = o }.buttonStyle(.bordered).disabled(!o.allAvailable)
-                        Button("Plan") { planDate = Date(); planning = o }.buttonStyle(.bordered)
-                        Button("Delete", role: .destructive) { toDelete = o }.buttonStyle(.bordered)
-                    }
-                }.padding(.vertical, 4)
-            }
-            if loaded && outfits.isEmpty { Text("No saved outfits yet. Save one from Style me.").foregroundStyle(Theme.mute) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                PageHeader(eyebrow: "Saved outfits", title: "Looks you", emphasis: "kept", subtitle: "Wear one on a date, plan it, or delete it. Your garments always stay.")
+                if let message { PremiumError(message: message) }
+                if !loaded { Skeleton(height: 220) }
+                if loaded && outfits.isEmpty && message == nil { PremiumEmpty(icon: "heart", title: "No saved outfits yet", message: "Save one from Style me and it will wait here.").softCard(padding: 0) }
+                ForEach(outfits) { o in
+                    VStack(alignment: .leading, spacing: 12) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) { ForEach(o.items) { g in RemoteImage(path: g.imagePath, label: g.name).frame(width: 104, height: 136).photoFrame(radius: 14) } }
+                        }
+                        Text((o.name ?? "").isEmpty ? "Outfit \(o.id)" : o.name!).font(.system(.title3, design: .serif).weight(.medium)).foregroundStyle(Theme.ink)
+                        Text(o.items.map(\.name).joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.mute)
+                        if !o.allAvailable { Label("Includes a piece marked laundry or retired.", systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(Theme.rose) }
+                        HStack(spacing: 8) {
+                            Button { date = Date(); wearing = o } label: { Text("Wear").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButtonStyle()).disabled(!o.allAvailable)
+                            Button { planDate = Date(); planning = o } label: { Text("Plan").frame(maxWidth: .infinity) }.buttonStyle(QuietButtonStyle())
+                            Button(role: .destructive) { toDelete = o } label: { Image(systemName: "trash").frame(minWidth: 24) }.buttonStyle(QuietButtonStyle()).accessibilityLabel("Delete outfit")
+                        }
+                    }.softCard()
+                }
+            }.padding(.horizontal, Atelier.gutter).padding(.vertical, Theme.space)
         }
-        .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
+        .background(Theme.paper)
         .navigationTitle("Saved outfits").navigationBarTitleDisplayMode(.inline)
         .sheet(item: $planning) { o in
             NavigationStack {
-                Form { DatePicker("Plan for", selection: $planDate, in: Date()..., displayedComponents: .date).datePickerStyle(.graphical) }
-                    .scrollContentBackground(.hidden).background(Theme.paper).tint(Theme.accent)
+                ScrollView { DatePicker("Plan for", selection: $planDate, in: Date()..., displayedComponents: .date).datePickerStyle(.graphical).softCard().padding(Atelier.gutter) }
+                    .background(Theme.paper).tint(Theme.accent)
                     .navigationTitle("Plan this outfit").navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { planning = nil } }
@@ -46,7 +50,8 @@ struct SavedOutfitsView: View {
         }
         .sheet(item: $wearing) { o in
             NavigationStack {
-                Form { DatePicker("Date worn", selection: $date, in: ...Date().addingTimeInterval(86_400), displayedComponents: .date).datePickerStyle(.graphical) }
+                ScrollView { DatePicker("Date worn", selection: $date, in: ...Date().addingTimeInterval(86_400), displayedComponents: .date).datePickerStyle(.graphical).softCard().padding(Atelier.gutter) }
+                    .background(Theme.paper).tint(Theme.accent)
                     .navigationTitle("Record as worn").navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { wearing = nil } }

@@ -2,7 +2,7 @@
 
 **This build is NOT verified as App-Store-ready.** It has never been compiled, archived or validated in this work (no macOS/Xcode). Treat it as source ready for a first Xcode build.
 
-On a Mac with Xcode:
+On a Mac with Xcode: 
 1. `brew install xcodegen` then `./ios/make_project.sh` (generates `OFTLY.xcodeproj`; the project is not committed).
 2. Run the unit tests: `xcodebuild test -project ios/OFTLY.xcodeproj -scheme OFTLY -destination 'platform=iOS Simulator,name=iPhone 15'`. Fix any compile errors first (none of the Swift was compiled here).
 3. Archive: `xcodebuild archive -project ios/OFTLY.xcodeproj -scheme OFTLY -configuration Release -destination 'generic/platform=iOS' -archivePath build/OFTLY.xcarchive`.
