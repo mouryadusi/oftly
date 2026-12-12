@@ -318,7 +318,8 @@ def _existing_photo(photo_sha, photo_dh):
 def _view(it, status, reason="", conf=None, notes=()):
     cat = it.get("category", "")
     return {"status": status, "id": it.get("id"), "name": it.get("name", ""), "category": cat, "group": group_of(cat), "group_label": GROUP_LABELS[group_of(cat)],
-            "image_url": it.get("image_url"), "confidence": conf if conf is not None else it.get("extraction_confidence"), "uncertain": list(notes), "reason": reason}
+            "image_url": it.get("image_url"), "confidence": conf if conf is not None else it.get("extraction_confidence"), "uncertain": list(notes), "reason": reason,
+            "primary_color": it.get("primary_color") or "", "pattern": it.get("pattern") or ""}
 
 
 def extract_photo(data: bytes, filename="", stage=False):
@@ -437,6 +438,7 @@ def extract_photo(data: bytes, filename="", stage=False):
                               {"stage": "Saving items to Closet", "ok": saved > 0, "ms": round((time.time() - t0) * 1000), "note": f"{saved} confirmed by the database"}]
     bad_n = sum(1 for i in res["items"] if i["status"] == "failed")
     res["status"] = "saved" if saved and not bad_n else "partial" if saved else "failed"
+    res["outfit"] = outfit_read.read([i for i in res["items"] if i.get("status") in ("saved", "duplicate")])   # same whole-outfit read as the staged path
     res["message"] = (f"{saved} item{'s' if saved != 1 else ''} saved" + (f", {bad_n} could not be processed" if bad_n else "")) if saved else "Nothing could be saved from this photo."
     return res
 

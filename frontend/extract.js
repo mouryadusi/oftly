@@ -59,8 +59,13 @@
       const sec = ORDER.map(([k, label]) => { const g = shown.filter(i => i.group === k); return g.length ? `<section class="mod" aria-label="${label}"><h3 class="ex-h">${label}</h3><div class="gal3">${g.map(i => `<a class="exc" href="#/item/${i.id}"><span class="gcard">${img(i)}</span><span class="gname">${esc(i.name)}${i.status === "duplicate" ? "<small>Already in closet</small>" : ""}</span></a>`).join("")}</div></section>` : ""; }).join("");
       const fails = [...bad.map(i => `${i.name || "An item"}: ${i.reason}`), ...failedPhotos.map(p => `${p.filename || "Photo"}: ${p.message}`)];
       const steps = photos.filter(p => p.stages && p.stages.length).map((p, n) => `<details><summary>Processing steps${photos.length > 1 ? ` for ${esc(p.filename || "photo " + (n + 1))}` : ""}</summary><ul>${p.stages.map(s => `<li>${s.ok ? "✓" : "✗"} ${esc(s.stage)}${s.note ? ` <small>(${esc(s.note)})</small>` : ""}</li>`).join("")}</ul></details>`).join("");
+      const reads = photos.filter(p => p.outfit).map(p => { const o = p.outfit; return `<section class="mod ex-read" aria-label="The read"><h3 class="ex-h">THE READ</h3>
+        <p class="ex-readl">${esc(o.formality.label)} · ${esc(o.layering)}${o.score != null ? ` · balance ${esc(o.score)}/100` : ""}</p>
+        ${o.palette && o.palette.story ? `<p>${esc(o.palette.story)}</p>` : ""}
+        ${(o.mismatches || []).map(m => `<p>${esc(m.detail)}</p>`).join("")}
+        ${(o.notes || []).map(n => `<p class="muted">${esc(n)}</p>`).join("")}<p class="muted">${esc(o.basis)}</p></section>`; }).join("");
       const notes = saved.filter(i => i.uncertain && i.uncertain.length).map(i => `<li><b>${esc(i.name)}</b>: ${esc(i.uncertain.join(" "))}</li>`).join("");
-      main.innerHTML = `<header class="lk-bar"><a class="sm-circ" href="#/wardrobe" aria-label="Back to My Closet">‹</a><div class="lk-title"><h1>Extraction results</h1></div></header><div id="exres" role="status">${head}</div>${sec}
+      main.innerHTML = `<header class="lk-bar"><a class="sm-circ" href="#/wardrobe" aria-label="Back to My Closet">‹</a><div class="lk-title"><h1>Extraction results</h1></div></header><div id="exres" role="status">${head}</div>${reads}${sec}
         ${fails.length ? `<section class="mod err" role="alert"><h3>Not saved</h3><ul>${fails.map(f => `<li>${esc(f)}</li>`).join("")}</ul></section>` : ""}
         ${notes ? `<section class="mod"><h3>Worth checking</h3><ul>${notes}</ul></section>` : ""}${steps}
         <div class="stack"><a class="btn primary" href="#/wardrobe">Open My Closet</a><button class="btn" id="exagain" type="button">${files.length ? "Try the failed photos again" : "Extract another outfit"}</button></div>`;
