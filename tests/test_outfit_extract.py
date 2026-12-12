@@ -225,3 +225,11 @@ def test_staging_the_same_photo_twice_then_confirming_creates_no_duplicates_in_c
     a = extract.extract_photo(data, "a.jpg", stage=True); extract.confirm_staged([{"token": i["stage_token"]} for i in a["items"]])
     b = extract.extract_photo(data, "a.jpg", stage=True)
     assert b["status"] == "duplicate" and len(closet()) == 2
+
+
+def test_saved_path_also_carries_the_whole_outfit_read(acct):
+    r = extract.extract_photo(photo(["shirt", "pants", "shoe"]), "a.jpg")
+    assert r["outfit"] is not None and r["outfit"]["basis"]
+    assert {p["category"] for p in r["outfit"]["pieces"]} >= {"shirts", "pants"} or len(r["outfit"]["pieces"]) >= 2
+    one = extract.extract_photo(photo(["shirt"], shift=40), "b.jpg")
+    assert one["outfit"] is None            # fewer than two garments: no read is invented
