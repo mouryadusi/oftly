@@ -22,7 +22,7 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
 
-from . import classify, config, db, detector_provider, images, service
+from . import outfit_read, classify, config, db, detector_provider, images, service
 from .models import ItemIn
 
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
@@ -430,6 +430,7 @@ def extract_photo(data: bytes, filename="", stage=False):
         bad_n = sum(1 for i in res["items"] if i["status"] == "failed")
         res["stages"] = stages + [{"stage": "Preparing items for review", "ok": saved > 0, "ms": round((time.time() - t0) * 1000), "note": f"{saved} drafts, nothing saved yet"}]
         res["status"] = "staged" if saved else "failed"
+        res["outfit"] = outfit_read.read([i for i in res["items"] if i.get("status") == "staged"])   # whole-outfit read (None for fewer than two garments)
         res["message"] = (f"{saved} item{'s' if saved != 1 else ''} found, waiting for your confirmation" + (f", {bad_n} could not be processed" if bad_n else "")) if saved else "Nothing could be prepared from this photo."
         return res
     res["stages"] = stages + [{"stage": "Removing backgrounds", "ok": True, "ms": 0, "note": "done during extraction (transparent cut-outs)"},

@@ -147,7 +147,7 @@ def process_job(uid, job_id):
                 ox.discard_staged([i["stage_token"] for i in kept if i.get("stage_token")])
                 break
             ph = job["photos"][ph["index"]]
-            ph.update(status="done" if res["status"] in ("staged", "duplicate", "nothing") else "failed", message=res.get("message", ""), items=kept, stages=res.get("stages", []))
+            ph.update(status="done" if res["status"] in ("staged", "duplicate", "nothing") else "failed", message=res.get("message", ""), items=kept, stages=res.get("stages", []), outfit=res.get("outfit"))
             if res["status"] == "nothing":
                 ph["status"] = "nothing"
             if res["status"] == "failed" and not kept:
