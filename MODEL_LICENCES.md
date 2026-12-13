@@ -10,7 +10,7 @@ This is a record of what was read, not legal advice. **Nothing here clears OFTLY
 | SegFormer-B2 clothes (NVIDIA) | Non-commercial: **rejected** | `docs/AI_LICENCES_AND_EVALUATION.md` | |
 | Gemini free tier | Must not process private wardrobe photos | `docs/AI_LICENCES_AND_EVALUATION.md` | Not used for photos |
 | Fraunces typeface | SIL OFL 1.1 (`OFL-Fraunces.txt` in the repo) | | Bundled in the iOS app |
-| `veya-intelligence` (optional engine) | **No licence file known** | | Obtain a licence before any commercial release; the app runs without it |
+| Optional external engine package (named in `docs/AI_DOCUMENTATION.md`) | **No licence file known** | | Obtain a licence before any commercial release; the app runs without it |
 
 Model hashes: `deploy/recognition/models.json` has `"sha256": {}` **empty on purpose**. They are pinned only by running the `recognition` GitHub workflow (or `scripts/fetch_models.py --pin`) where the weights can be downloaded; verification fails closed without a pin.
 
