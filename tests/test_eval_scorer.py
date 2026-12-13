@@ -53,3 +53,10 @@ def test_run_refuses_without_the_real_model():
 def test_unannotated_entry_is_reported_not_crashed():
     errs = E.validate_manifest({"images": [dict(GOOD, garments=None)]})
     assert any("garments annotation missing" in e for e in errs)
+
+
+def test_photo_page_image_address_is_read_from_the_page_itself():
+    import fetch_eval_photos as F
+    html = '<head><meta property="og:image" content="https://images.pexels.com/photos/1/pexels-photo-1.jpeg?auto=compress&amp;w=1200"></head>'
+    assert F.image_url(html) == "https://images.pexels.com/photos/1/pexels-photo-1.jpeg"
+    assert F.image_url('<meta property="og:image" content="https://evil.example/x.jpg">') is None and F.image_url("<html></html>") is None
