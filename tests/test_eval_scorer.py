@@ -60,3 +60,15 @@ def test_photo_page_image_address_is_read_from_the_page_itself():
     html = '<head><meta property="og:image" content="https://images.pexels.com/photos/1/pexels-photo-1.jpeg?auto=compress&amp;w=1200"></head>'
     assert F.image_url(html) == "https://images.pexels.com/photos/1/pexels-photo-1.jpeg"
     assert F.image_url('<meta property="og:image" content="https://evil.example/x.jpg">') is None and F.image_url("<html></html>") is None
+
+
+def test_draft_manifest_has_hashes_but_invents_nothing(tmp_path):
+    from PIL import Image
+    import build_eval_manifest as B
+    Image.new("RGB", (30, 20), (200, 10, 10)).save(tmp_path / "b.jpg"); Image.new("RGB", (8, 9)).save(tmp_path / "a.png")
+    m = B.build(tmp_path)
+    assert [i["id"] for i in m["images"]] == ["p01", "p02"] and [i["file"] for i in m["images"]] == ["a.png", "b.jpg"]
+    i = m["images"][1]
+    assert len(i["sha256"]) == 64 and (i["width"], i["height"]) == (30, 20)
+    assert i["source_url"] is None and i["downloaded_on"] is None and i["garments"] is None and i["licence"] is None
+    assert E.validate_manifest(m)                      # a draft can never pass validation
