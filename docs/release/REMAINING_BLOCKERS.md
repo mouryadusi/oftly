@@ -37,3 +37,11 @@ OFTLY is **not submission-ready**. Gate status:
 * STILL BLOCKED, needs a machine with network and a server you pay for: (1) `python scripts/fetch_models.py --dest <dir> --pin`, then commit `deploy/recognition/models.json`; (2) build and run `Dockerfile.recognition` on a host with ~3 GB RAM (a cost decision); (3) `scripts/smoke_detector.py` on a real photo; (4) `scripts/eval_detection.py` on a labelled set. Until then the app honestly reports recognition as unavailable. Brand and material are not recognised at all.
 * Open licence items: Grounding DINO training-data terms (not on its card); Fashionpedia terms page not readable here.
 * iOS tests (2026-12-11): 92 unit + 3 UI passed; 7 account UI tests skipped pending a disposable account on a local backend.
+
+
+## Real-world recognition evaluation (added 2026-12-13)
+Harness built (`scripts/eval_recognition.py`, `evaluation/`), **not run**. Blockers, none of which can be removed from the build sandbox:
+1. Model weights cannot be downloaded here, so there is no real inference (run the `recognition` workflow; install torch).
+2. Image hosts are not reachable here and no licensed photographs exist. A person must collect 20 + 20 photographs, check each licence and fill `evaluation/manifest.json`.
+3. The seven account UI tests need Xcode, a simulator and a running backend with the real model.
+4. P50/P95 latency can only be measured on the target host.

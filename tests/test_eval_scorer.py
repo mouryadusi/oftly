@@ -1,0 +1,50 @@
+"""Checks the ARITHMETIC and the provenance rules of scripts/eval_real_photos.py with hand-built predictions. This is NOT a recognition test."""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import eval_real_photos as E  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+GOOD = {"id": "a1", "file": "a1.jpg", "kind": "upload", "source_url": "https://example.org/p/1", "attribution": "Someone, CC BY 4.0", "licence": "cc-by",
+        "garments": [{"category": "shirts", "colour": "white", "pattern": "solid"}, {"category": "pants", "colour": "navy"}], "not_visible": ["shoes"]}
+
+
+def test_shipped_manifest_is_empty_not_invented():
+    m = json.loads((ROOT / "evaluation" / "manifest.json").read_text())
+    assert m["images"] == [] and E.validate_manifest(m) == []
+
+
+def test_manifest_rejects_unlicensed_or_unattributed_images():
+    assert E.validate_manifest({"images": [GOOD]}) == []
+    bad = dict(GOOD, licence="all-rights-reserved"); assert any("licence" in e for e in E.validate_manifest({"images": [bad]}))
+    assert any("source_url" in e for e in E.validate_manifest({"images": [dict(GOOD, source_url="http://x")]}))
+    assert any("consent" in e for e in E.validate_manifest({"images": [dict(GOOD, people_visible=True)]}))
+    assert any("duplicate" in e for e in E.validate_manifest({"images": [GOOD, GOOD]}))
+    assert any("kind" in e for e in E.validate_manifest({"images": [dict(GOOD, kind="mock")]}))
+
+
+def test_scoring_counts_hits_misses_false_positives_and_invented_shoes():
+    s = E.score_photo(GOOD, [{"category": "shirts", "primary_color": "white", "pattern": "solid", "confidence": .9}, {"category": "sneakers", "primary_color": "black", "confidence": .5}])
+    assert (s["tp"], s["fp"], s["fn"]) == (1, 1, 1)
+    assert s["missed_categories"] == ["pants"] and s["false_positive_categories"] == ["sneakers"] and s["invented_not_visible"] == ["sneakers"]
+    assert s["pairs"][0]["colour_ok"] is True and s["pairs"][0]["pattern_ok"] is True
+
+
+def test_aggregate_reports_precision_recall_percentiles_and_failures():
+    a = E.score_photo(GOOD, [{"category": "shirts", "primary_color": "grey", "pattern": "solid", "confidence": .8}, {"category": "pants", "primary_color": "navy", "confidence": .7}])
+    r = E.aggregate([a], [1000, 2000, 3000, 9000], failures=1, total=5)
+    assert r["garment_precision_pct"] == 100.0 and r["garment_recall_pct"] == 100.0 and r["colour_accuracy_pct"] == 50.0
+    assert r["processing_failure_rate_pct"] == 20.0 and r["latency_ms"]["p50"] == 3000 and r["latency_ms"]["p95"] == 9000
+
+
+def test_run_refuses_without_the_real_model():
+    import subprocess
+    p = ROOT / "evaluation" / "_tmp_manifest_test.json"
+    p.write_text(json.dumps({"images": [GOOD]}))
+    try:
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "eval_real_photos.py"), "run", str(p), "--images", "/nonexistent", "--out", "/tmp/oftly_eval_refuse"], capture_output=True, text=True, env={"PYTHONPATH": "/tmp/stubs2", "PATH": "/usr/bin:/bin"})
+    finally:
+        p.unlink(missing_ok=True)
+    assert r.returncode != 0 and "REFUSING TO RUN" in (r.stderr + r.stdout)
