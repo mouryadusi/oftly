@@ -72,3 +72,13 @@ def test_draft_manifest_has_hashes_but_invents_nothing(tmp_path):
     assert len(i["sha256"]) == 64 and (i["width"], i["height"]) == (30, 20)
     assert i["source_url"] is None and i["downloaded_on"] is None and i["garments"] is None and i["licence"] is None
     assert E.validate_manifest(m)                      # a draft can never pass validation
+
+
+def test_manifest_skeleton_matches_by_photo_number_and_never_invents(tmp_path):
+    import build_pexels_manifest as B
+    prov = {"images": [{"id": "pexels-7841687", "source_url": "https://www.pexels.com/photo/x-7841687/", "photographer": "P", "licence_url": "u", "licence_evidence": "e"}, {"id": "pexels-1234567", "source_url": "https://www.pexels.com/photo/y-1234567/", "photographer": "Q", "licence_url": "u", "licence_evidence": "e"}]}
+    (tmp_path / "pexels-p-7841687.jpg").write_bytes(b"abc"); (tmp_path / "random.jpg").write_bytes(b"x")
+    m, un, miss = B.build(tmp_path, prov)
+    e = m["images"][0]
+    assert e["id"] == "pexels-7841687" and len(e["sha256"]) == 64 and e["garments"] is None and e["consent_documented"] is False
+    assert un == ["random.jpg"] and miss == ["1234567"] and e["downloaded_on_basis"].startswith("file modification time")
