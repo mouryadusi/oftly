@@ -375,6 +375,7 @@ def _batch(fn, *a, **k):
 class BatchConfirmIn(BaseModel):
     items: list[StagedEntry] = Field(max_length=120)
     allow_duplicates: bool = False
+    log_wear: bool = True                   # a photo of someone wearing an outfit is recorded as worn today; the response says so and the wear can be removed
 
 
 @app.post("/api/extract/jobs", status_code=202)
@@ -399,7 +400,40 @@ def extract_job_status(job_id: str):
 def extract_job_confirm(job_id: str, body: BatchConfirmIn):
     """ADD ALL TO CLOSET: the confirmed drafts (with any corrections) become closet items in one call. Safe to repeat: nothing is created twice."""
     auth.throttle(f"extract-job-confirm:{config.current_uid()}", 30, 60)
-    return _batch(batch_extract.confirm, job_id, [e.model_dump() for e in body.items], body.allow_duplicates)
+    res = _batch(batch_extract.confirm, job_id, [e.model_dump() for e in body.items], body.allow_duplicates)
+    res["outfits"] = auto_outfits(job_id, body.log_wear)
+    return res
+
+
+def auto_outfits(job_id, log_wear=True):
+    """Each photographed outfit whose garments are now in the closet becomes ONE saved outfit (named automatically) and, unless switched off, today's wear.
+    Safe to repeat: the same combination reuses the same outfit and a day's wear is recorded once. Needs at least two closet items from the same photo."""
+    try:
+        job = batch_extract._load(job_id)
+    except Exception:
+        return []
+    out = []
+    for n, p in enumerate(job.get("photos", [])):
+        ids = [job["confirmed"][i["stage_token"]] for i in p.get("items", []) if i.get("stage_token") in job.get("confirmed", {})]
+        ids = list(dict.fromkeys(ids))
+        if len(ids) < 2:
+            continue
+        rd = p.get("outfit") or {}
+        label = ((rd.get("formality") or {}).get("label") or "").strip()
+        name = f"{label.capitalize() + ' outfit' if label else 'Outfit'}, {date.today().day} {date.today().strftime('%b')}"
+        try:
+            with db.conn() as c:
+                oid = save_outfit(c, OutfitIn(name=name, notes="Created automatically from an outfit photo.", item_ids=ids[:12], score=rd.get("score"), reason="; ".join((rd.get("reasons") or [])[:3])))
+                o = load_outfit(c, oid)
+            worn = False
+            if log_wear and o["all_available"]:
+                wear(oid)
+                worn = True
+            out.append({"photo": n, "outfit_id": oid, "name": o.get("name") or name, "wear_logged": worn, "wear_date": date.today().isoformat() if worn else None,
+                        "source": "photo", "note": "Created from your photo. You can rename it, or remove the wear entry from the diary."})
+        except Exception:
+            continue                      # an outfit that cannot be built never blocks the items that were saved
+    return out
 
 
 @app.delete("/api/extract/jobs/{job_id}")

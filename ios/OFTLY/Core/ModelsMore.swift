@@ -238,5 +238,7 @@ struct BatchJob: Decodable {
     var finished: Bool { status == "done" || status == "cancelled" }
 }
 struct BatchConfirmBody: Encodable { let items: [ConfirmEntry]; let allowDuplicates: Bool }
-struct BatchConfirmResult: Decodable { let results: [ConfirmOutcome]; let saved: Int; let alreadySaved: Int; let duplicates: Int; let failed: Int }
+/// An outfit OFTLY built by itself from one confirmed photo (and, when `wearLogged`, today's wear). Optional: older servers do not send it.
+struct AutoOutfit: Decodable, Hashable { let outfitId: Int; let name: String; let wearLogged: Bool; let wearDate: String?; let note: String? }
+struct BatchConfirmResult: Decodable { let results: [ConfirmOutcome]; let saved: Int; let alreadySaved: Int; let duplicates: Int; let failed: Int; let outfits: [AutoOutfit]? }
 struct CancelResult: Decodable { let cancelled: Bool }

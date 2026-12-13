@@ -61,3 +61,10 @@ Hosting cost is a financial decision for you; the image is the same on any provi
 * `GET /api/extract/status` now includes `inference` counters (runs, ok, errors, timeouts, busy, last and mean ms). No photo or account data. Log lines carry counts and times only.
 * The staged review items carry `box` (region as fractions), `primary_color`, `pattern` (solid/patterned only) and confidence; brand and material are never returned.
 * Real-model test: `tests/test_recognition_real.py` (skips until weights + labelled photographs exist). CI: `.github/workflows/recognition.yml` (manual, never run).
+
+## From photo to outfit and wear (automatic)
+
+When a batch is confirmed (`POST /api/extract/jobs/{id}/confirm`), each photo with at least two confirmed closet items becomes one saved outfit, named automatically, and
+today's wear is recorded unless the request sets `log_wear: false`. The response lists them under `outfits` (`outfit_id`, `wear_logged`, `wear_date`). Repeating the call
+creates nothing twice. The wear date is "today" because a photo carries no reliable wear date; the diary entry can be removed. Covered by `tests/test_auto_outfit.py`
+(handler level, not HTTP). Preference learning from these interactions is not implemented beyond the existing save/wear feedback signal.
