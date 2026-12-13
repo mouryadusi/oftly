@@ -53,3 +53,11 @@ def test_uncertain_pieces_are_flagged_and_nothing_is_invented():
 def test_a_lone_accessory_pair_is_not_scored_as_an_outfit():
     r = outfit_read.read([c("watches", "silver"), c("belts", "brown")])
     assert r["score"] is None and r["notes"]
+
+
+def test_weather_and_occasion_are_estimates_with_a_stated_basis():
+    cold = outfit_read.read([{"category": "coats", "name": "Wool coat", "primary_color": "black", "confidence": .9}, {"category": "pants", "name": "Trousers", "primary_color": "grey", "confidence": .9}, {"category": "boots", "name": "Boots", "primary_color": "black", "confidence": .9}])
+    assert "cold" in cold["weather"]["label"] or "cool" in cold["weather"]["label"]
+    assert "cannot be seen" in cold["weather"]["basis"] and "suggestion" in cold["occasion"]["basis"]
+    hot = outfit_read.read([{"category": "tshirts", "name": "Tee", "primary_color": "white", "confidence": .9}, {"category": "sandals", "name": "Sandals", "primary_color": "tan", "confidence": .9}])
+    assert "warm" in hot["weather"]["label"]

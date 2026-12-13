@@ -12,6 +12,25 @@ SLOT = {"shirts": "top", "tshirts": "top", "tops_blouses": "top", "pants": "bott
 FORMALITY = {"tshirts": 2, "shirts": 3, "tops_blouses": 3, "pants": 3, "jeans_shorts": 2, "skirts": 3, "dresses": 3, "traditional": 4, "jackets": 4, "coats": 4,
              "sneakers": 2, "sandals": 2, "flats": 3, "boots": 3, "heels": 4, "formal_shoes": 5, "shoes": 3, "other_shoes": 3, "bags": 3, "accessories": 3,
              "watches": 3, "sunglasses": 2, "jewelry": 3, "belts": 3, "other_clothing": 3}
+# Warmth of a garment TYPE on a -2 (hot weather) .. +3 (cold weather) scale. Fabric weight is not visible in a photo, so this is an estimate from types only.
+WARMTH = {"coats": 3, "jackets": 2, "boots": 2, "jeans_shorts": 0, "pants": 1, "shirts": 0, "tshirts": -1, "sandals": -2, "sneakers": 0, "skirts": 0, "dresses": 0, "tops_blouses": 0}
+
+
+def _weather(pcs):
+    vals = [WARMTH[p["category"]] for p in pcs if p["category"] in WARMTH]
+    if "jeans_shorts" in {p["category"] for p in pcs} and any(p["name"].lower().find("short") >= 0 for p in pcs if p["category"] == "jeans_shorts"):
+        vals.append(-2)
+    if len(vals) < 2:
+        return None
+    m = sum(vals) / len(vals)
+    label = "cold or cool weather" if m >= 1.6 else "cool to mild weather" if m >= 0.6 else "mild to warm weather" if m >= -0.4 else "warm or hot weather"
+    return {"label": label, "basis": "Estimated from the garment types only; fabric weight and lining cannot be seen in a photo."}
+
+
+def _occasion(f):
+    return ("everyday and relaxed settings" if f < 2.4 else "smart-casual settings such as work-casual days or an evening out" if f < 3.6 else "dressier settings such as formal work or an event")
+
+
 LABEL = {"shoes": "shoes", "top": "top", "bottom": "bottoms", "dress": "dress", "outer": "layer"}
 CLOTHES = {"top", "bottom", "dress", "outer", "other"}
 
@@ -55,6 +74,7 @@ def read(cands):
     return {"pieces": [{"name": p["name"], "category": p["category"], "slot": p["slot"], "colour": p["primary_color"], "pattern": p["pattern"], "confidence": p["confidence"]} for p in pcs],
             "complete": has_core and "shoes" in slots, "not_visible": not_visible, "layering": layering,
             "formality": {"value": round(f, 1), "label": stylist._fl(f)}, "palette": {"kind": kind, "colours": cols, "story": stylist.colour_story(kind, cols, acc)},
+            "weather": _weather(pcs), "occasion": {"label": _occasion(f), "basis": "Inferred from how formal the detected pieces are. It is a suggestion, not something you chose."},
             "mismatches": mismatches, "score": scored["score"] if scored else None, "reasons": scored["reasons"] if scored else [],
             "weakest_confidence": lo, "notes": notes,
             "basis": f"Read from the {len(pcs)} garments detected in this photo. Brand, material and anything not visible are not assessed."}

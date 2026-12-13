@@ -1,5 +1,12 @@
 # Changelog
-## Unreleased
+## 5.3.0 consolidated release candidate (validation pending)
+- AI-first outfit read ("The read"): formality, layering, palette story, out-of-place pieces, occasion and weather *estimates* with stated basis, never brand or material; web and iOS.
+- Confirmed outfit photo becomes one saved outfit and today's wear automatically (idempotent, optional `log_wear`).
+- Recognition: Grounding DINO + SAM 2 detector bindings, zero-shot Fashion SigLIP slot, inference guard (pixel limit, timeout, concurrency, counters), pinned-weights fetch/verify (hashes still unpinned), CI workflow, recognition Dockerfile.
+- Evaluation: provenance validator, scorer, runner that refuses to run without the real model, 18-photo machine-assisted ground truth. No results yet.
+- Docs: AI, database, troubleshooting, release and reconciliation documents; root release reports.
+- Not changed: tests were not weakened or removed.
+## Unreleased (earlier)
 - Styling quality: a 16-case corpus (tests/test_styling_quality.py) found and fixed three engine defects: a mismatched piece hidden in the formality average (tee + sneakers at work), the variety rule filling slots with far weaker outfits, and two loud patterns combined despite plain options. Formality now penalises outliers, variety is bounded by a score floor, pattern clashes cost more.
 - Recognition: zero-shot model mode, attributes (pattern pre-fill), squash resize, export tool, evaluation doc; real-server HTTP check script and iOS verify script written, both NEVER RUN (no FastAPI, no macOS).
 - Brand: new OFTLY mark and regenerated icon set (web, Apple touch, iOS app icon, launch logo); see docs/BRAND_IDENTITY.md.

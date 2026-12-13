@@ -225,6 +225,8 @@ struct OutfitRead: Decodable {
     struct Palette: Decodable { let kind: String?; let colours: [String]?; let story: String? }
     struct Mismatch: Decodable { let piece: String?; let detail: String? }
     let complete: Bool?; let notVisible: [String]?; let layering: String?
+    struct Labelled: Decodable { let label: String?; let basis: String? }
+    let weather: Labelled?; let occasion: Labelled?
     let formality: Formality?; let palette: Palette?; let mismatches: [Mismatch]?
     let score: Double?; let reasons: [String]?; let notes: [String]?; let basis: String?
 }
@@ -236,5 +238,7 @@ struct BatchJob: Decodable {
     var finished: Bool { status == "done" || status == "cancelled" }
 }
 struct BatchConfirmBody: Encodable { let items: [ConfirmEntry]; let allowDuplicates: Bool }
-struct BatchConfirmResult: Decodable { let results: [ConfirmOutcome]; let saved: Int; let alreadySaved: Int; let duplicates: Int; let failed: Int }
+/// An outfit OFTLY built by itself from one confirmed photo (and, when `wearLogged`, today's wear). Optional: older servers do not send it.
+struct AutoOutfit: Decodable, Hashable { let outfitId: Int; let name: String; let wearLogged: Bool; let wearDate: String?; let note: String? }
+struct BatchConfirmResult: Decodable { let results: [ConfirmOutcome]; let saved: Int; let alreadySaved: Int; let duplicates: Int; let failed: Int; let outfits: [AutoOutfit]? }
 struct CancelResult: Decodable { let cancelled: Bool }

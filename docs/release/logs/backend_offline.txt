@@ -1,0 +1,45 @@
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+.............sss........................................................ [ 30%]
+........................................................................ [ 41%]
+........................................................................ [ 51%]
+........................................................................ [ 61%]
+........................................................................ [ 72%]
+.....s.................................................................. [ 82%]
+........................................................................ [ 92%]
+...................................................                      [100%]
+=============================== warnings summary ===============================
+tests/test_outfit_extract.py: 77 warnings
+tests/test_outfit_log.py: 137 warnings
+tests/test_recognition_architecture.py: 3 warnings
+tests/test_auto_outfit.py: 13 warnings
+tests/test_batch_extract.py: 63 warnings
+  /home/claude/oftly-ios/backend/app/outfit_extract.py:89: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    px = list(g.getdata())
+
+tests/test_outfit_extract.py: 50 warnings
+tests/test_outfit_log.py: 102 warnings
+tests/test_recognition_architecture.py: 4 warnings
+tests/test_recognition_guard.py: 4 warnings
+tests/test_auto_outfit.py: 9 warnings
+tests/test_batch_extract.py: 45 warnings
+  /home/claude/oftly-ios/backend/app/outfit_extract.py:271: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    fill = sum(1 for p in mask.crop(box).resize((64, 64)).getdata() if p) / 4096
+
+tests/test_outfit_extract.py::test_B_six_items_with_correct_categories_and_pixels
+tests/test_outfit_extract.py::test_B_six_items_with_correct_categories_and_pixels
+tests/test_outfit_extract.py::test_B_six_items_with_correct_categories_and_pixels
+tests/test_outfit_extract.py::test_B_six_items_with_correct_categories_and_pixels
+tests/test_outfit_extract.py::test_B_six_items_with_correct_categories_and_pixels
+tests/test_outfit_extract.py::test_B_six_items_with_correct_categories_and_pixels
+  /home/claude/oftly-ios/tests/test_outfit_extract.py:94: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    px = [p for p in im.getdata() if p[3] > 250]
+
+tests/test_auth_401_kinds.py::test_unknown_or_forged_cookie_is_a_session_invalid_401
+tests/test_auth_401_kinds.py::test_unknown_or_forged_cookie_is_a_session_invalid_401
+tests/test_auth_401_kinds.py::test_a_server_restart_that_loses_the_database_looks_like_session_invalid_not_a_crash
+  /usr/local/lib/python3.13/site-packages/starlette/testclient.py:463: DeprecationWarning: Setting per-request cookies=<...> is being deprecated, because the expected behaviour on cookie persistence is ambiguous. Set cookies directly on the client instance instead.
+    return super().request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+695 passed, 4 skipped, 516 warnings in 26.83s

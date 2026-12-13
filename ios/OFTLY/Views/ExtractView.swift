@@ -17,6 +17,7 @@ final class BatchModel: ObservableObject {
     @Published var job: BatchJob?
     @Published var drafts: [ExtractDraft] = []
     @Published var groupName: [String: String] = [:]          // draft token -> "Photo 2 · Outfit 1"
+    @Published var autoOutfits: [AutoOutfit] = []              // outfits OFTLY created from the photos by itself
     @Published var outcome: [String: ConfirmOutcome] = [:]    // draft token -> how it was saved
     @Published var busy = false
     @Published var error: String?
@@ -161,6 +162,7 @@ final class BatchModel: ObservableObject {
         do {
             let r: BatchConfirmResult = try await APIClient.shared.post("/api/extract/jobs/\(id)/confirm", body: body)
             for o in r.results { outcome[o.token] = o }
+            for o in r.outfits ?? [] where !autoOutfits.contains(o) { autoOutfits.append(o) }
             stage = .done
             if r.failed == 0 { Haptics.success() }
         } catch { self.error = error.localizedDescription }        // nothing is lost: the drafts and the person's corrections stay, and the same button retries safely
@@ -345,6 +347,8 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
             if let f = r.formality?.label {
                 Text(f.prefix(1).uppercased() + f.dropFirst() + (r.layering?.hasPrefix("layered") == true ? ", layered" : "")).font(.fraunces(22, relativeTo: .title3)).foregroundStyle(Theme.ink)
             }
+            if let o = r.occasion?.label { Text("Reads as suited to \(o).").font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
+            if let w = r.weather?.label { Text("Likely suits \(w). \(r.weather?.basis ?? "")").font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
             if let s = r.palette?.story, !s.isEmpty { Text(s).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
             ForEach(r.mismatches ?? [], id: \.detail) { m in
                 Label(m.detail ?? "", systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(Theme.ink)
@@ -451,6 +455,10 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
             } else if !model.addedIDs.isEmpty {
                 Button { Task { await model.undoAdditions() } } label: { Label("Undo these additions", systemImage: "arrow.uturn.backward") }
                     .buttonStyle(GhostButtonStyle()).disabled(model.busy).accessibilityHint("Removes the items that were just added to your closet")
+            }
+            ForEach(model.autoOutfits, id: \.outfitId) { o in
+                Label(o.wearLogged ? "\(o.name) — saved as an outfit and logged as worn today" : "\(o.name) — saved as an outfit", systemImage: "sparkles")
+                    .font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(model.drafts.filter { model.isSettled($0.token) }) { d in
                 Label(d.name, systemImage: "checkmark.circle.fill").font(.subheadline).foregroundStyle(Theme.ink)
