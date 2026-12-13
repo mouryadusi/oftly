@@ -39,7 +39,7 @@ def validate_manifest(m):
         if not str(e.get("source_url", "")).startswith("https://"): errs.append(f"{i}: source_url must be an https URL")
         if e.get("people_visible") and not e.get("consent_documented"): errs.append(f"{i}: identifiable people need documented consent")
         if "garments" not in e or not isinstance(e["garments"], list): errs.append(f"{i}: garments annotation missing")
-        for g in e.get("garments", []):
+        for g in (e.get("garments") or []):
             if not g.get("category"): errs.append(f"{i}: a garment has no category")
     return errs
 

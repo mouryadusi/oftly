@@ -48,3 +48,8 @@ def test_run_refuses_without_the_real_model():
     finally:
         p.unlink(missing_ok=True)
     assert r.returncode != 0 and "REFUSING TO RUN" in (r.stderr + r.stdout)
+
+
+def test_unannotated_entry_is_reported_not_crashed():
+    errs = E.validate_manifest({"images": [dict(GOOD, garments=None)]})
+    assert any("garments annotation missing" in e for e in errs)
