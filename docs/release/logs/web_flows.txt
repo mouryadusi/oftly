@@ -1,0 +1,160 @@
+PASS home: renders greeting and one outfit
+PASS home: outfit shows 3 item images that actually load
+PASS home: Save posts the outfit and pressed state turns on
+PASS home: Replace opens the alternatives dialog
+PASS home: Add to planner offers 7 days
+PASS home: choosing a day saves then plans
+PASS home: occasion chip regenerates
+PASS home: alternative look is promoted to the stage
+PASS home: stylist box goes to the Ask page with the query
+PASS home: no uncaught page errors
+PASS wardrobe: shows all 8 pieces with names
+PASS wardrobe: all 8 images actually load
+PASS wardrobe: search filters the grid
+PASS wardrobe: no-match empty state offers clearing
+PASS wardrobe: list view toggles and persists
+PASS wardrobe: category nav narrows to shoes
+PASS wardrobe: favourite toggles via PATCH
+PASS wardrobe: filter sheet applies and shows a count badge
+PASS wardrobe: manage sheet offers open/edit and delete
+PASS wardrobe: delete needs an explicit confirmation, can be cancelled
+PASS wardrobe: confirmed delete calls DELETE and the grid updates
+PASS wardrobe: opening a piece goes to its page
+PASS wardrobe: no uncaught page errors
+PASS wardrobe(phone): no horizontal scroll
+PASS add: offers gallery, camera and manual entry
+PASS add: no technical AI wording on the first screen
+PASS add: upload reaches the review step and posts the photo
+PASS add: uploaded image is shown (and loads) in the review step
+PASS add: category suggestion is applied, reversible and plain-spoken
+PASS add: Undo clears the suggested category
+PASS add: name is required with a friendly message
+PASS add: category is required with a friendly message
+PASS add: saves with the real uploaded image, name, category, colour, occasion
+PASS add: success screen offers add another / view / wardrobe
+PASS add: manual entry works without a photo
+PASS add: no uncaught page errors
+PASS add(phone): no horizontal scroll
+PASS stylist: studio shows occasion, direction, piece and where/when controls
+PASS stylist: nothing is generated before the person asks
+PASS stylist: Style me generates for the chosen occasion
+PASS stylist: result shows real item images, why-it-works and actions
+PASS stylist: building around a piece sends that piece as the anchor
+PASS stylist: the anchor is shown and can be cleared
+PASS stylist: a chosen colour and style are sent with the request
+PASS stylist: clearing them removes the parameters
+PASS stylist: a direction becomes a request the engine understands
+PASS stylist: direction note explains the forecast is not used
+PASS stylist: Shuffle shows the next look
+PASS stylist: free-text request reaches the stylist endpoint
+PASS stylist: understood line is shown honestly
+PASS stylist: Save works from the studio
+PASS stylist: no uncaught page errors
+PASS stylist: deep link ?q= runs the request
+PASS stylist(phone): no horizontal scroll
+PASS outfits: list shows saved looks with names and piece counts
+PASS outfit: detail shows real item images that load
+PASS outfit: colour coordination and 'why it works' are shown
+PASS outfit: favourite toggles via PATCH
+PASS outfit: tap-to-replace opens real alternatives
+PASS outfit: Add to planner posts a calendar entry
+PASS outfit: Wear this logs a wear for the chosen day
+PASS outfit: edit name saves via PATCH
+PASS outfit: delete is confirmed first and can be cancelled
+PASS outfit: confirmed delete calls DELETE and returns to the list
+PASS outfit: no uncaught page errors
+PASS outfit(phone): no horizontal scroll
+PASS planner: week view shows 7 days, today highlighted
+PASS planner: planned look shows photos and its label
+PASS planner: tapping an entry opens the day sheet with Mark worn / Remove
+PASS planner: Mark worn updates the entry
+PASS planner: removal asks first and can be cancelled
+PASS planner: confirmed removal deletes the entry
+PASS planner: bottom sheet offers saved looks to plan
+PASS planner: planning saves the look with its label and shows it
+PASS planner: month view renders a full calendar grid
+PASS planner: month day opens the same sheet
+PASS planner: next month navigates
+PASS planner: no uncaught page errors
+PASS planner(phone): week fits the screen
+PASS planner(phone): month fits the screen
+PASS setup: a new account is taken to the step-by-step setup
+PASS setup: name is required with a friendly message
+PASS setup: styles are visual selection cards
+PASS setup: Back keeps earlier choices
+PASS setup: choices persist when moving back and forward
+PASS setup: finishing saves every choice through the preferences API
+PASS setup: completion screen offers next steps
+PASS setup: no uncaught page errors
+PASS profile: identity, counts and taste summary
+PASS profile: favourites and recently worn sections have real images
+PASS profile: account and help links are present
+PASS profile: sign out calls the API and returns to sign-in
+PASS profile(phone): fits the screen
+PASS setup(phone): fits the screen
+PASS item: shows the real photo, name and facts
+PASS item: styling ideas and partners are listed
+PASS item: Style this piece deep-links to the studio
+PASS item: favourite toggles via PATCH
+PASS item: edit saves changed fields via PATCH
+PASS item: empty name is rejected with a message
+PASS item: delete needs confirmation and can be cancelled
+PASS item: confirmed delete returns to the wardrobe
+PASS item: no uncaught page errors
+PASS item(phone): fits the screen
+PASS settings: five sections and an index
+PASS settings: index jumps without breaking the route
+PASS settings: saving sends PUT /preferences with the new name
+PASS settings: delete-all asks first and cancelling does nothing
+PASS settings: no uncaught page errors
+PASS discover: looks render as cards
+PASS discover: search goes to a query route
+PASS discover: a category chip filters by group
+PASS discover: heart opens the save-to-collection sheet
+PASS discover: no uncaught page errors
+PASS collections: each collection is a card with a count
+PASS collections: a card opens that collection
+PASS collections: no uncaught page errors
+PASS learn: guides listed
+PASS learn: no uncaught page errors
+PASS faceoff: pair or honest empty state
+PASS faceoff: no uncaught page errors
+PASS refresh: sections render
+PASS refresh: no uncaught page errors
+PASS memory: loads
+PASS memory: no uncaught page errors
+PASS diary: month grid
+PASS diary: no uncaught page errors
+PASS log: loads
+PASS log: no uncaught page errors
+PASS extract: loads
+PASS extract: no uncaught page errors
+PASS help: questions listed
+PASS help: no uncaught page errors
+PASS learn: a guide opens and reads
+PASS diary: previous month changes the route
+PASS log: unavailable recognition is stated and logging is disabled
+PASS help: search with no match says so
+PASS more(phone) #/settings: fits the screen
+PASS more(phone) #/discover: fits the screen
+PASS more(phone) #/collections: fits the screen
+PASS more(phone) #/learn: fits the screen
+PASS more(phone) #/faceoff: fits the screen
+PASS more(phone) #/refresh: fits the screen
+PASS more(phone) #/memory: fits the screen
+PASS more(phone) #/diary: fits the screen
+PASS more(phone) #/log: fits the screen
+PASS more(phone) #/extract: fits the screen
+PASS more(phone) #/help: fits the screen
+PASS more(phone) #/privacy: fits the screen
+PASS signin: no provider configured means no provider buttons
+PASS signin #/login: configured providers appear under the email form
+PASS signin #/login: an unreachable Google script is reported honestly, email form still there
+PASS signin #/login: an unreachable Apple script is reported honestly
+PASS signin #/login: no uncaught page errors
+PASS signin #/register: configured providers appear under the email form
+PASS signin #/register: an unreachable Google script is reported honestly, email form still there
+PASS signin #/register: an unreachable Apple script is reported honestly
+PASS signin #/register: no uncaught page errors
+
+158 passed, 0 failed (mock API; front-end wiring only)

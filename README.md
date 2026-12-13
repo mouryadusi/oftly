@@ -1,37 +1,43 @@
 # OFTLY: Your Wardrobe. Reimagined.
 
-OFTLY is a private digital wardrobe and outfit planner: add the clothes you own, get outfit suggestions explained piece by piece, and plan what to wear (optionally around destination weather). Style more, buy less.
+OFTLY is a private digital wardrobe and outfit planner: add the clothes you own, get outfit suggestions explained piece by piece, plan what to wear, and (optionally) upload an outfit photo so the app reads the garments, colours and patterns and builds the outfit for you.
 
-**Status: OFTLY 4.0 release candidate source. NOT submitted and NOT verified for the App Store.** `ios/` holds a SwiftUI app written against the existing API, but it has never been compiled or run (no Xcode in the authoring environment) and no signed build exists. See `docs/RELEASE_GATE.md` for every item's status and `docs/UNRESOLVED_ISSUES.md` for what is open. No penetration test has been done.
+## Status (read this first)
+**IMPLEMENTATION COMPLETE: VALIDATION PENDING. Not App Store ready. AI recognition is NOT operational and has never run on a real photograph.**
+- Works and is covered by executed tests: backend API, accounts, wardrobe, styling engine, outfit logging, batch photo-to-draft flow with a synthetic model, web app (see `BUILD_AND_TEST_REPORT.md`).
+- Written but never compiled or run: parts of the iOS app added after the last Mac test run (the outfit read card, automatic outfit and wear, pattern fields).
+- Not done: real-model recognition and its evaluation (`RECOGNITION_EVALUATION_REPORT.md`), archive/signing/TestFlight, live deployment, model-licence clearance (`MODEL_LICENCES.md`).
 
-> **5.0:** digital wardrobe (Clothes stand, Shoe rack, Accessories, Hanger view). See docs/WARDROBE_5_0.md and docs/RELEASE_GATE_5_0.md. Not store-ready: the iOS app has never been compiled.
+## Where things are
+| What | Where |
+|---|---|
+| Backend (FastAPI, per-account SQLite) | `backend/app/` |
+| Web app (hash-routed SPA) | `frontend/` |
+| iOS app (SwiftUI, XcodeGen) | `ios/` (`project.yml`) |
+| Recognition (detector, segmenter, classifier, outfit read) | `backend/app/outfit_extract.py`, `detector_*.py`, `recognise.py`, `outfit_read.py` |
+| Evaluation harness and ground truth | `evaluation/`, `scripts/eval_real_photos.py` |
+| Tests | `tests/`, `ios/OFTLYTests`, `ios/OFTLYUITests`, `scripts/web_flows.py` |
+| Docs | `docs/` (index: `docs/ARCHITECTURE.md`, `docs/API_DOCUMENTATION.md`, `docs/DATABASE.md`, `docs/TROUBLESHOOTING.md`, `docs/release/`) |
+| Release documents | `BUILD_AND_TEST_REPORT.md`, `RECOGNITION_EVALUATION_REPORT.md`, `MODEL_LICENCES.md`, `DEPLOYMENT_GUIDE.md`, `GITHUB_RELEASE.md`, `CHANGELOG.md` |
 
-## Quick start on a Mac (local, beginner steps)
+## Quick start on a Mac
 ```bash
-cd ~/Downloads/oftly-app            # the unzipped folder
-chmod +x scripts/*.sh
-./scripts/start.sh                  # creates .venv, installs dependencies, starts OFTLY, opens http://127.0.0.1:8000
+chmod +x scripts/*.sh && ./scripts/start.sh      # .venv, dependencies, http://127.0.0.1:8000
+cd ios && brew install xcodegen && xcodegen generate && open OFTLY.xcodeproj
 ```
-Create an account on the sign-in screen (email + password of 12+ characters). Your first sign-in starts the walkthrough. Stop with **Ctrl+C**. Accounts and photos are stored in `./data/` (never in Git).
-
-## Test on your iPhone and with friends
-Read **`docs/IPHONE_TESTING.md`** (step by step) and **`docs/BETA_TESTING.md`** (invites, feedback form, device checklist). Short version: `brew install cloudflared`, then `./scripts/beta.sh` prints an HTTPS link and an invite code; open the link in Safari and *Add to Home Screen*.
-
-## Requirements
-Python 3.11+ (`requirements.txt`: FastAPI, argon2-cffi, Pillow, etc., installed by `start.sh` from PyPI). No API keys. Copy `.env.example` to `.env` to change settings.
+Create an account on the sign-in screen (12+ character password). Data is stored in `./data/` (never in Git).
 
 ## Tests
 ```bash
-./scripts/test_offline.sh                # engine + Style Me service + config; no FastAPI/network needed
-./scripts/test_browser_offline.sh        # Chromium suites via Playwright for Python (responsive, pages, PWA, Style Me, import, insights)
-# VEYA tests need the veya-intelligence checkout importable:  PYTHONPATH=/path/to/veya-intelligence ./scripts/test_offline.sh   (they are skipped otherwise)
-./scripts/test.sh                       # or: .venv/bin/python -m pytest -q      (backend, security, isolation, branding)
-# real-browser + accessibility suite (Node 18+, Chrome):  see tests/frontend/package.json and docs/TEST_RESULTS.md
+PYTHONPATH=<stubs if FastAPI is not installed> ./scripts/test_offline.sh   # backend suite as run for this release
+./scripts/test.sh                       # full backend suite with FastAPI installed
+python3 scripts/web_flows.py            # web interaction suite (Playwright + Chromium, mocked API)
+python3 scripts/validate_ios_project.py # static iOS checks (NOT a compile)
 ```
-Results of the last full run, and what was *not* verified, are in `docs/TEST_RESULTS.md`.
+Xcode: `xcodebuild test -project ios/OFTLY.xcodeproj -scheme OFTLY -destination 'platform=iOS Simulator,id=<id>'`. The seven account UI tests need `TEST_RUNNER_OFTLY_UI_EMAIL`, `..._PASSWORD`, `..._BASE` (and the `DELETE` pair for the deletion test); see `BUILD_AND_TEST_REPORT.md`.
 
-## Configuration (all optional; see `.env.example`)
-`OFTLY_PORT`, `OFTLY_DATA`, `OFTLY_INVITE_CODES`, `OFTLY_PUBLIC_URL`, `OFTLY_ALLOWED_HOSTS`, `OFTLY_COOKIE_SECURE`, `OFTLY_MAIL` + `OFTLY_SMTP_*`, `OFTLY_MAX_PHOTOS`, `OFTLY_INTELLIGENCE=veya` (optional, needs the veya-intelligence package), `OFTLY_SUPPORT_CONTACT` (email or https link shown on Help; nothing is shown if unset). Development only: `OFTLY_DEBUG`, `OFTLY_ENABLE_DEMO`. **No API keys or paid services are needed.**
+## Configuration
+All optional; see `.env.example` and `docs/ENVIRONMENT_VARIABLES.md`. No API keys are needed. The Gemini free tier must not process private photos; it is not used for them.
 
 ## Operator tools
 ```bash
