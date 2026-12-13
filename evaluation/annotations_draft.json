@@ -1,0 +1,877 @@
+{
+ "_note": "Machine-assisted ground truth written by Claude from looking at 750-pixel screenshots of the photographs. NOT independently verified: a person should review rows with confidence 'low' or 'medium'. Colours are the plainest visible name; patterns only where visible. Garments hidden by the pose, cropped out or unclear are listed in not_visible or noted, not guessed. Brands and materials are deliberately not annotated (the app never claims them). 19 files were attached but two are byte-identical, so there are 18 distinct photographs.",
+ "annotated_by": "Claude (visual inspection)",
+ "annotated_on": "2026-12-13",
+ "images": [
+  {
+   "annotation_id": "a01",
+   "attachment": "806581ec-image.png",
+   "attachment_sha256": "fb9a19d417bd3ae04af549d453121baa96e0dd6f3674f38872782ef5072380bf",
+   "dhash": "dadad2b3b6727073",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "jackets",
+     "colour": "beige",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "high",
+     "note": "sherpa/teddy-fleece texture; short boxy jacket with toggle fastenings"
+    },
+    {
+     "category": "tops_blouses",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "sleeveless",
+     "confidence": "medium",
+     "note": "cropped cami/square-neck top"
+    },
+    {
+     "category": "skirts",
+     "colour": "blue",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "washed denim mini; knitted hem band with stripes"
+    },
+    {
+     "category": "belts",
+     "colour": "white",
+     "pattern": "text",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "white webbing belt with black lettering"
+    },
+    {
+     "category": "sunglasses",
+     "colour": "pink",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "rose-tinted frames"
+    },
+    {
+     "category": "other_clothing",
+     "colour": "black",
+     "pattern": "mesh",
+     "sleeve": null,
+     "confidence": "low",
+     "note": "fishnet/cut-out tights, only the top edge visible at the bottom of the frame"
+    }
+   ],
+   "not_visible": [
+    "shoes"
+   ]
+  },
+  {
+   "annotation_id": "a02",
+   "attachment": "13b11e5a-image.png",
+   "attachment_sha256": "72d26ef19125b369d61e50066e9c012fdb8816d5434ee3de4d9b45dbe622fefd",
+   "dhash": "7d2b664757474616",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tshirts",
+     "colour": "white",
+     "pattern": "striped",
+     "sleeve": "short",
+     "confidence": "medium",
+     "note": "fine stripes, red scoop-neck trim, knotted at the front"
+    },
+    {
+     "category": "jeans_shorts",
+     "colour": "blue",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "light-wash denim cut-offs"
+    },
+    {
+     "category": "sneakers",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "high-top canvas with white toe cap; only one shoe fully visible, other partly out of frame"
+    },
+    {
+     "category": "other_clothing",
+     "colour": "white",
+     "pattern": "striped",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "knee-high socks with dark stripes"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a03",
+   "attachment": "5862ce14-image.png",
+   "attachment_sha256": "4573a4cd7dff0f0d167ca0a3bf77128296a46094079d263f74eae51f116d4bb2",
+   "dhash": "3f3b33696c6f6bfd",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tops_blouses",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "medium",
+     "note": "sheer mesh long-sleeve top"
+    },
+    {
+     "category": "pants",
+     "colour": "orange",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "cargo pants with drawstring cords, crouching pose"
+    },
+    {
+     "category": "boots",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "ankle boots, partly hidden by the pose"
+    }
+   ],
+   "not_visible": [
+    "accessory"
+   ]
+  },
+  {
+   "annotation_id": "a04",
+   "attachment": "d26a5d0e-image.png",
+   "attachment_sha256": "57b9bd1ec1044b0658a8fa1228e9aa4d30f7f7442e2852460205a2e58cb1f633",
+   "dhash": "1371696979d4f233",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tshirts",
+     "colour": "yellow",
+     "pattern": "graphic",
+     "sleeve": "short",
+     "confidence": "medium",
+     "note": "mesh/open-knit jersey, black stripes on sleeves, large 'UNLIMITED' lettering"
+    },
+    {
+     "category": "accessories",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "headband"
+    },
+    {
+     "category": "jewelry",
+     "colour": "silver",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "high",
+     "note": "layered necklaces; small earring"
+    }
+   ],
+   "not_visible": [
+    "bottom",
+    "shoes"
+   ]
+  },
+  {
+   "annotation_id": "a05",
+   "attachment": "86735e42-image.png",
+   "attachment_sha256": "544cf55907bfe4a10792666ad95920d7ee87230399d20fb688f21be7977391de",
+   "dhash": "9bd9e9e96d6cec4d",
+   "multi_person": true,
+   "garments": [
+    {
+     "category": "tops_blouses",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "high",
+     "note": "subject (seated woman)"
+    },
+    {
+     "category": "pants",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "subject: glossy wide-leg leather-look trousers"
+    },
+    {
+     "category": "boots",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "subject: heeled ankle boots"
+    },
+    {
+     "category": "jackets",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "medium",
+     "note": "SECOND PERSON: black over-shirt/jacket"
+    },
+    {
+     "category": "tshirts",
+     "colour": "white",
+     "pattern": "solid",
+     "sleeve": "short",
+     "confidence": "medium",
+     "note": "SECOND PERSON: white tee under jacket"
+    },
+    {
+     "category": "jeans_shorts",
+     "colour": "blue",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "SECOND PERSON: dark blue jeans"
+    },
+    {
+     "category": "watches",
+     "colour": "silver",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "low",
+     "note": "SECOND PERSON: watch on wrist, small"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a06",
+   "attachment": "9cec060d-image.png",
+   "attachment_sha256": "069b6ab1e0e14486490860b4d76306e57866739a7b5489fa12b459af2a9dbcfb",
+   "dhash": "3437eec693234896",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "shirts",
+     "colour": "blue",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "medium",
+     "note": "light-blue button shirt, worn open at the neck; faint stripes possible"
+    },
+    {
+     "category": "skirts",
+     "colour": "cream",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "peach/cream sheer layered midi skirt"
+    },
+    {
+     "category": "heels",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "pointed kitten-heel mules"
+    },
+    {
+     "category": "other_clothing",
+     "colour": "white",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "ankle socks"
+    },
+    {
+     "category": "sunglasses",
+     "colour": "orange",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "orange-tinted lenses"
+    },
+    {
+     "category": "jewelry",
+     "colour": "black",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "black choker"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a07",
+   "attachment": "2592a2f6-image.png",
+   "attachment_sha256": "b94e2bab4bc4df35093c9fdf9b0f4f1230b0fa9e069270ab0c2cfe6bd83c9421",
+   "dhash": "b7b73733b2f7ecc6",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "coats",
+     "colour": "brown",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "high",
+     "note": "rust/chestnut leather-look trench"
+    },
+    {
+     "category": "tops_blouses",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "black top under the coat, neckline only partly visible"
+    },
+    {
+     "category": "skirts",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "fitted midi"
+    },
+    {
+     "category": "boots",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "patent knee-high boots"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a08",
+   "attachment": "83fafeaf-image.png",
+   "attachment_sha256": "0551bb3aed6c8531fd46b1f0836cb38bfb94388353430585e727fcb8966477a8",
+   "dhash": "f0b42068ccdc995b",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tops_blouses",
+     "colour": "red",
+     "pattern": "solid",
+     "sleeve": "short",
+     "confidence": "high",
+     "note": "cut-out crop top"
+    },
+    {
+     "category": "jeans_shorts",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "dark denim shorts"
+    },
+    {
+     "category": "jackets",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "high",
+     "note": "leather-look jacket worn off the shoulders"
+    },
+    {
+     "category": "belts",
+     "colour": "red",
+     "pattern": "text",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "red webbing belt with white lettering"
+    },
+    {
+     "category": "sunglasses",
+     "colour": "red",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "high",
+     "note": "red frames"
+    },
+    {
+     "category": "sneakers",
+     "colour": "white",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "low-top sneakers with white socks"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a09",
+   "attachment": "081f6573-image.png",
+   "attachment_sha256": "007f92789b83823eba87931c4223787c01bd2b7dbdd3dfd83d94a240c48005f1",
+   "dhash": "19303c6e33b3c363",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "jackets",
+     "colour": "brown",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "high",
+     "note": "tan leather jacket, open; image partly obscured by glass reflection"
+    },
+    {
+     "category": "tops_blouses",
+     "colour": "white",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "white top, face and torso cropped out"
+    },
+    {
+     "category": "jeans_shorts",
+     "colour": "blue",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "light-wash wide-leg jeans"
+    },
+    {
+     "category": "belts",
+     "colour": "beige",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "beige belt"
+    },
+    {
+     "category": "sneakers",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "low",
+     "note": "dark shoe with white sole at the bottom right, cut off"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a10",
+   "attachment": "2ce20b7e-image.png",
+   "attachment_sha256": "007f92789b83823eba87931c4223787c01bd2b7dbdd3dfd83d94a240c48005f1",
+   "dhash": "19303c6e33b3c363",
+   "multi_person": false,
+   "duplicate_of": "a09",
+   "garments": null,
+   "not_visible": null,
+   "note": "Byte-identical to a09: the same photograph was attached twice. Excluded from metrics."
+  },
+  {
+   "annotation_id": "a11",
+   "attachment": "d134e4a9-image.png",
+   "attachment_sha256": "9e1e9adeef4abb05d1e16087e25b2ca4b92b796695834d9647c765c527f2b93e",
+   "dhash": "3672727171312929",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tshirts",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "short",
+     "confidence": "high",
+     "note": "fitted tee"
+    },
+    {
+     "category": "pants",
+     "colour": "grey",
+     "pattern": "camouflage",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "grey/white/black digital-camo trousers"
+    },
+    {
+     "category": "boots",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "chunky rubber boots"
+    },
+    {
+     "category": "jewelry",
+     "colour": "silver",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "high",
+     "note": "chunky chain necklace and bracelet"
+    },
+    {
+     "category": "watches",
+     "colour": "silver",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "wrist watch"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a12",
+   "attachment": "7568f753-image.png",
+   "attachment_sha256": "76ca4caa0905f960f9eabc82fa0b03579557dd8ace5943c6525396219cb274a3",
+   "dhash": "0f2e67cd85353439",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "shirts",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "high",
+     "note": "collared shirt"
+    },
+    {
+     "category": "other_clothing",
+     "colour": "white",
+     "pattern": "quilted",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "light-grey corset worn over the shirt"
+    },
+    {
+     "category": "other_clothing",
+     "colour": "black",
+     "pattern": "textured",
+     "sleeve": null,
+     "confidence": "low",
+     "note": "black textured skirt/overlay layer; construction unclear"
+    },
+    {
+     "category": "pants",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "glossy leather-look trousers, mostly cropped out"
+    },
+    {
+     "category": "accessories",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "gloves"
+    },
+    {
+     "category": "jewelry",
+     "colour": "silver",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "ear cuffs"
+    }
+   ],
+   "not_visible": [
+    "shoes"
+   ]
+  },
+  {
+   "annotation_id": "a13",
+   "attachment": "1272005b-image.png",
+   "attachment_sha256": "c993e02a6a0bb6abff393e566e5636543c67b3003cc1780cb7a099ca7b4e327f",
+   "dhash": "0b8c8f0305a72c8d",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tshirts",
+     "colour": "grey",
+     "pattern": "solid",
+     "sleeve": "short",
+     "confidence": "high",
+     "note": "tied at the front; decorated with small pin badges"
+    },
+    {
+     "category": "skirts",
+     "colour": "burgundy",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "faux-leather mini with front zip"
+    },
+    {
+     "category": "jewelry",
+     "colour": "green",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "ribbon choker"
+    }
+   ],
+   "not_visible": [
+    "shoes"
+   ]
+  },
+  {
+   "annotation_id": "a14",
+   "attachment": "7c92e187-image.png",
+   "attachment_sha256": "fee2b70ee601e88dbb07aecccf8c9ef8f22aba84d189bf2f630bd4c1383e06f7",
+   "dhash": "1339396968337068",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tops_blouses",
+     "colour": "black",
+     "pattern": "lace",
+     "sleeve": "sleeveless",
+     "confidence": "high",
+     "note": "lace bralette"
+    },
+    {
+     "category": "jeans_shorts",
+     "colour": "grey",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "washed denim dungaree/overall shorts, one strap unfastened"
+    }
+   ],
+   "not_visible": [
+    "shoes"
+   ]
+  },
+  {
+   "annotation_id": "a15",
+   "attachment": "7cc386c1-image.png",
+   "attachment_sha256": "089eadc208dbf02d55508c9ee2b13d35058c44d97e0f2249cc37811b800342b3",
+   "dhash": "c4c0c2c8c2c2f0f2",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tops_blouses",
+     "colour": "pink",
+     "pattern": "graphic",
+     "sleeve": "long",
+     "confidence": "medium",
+     "note": "cropped zip hoodie with embroidered/appliqué design; could be classed as a jacket"
+    },
+    {
+     "category": "jeans_shorts",
+     "colour": "purple",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "acid-wash wide-leg jeans with zip and strap details"
+    },
+    {
+     "category": "shoes",
+     "colour": "cream",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "low",
+     "note": "off-white shoes visible only at the hem"
+    },
+    {
+     "category": "sunglasses",
+     "colour": "pink",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "high",
+     "note": "pink frames"
+    },
+    {
+     "category": "jewelry",
+     "colour": "gold",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "chain necklace with pendant"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a16",
+   "attachment": "1f232d9d-image.png",
+   "attachment_sha256": "60b4ca18889c78e3f6b41db2be994973b2bba0d00b26fb4d899362dfbf4f84d9",
+   "dhash": "0f273333b3293907",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tops_blouses",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "short",
+     "confidence": "high",
+     "note": "cut-out fitted crop top"
+    },
+    {
+     "category": "pants",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "dark washed baggy cargo trousers with frayed bandana-print hems"
+    },
+    {
+     "category": "sandals",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "chunky strapped sandals"
+    },
+    {
+     "category": "sunglasses",
+     "colour": "black",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "high",
+     "note": "dark frames"
+    },
+    {
+     "category": "belts",
+     "colour": "silver",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "ring chain belt"
+    },
+    {
+     "category": "jewelry",
+     "colour": "silver",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "hoop earrings"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a17",
+   "attachment": "039b4f70-image.png",
+   "attachment_sha256": "c5fe9f932811d5c199ee18ddad7e8b2fed0f0f7b412e0b4441ae398a605e7b5c",
+   "dhash": "e45b496cd8d2d2c8",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "jackets",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "high",
+     "note": "oversized blazer"
+    },
+    {
+     "category": "tops_blouses",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "sleeveless",
+     "confidence": "medium",
+     "note": "bandeau/crop top under the blazer"
+    },
+    {
+     "category": "pants",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "trousers, only partly visible"
+    },
+    {
+     "category": "jewelry",
+     "colour": "silver",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "high",
+     "note": "chunky chain necklace"
+    }
+   ],
+   "not_visible": [
+    "shoes"
+   ]
+  },
+  {
+   "annotation_id": "a18",
+   "attachment": "e32baaf5-image.png",
+   "attachment_sha256": "0c3954c4c91a943edc7f3dcc87e25e7ef72133d21347f88060df60055c5b378f",
+   "dhash": "030163c397e76514",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "jackets",
+     "colour": "orange",
+     "pattern": "solid",
+     "sleeve": "long",
+     "confidence": "high",
+     "note": "peach/coral blazer worn open off the shoulders"
+    },
+    {
+     "category": "tops_blouses",
+     "colour": "black",
+     "pattern": "lace",
+     "sleeve": "sleeveless",
+     "confidence": "high",
+     "note": "lace bralette"
+    },
+    {
+     "category": "pants",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "tapered trousers"
+    },
+    {
+     "category": "sneakers",
+     "colour": "pink",
+     "pattern": "colour-block",
+     "sleeve": null,
+     "confidence": "high",
+     "note": "high-top sneakers in pink, white and black"
+    }
+   ],
+   "not_visible": []
+  },
+  {
+   "annotation_id": "a19",
+   "attachment": "cc15f9db-image.png",
+   "attachment_sha256": "09d10b295303d41a82d644d302b32c710077713a6d3a531eabf85f482110380d",
+   "dhash": "6f51b271cd917b68",
+   "multi_person": false,
+   "garments": [
+    {
+     "category": "tops_blouses",
+     "colour": "black",
+     "pattern": "solid",
+     "sleeve": "sleeveless",
+     "confidence": "high",
+     "note": "fitted crop tank; photo is black and white"
+    },
+    {
+     "category": "pants",
+     "colour": "white",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "baggy joggers; colour reads light, but the photo is greyscale so the real colour is unknown"
+    },
+    {
+     "category": "boots",
+     "colour": "grey",
+     "pattern": "solid",
+     "sleeve": null,
+     "confidence": "medium",
+     "note": "chunky lace-up boots; greyscale photo, colour not determinable"
+    },
+    {
+     "category": "jewelry",
+     "colour": "silver",
+     "pattern": null,
+     "sleeve": null,
+     "confidence": "low",
+     "note": "hoop earring"
+    }
+   ],
+   "not_visible": []
+  }
+ ]
+}

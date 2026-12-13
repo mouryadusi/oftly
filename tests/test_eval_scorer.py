@@ -82,3 +82,26 @@ def test_manifest_skeleton_matches_by_photo_number_and_never_invents(tmp_path):
     e = m["images"][0]
     assert e["id"] == "pexels-7841687" and len(e["sha256"]) == 64 and e["garments"] is None and e["consent_documented"] is False
     assert un == ["random.jpg"] and miss == ["1234567"] and e["downloaded_on_basis"].startswith("file modification time")
+
+
+def test_draft_annotations_use_valid_categories_and_flag_the_duplicate():
+    import sys as _s
+    _s.path.insert(0, str(ROOT / "backend"))
+    from app import recognise
+    d = json.loads((ROOT / "evaluation" / "annotations_draft.json").read_text())["images"]
+    assert len(d) == 19 and sum(1 for a in d if a.get("garments")) == 18
+    assert [a["annotation_id"] for a in d if a.get("duplicate_of")] == ["a10"]
+    for a in d:
+        for g in a.get("garments") or []:
+            assert g["category"] in recognise.VALID and g["confidence"] in ("high", "medium", "low")
+        assert set(a.get("not_visible") or []) <= {"top", "bottom", "shoes", "outer", "accessory"}
+
+
+def test_photo_matches_its_annotation_after_resizing_but_not_a_different_photo():
+    from PIL import Image, ImageDraw
+    import build_pexels_manifest as B
+    im = Image.new("RGB", (400, 600), (230, 230, 230)); d = ImageDraw.Draw(im); d.rectangle((50, 80, 200, 400), fill=(10, 10, 10)); d.ellipse((220, 300, 380, 560), fill=(200, 40, 40))
+    other = Image.new("RGB", (400, 600), (20, 20, 20)); ImageDraw.Draw(other).rectangle((300, 10, 390, 200), fill=(240, 240, 240))
+    ann = [{"annotation_id": "x", "dhash": B.dhash(im.resize((200, 300))), "garments": [{"category": "pants"}]}]
+    assert B.match_annotation(B.dhash(im), ann)[1]["annotation_id"] == "x"
+    assert B.match_annotation(B.dhash(other), ann) is None
