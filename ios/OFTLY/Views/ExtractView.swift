@@ -345,6 +345,8 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
             if let f = r.formality?.label {
                 Text(f.prefix(1).uppercased() + f.dropFirst() + (r.layering?.hasPrefix("layered") == true ? ", layered" : "")).font(.fraunces(22, relativeTo: .title3)).foregroundStyle(Theme.ink)
             }
+            if let o = r.occasion?.label { Text("Reads as suited to \(o).").font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
+            if let w = r.weather?.label { Text("Likely suits \(w). \(r.weather?.basis ?? "")").font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
             if let s = r.palette?.story, !s.isEmpty { Text(s).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
             ForEach(r.mismatches ?? [], id: \.detail) { m in
                 Label(m.detail ?? "", systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(Theme.ink)

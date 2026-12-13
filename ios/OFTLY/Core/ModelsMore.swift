@@ -225,6 +225,8 @@ struct OutfitRead: Decodable {
     struct Palette: Decodable { let kind: String?; let colours: [String]?; let story: String? }
     struct Mismatch: Decodable { let piece: String?; let detail: String? }
     let complete: Bool?; let notVisible: [String]?; let layering: String?
+    struct Labelled: Decodable { let label: String?; let basis: String? }
+    let weather: Labelled?; let occasion: Labelled?
     let formality: Formality?; let palette: Palette?; let mismatches: [Mismatch]?
     let score: Double?; let reasons: [String]?; let notes: [String]?; let basis: String?
 }

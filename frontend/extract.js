@@ -61,6 +61,7 @@
       const steps = photos.filter(p => p.stages && p.stages.length).map((p, n) => `<details><summary>Processing steps${photos.length > 1 ? ` for ${esc(p.filename || "photo " + (n + 1))}` : ""}</summary><ul>${p.stages.map(s => `<li>${s.ok ? "✓" : "✗"} ${esc(s.stage)}${s.note ? ` <small>(${esc(s.note)})</small>` : ""}</li>`).join("")}</ul></details>`).join("");
       const reads = photos.filter(p => p.outfit).map(p => { const o = p.outfit; return `<section class="mod ex-read" aria-label="The read"><h3 class="ex-h">THE READ</h3>
         <p class="ex-readl">${esc(o.formality.label)} · ${esc(o.layering)}${o.score != null ? ` · balance ${esc(o.score)}/100` : ""}</p>
+        ${o.occasion ? `<p>Reads as suited to ${esc(o.occasion.label)}.</p>` : ""}${o.weather ? `<p>Likely suits ${esc(o.weather.label)}. <span class="muted">${esc(o.weather.basis)}</span></p>` : ""}
         ${o.palette && o.palette.story ? `<p>${esc(o.palette.story)}</p>` : ""}
         ${(o.mismatches || []).map(m => `<p>${esc(m.detail)}</p>`).join("")}
         ${(o.notes || []).map(n => `<p class="muted">${esc(n)}</p>`).join("")}<p class="muted">${esc(o.basis)}</p></section>`; }).join("");
