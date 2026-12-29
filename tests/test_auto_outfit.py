@@ -25,6 +25,8 @@ def test_confirmed_photo_becomes_an_outfit_and_todays_wear(acct):
     with db.conn() as c:
         assert c.execute("SELECT COUNT(*) FROM outfits").fetchone()[0] == 1
         assert c.execute("SELECT COUNT(*) FROM calendar WHERE worn=1").fetchone()[0] == 1
+    with db.conn() as c:                                       # the stylist learns from it: one 'save' and one 'wear' signal for this combination
+        assert c.execute("SELECT COUNT(*) FROM feedback WHERE action='save'").fetchone()[0] == 1 and c.execute("SELECT COUNT(*) FROM feedback WHERE action='wear'").fetchone()[0] == 1
     again = M.auto_outfits(s["job_id"])                        # repeat: same outfit, one wear for the day
     assert again[0]["outfit_id"] == out[0]["outfit_id"]
     with db.conn() as c:

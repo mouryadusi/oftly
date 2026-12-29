@@ -18,6 +18,7 @@ OFTLY is a private digital wardrobe and outfit planner: add the clothes you own,
 | Evaluation harness and ground truth | `evaluation/`, `scripts/eval_real_photos.py` |
 | Tests | `tests/`, `ios/OFTLYTests`, `ios/OFTLYUITests`, `scripts/web_flows.py` |
 | Docs | `docs/` (index: `docs/ARCHITECTURE.md`, `docs/API_DOCUMENTATION.md`, `docs/DATABASE.md`, `docs/TROUBLESHOOTING.md`, `docs/release/`) |
+| Commercial/privacy findings | `docs/COMMERCIAL_AND_PRIVACY_FINDINGS.md` |
 | Release documents | `BUILD_AND_TEST_REPORT.md`, `RECOGNITION_EVALUATION_REPORT.md`, `MODEL_LICENCES.md`, `DEPLOYMENT_GUIDE.md`, `GITHUB_RELEASE.md`, `CHANGELOG.md` |
 
 ## Quick start on a Mac
