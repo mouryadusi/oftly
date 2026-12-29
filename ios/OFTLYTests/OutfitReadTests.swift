@@ -21,3 +21,11 @@ final class OutfitReadTests: XCTestCase {
         XCTAssertNil(p.outfit?.value); XCTAssertEqual(p.status, "done")
     }
 }
+
+final class OutfitReadHeadlineTests: XCTestCase {
+    func testHeadlineCapitalisesAndMarksLayering() {
+        XCTAssertEqual(ExtractView.headline("smart casual", layered: true), "Smart casual, layered")
+        XCTAssertEqual(ExtractView.headline("casual", layered: false), "Casual")
+        XCTAssertEqual(ExtractView.headline("", layered: false), "")
+    }
+}

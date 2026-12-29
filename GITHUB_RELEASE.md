@@ -16,3 +16,6 @@ git tag -a v5.3.0-consolidated-1 -m "OFTLY consolidated release candidate (valid
 git push origin v5.3.0-consolidated-1
 ```
 Never commit: credentials, `.env`, private keys, user photographs, `.ipa`, `.xcarchive`, `xcuserdata`, model weights, evaluation photographs. `.gitignore` covers these; check `git status` before every commit.
+
+## Repository state (checked 2026-12-29)
+`origin/main` is `4acdf79` (the consolidated release candidate; history preserved, fast-forward). The previous main is preserved as tag `backup/main-before-reconcile-20261213-225543` (-> `5448f8e`). The release tag `v5.3.0-consolidated-1` had **not** been pushed when last checked.

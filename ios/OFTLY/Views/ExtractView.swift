@@ -341,11 +341,18 @@ PremiumEmpty(icon: "wand.and.stars", title: "Recognition is not available yet", 
     }
 
     /// The stylist's read of the whole photographed outfit. Every line comes from the server; uncertainty and what is not visible are stated, never hidden.
+    /// "smart casual" becomes "Smart casual", with ", layered" appended when the photo shows layers. Split into steps so the type checker stays fast.
+    static func headline(_ label: String, layered: Bool) -> String {
+        let first: String = String(label.prefix(1)).uppercased()
+        let rest: String = String(label.dropFirst())
+        return first + rest + (layered ? ", layered" : "")
+    }
+
     private func outfitRead(_ r: OutfitRead) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("THE READ").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(Theme.mute)
             if let f = r.formality?.label {
-                Text(f.prefix(1).uppercased() + f.dropFirst() + (r.layering?.hasPrefix("layered") == true ? ", layered" : "")).font(.fraunces(22, relativeTo: .title3)).foregroundStyle(Theme.ink)
+                Text(Self.headline(f, layered: r.layering?.hasPrefix("layered") == true)).font(.fraunces(22, relativeTo: .title3)).foregroundStyle(Theme.ink)
             }
             if let o = r.occasion?.label { Text("Reads as suited to \(o).").font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
             if let w = r.weather?.label { Text("Likely suits \(w). \(r.weather?.basis ?? "")").font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
