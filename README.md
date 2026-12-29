@@ -29,6 +29,7 @@ cd ios && brew install xcodegen && xcodegen generate && open OFTLY.xcodeproj
 Create an account on the sign-in screen (12+ character password). Data is stored in `./data/` (never in Git).
 
 ## Tests
+On a Mac, `bash scripts/mac_finish.sh` runs every verification step and packs the logs (never run yet; see `BUILD_AND_TEST_REPORT.md`).
 ```bash
 PYTHONPATH=<stubs if FastAPI is not installed> ./scripts/test_offline.sh   # backend suite as run for this release
 ./scripts/test.sh                       # full backend suite with FastAPI installed

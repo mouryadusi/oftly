@@ -27,7 +27,10 @@ Intermittent web failure: once, one run reported 157 passed / 1 failed and the f
 | Performance (five-second target, P50/P95), device camera/photo picker, VoiceOver, Dynamic Type | Need real devices and the real model |
 | Dependency vulnerability scan, penetration test | PyPI/npm blocked here; none performed |
 
-## Run on your Mac
+## Run on your Mac: one command
+`bash scripts/mac_finish.sh ~/oftly-eval/photos` runs, with logs and a PASS/FAIL/SKIPPED summary: the full backend suite, a local server with two disposable accounts, XcodeGen, Debug and Release builds, the unit tests and **all UI tests including the seven account tests**, then the recognition setup (Fashion SigLIP export) and the real-photo evaluation, and packs `~/OFTLY_FINAL_EVALUATION.zip` to send back. **This script has been syntax-checked (`bash -n`) but never run.** Steps that need `torch`, the `sam2` package or the weights will fail or refuse until those are installed; that is reported, not hidden.
+
+Manual equivalents:
 ```bash
 ./scripts/test.sh                                         # full backend suite with FastAPI installed
 cd ios && xcodegen generate && cd ..
